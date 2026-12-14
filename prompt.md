@@ -1,268 +1,121 @@
-# Project: Cooperative Fantasy Dungeon Crawler — First Playable Prototype
+# Build: Mobile-First Fantasy Dungeon Crawler Prototype
 
-Act as the lead game developer. Build a working, browser-playable prototype of a mobile-first, Diablo-inspired top-down dungeon crawler.
+Act as lead developer. Inspect the existing repository before making changes. Build a working browser game, not a mockup or design document.
 
-The immediate objective is a playable town hub that establishes the reusable foundations of the larger game.
+## Technology
+- HTML5, CSS and vanilla JavaScript.
+- HTML Canvas rendering.
+- No frameworks, external dependencies or backend.
+- Compatible with Android mobile browsers and desktop.
+- Suitable for static hosting (GitHub Pages).
+- Modular code; separate game mechanics from content.
+- Use versioned localStorage for saves.
 
-Do not build an MMO. Do not overengineer. Prioritize a working game that can be tested in a mobile browser.
+## Game and World
+Create a Diablo-inspired, top-down 2:1 dimetric (isometric-style) game.
 
-## 1. Technical requirements
+Build a small town square with three buildings:
+1. **Inn:** Innkeeper, starting point, tutorial and quests.
+2. **Blacksmith:** Weapons, armour and equipment.
+3. **General Store:** Potions, materials, buying and selling.
 
-- Use HTML5, CSS and vanilla JavaScript.
-- Use HTML Canvas for the game world.
-- No frameworks, external libraries, build systems or external services.
-- No backend required for this prototype.
-- Make the project suitable for static hosting, including GitHub Pages.
-- Keep code organized into logical systems and separate game content from game mechanics.
-- Use readable names, straightforward functions and comments where they clarify important behavior.
-- Support modern desktop and mobile browsers.
-- Include a README with instructions for running and testing the game.
+Include a task board, training dummy, gathering objects and a road leading toward future dungeon content.
 
-Do not replace existing project files blindly. Inspect the repository first, preserve useful existing work, and explain any structural changes.
+The town is a safe zone.
 
-## 2. Camera and world
+Use simple, readable placeholder graphics. Implement ground tiles, collision, depth sorting and a camera that follows the player.
 
-Use a fixed, angled top-down 2:1 dimetric perspective, similar to classic Diablo-style games.
+## Controls
+Desktop: WASD/arrows to move, mouse to interact.
 
-- 2D world with diamond-shaped ground tiles.
-- Depth sorting for characters and objects.
-- Player movement with collision detection.
-- Buildings, paths, ground details and interactive objects.
-- Camera follows the player where appropriate.
-- Responsive rendering for mobile screens.
+Mobile: Touch-friendly movement controls, tap interactions and large interface buttons. Design inventory and menus for small screens.
 
-Use simple placeholder artwork drawn with Canvas shapes and gradients. Prioritize recognizable objects and readable gameplay over detailed artwork.
-
-## 3. Starting location: Town Square
-
-Create a small town with three buildings arranged around a central square.
-
-### The Inn
-- Innkeeper NPC.
-- Starting point for the player.
-- Tutorial introduction.
-- Quest and task interactions.
-
-### The Blacksmith
-- Equipment inventory.
-- Weapon and armour information.
-- Equip and unequip equipment.
-- Repair functionality can be added later.
-
-### The General Store
-- Buy and sell items.
-- Consumables and materials.
-- Merchant inventory and currency.
-
-Also include:
-- A town task board.
-- A training area with a practice dummy.
-- A few gathering objects for simple collection tasks.
-- A visible road or exit suggesting where future dungeon content will connect.
-
-The town is a safe zone. No hostile creatures or uncontrolled combat.
-
-## 4. Player and controls
-
-Create one playable character.
-
-Desktop:
-- WASD or arrow keys for movement.
-- Mouse for selecting and interacting.
-
-Mobile:
-- Touch-friendly movement controls.
-- Tap interactive objects and NPCs.
-- Large, accessible buttons.
-- Inventory and equipment interfaces designed for touch.
-
-Avoid tiny controls and unnecessary menus.
-
-## 5. Inventory and item system
-
-Separate item definitions from individual item instances.
-
-Every individual item instance receives a UUID.
-
-An item definition describes what an item is. An item instance describes one particular copy of that item.
+## Player and Inventory
+Create one playable character with equipment slots.
 
 Item categories:
+- Clothing and armour.
+- Weapons (swords, hammers, axes).
+- Trinkets (rings, amulets).
+- Consumables (healing, ability and special potions).
+- Tools, materials and quest items.
 
-- Clothing: tunic, trousers, boots and gloves.
-- Armour: protective equipment.
-- Weapons: swords, hammers, axes and other weapons.
-- Trinkets: rings, amulets and charms.
-- Consumables: healing, ability and special potions.
-- Tools: hammers and gathering tools.
-- Materials: crafting resources and monster drops.
-- Quest items: objects required by tasks.
-
-Create equipment slots and a basic inventory interface.
-
-Initial character equipment:
-- Basic clothing.
-- Basic leather armour.
-- One basic starter weapon, using a hammer as the initial placeholder.
+Starting inventory:
+- Basic clothing and leather armour.
+- Basic hammer.
 - Three healing potions.
 - One ability potion.
 - Empty trinket slot.
-- No additional tools initially.
 
-Allow players to:
-- Pick up items.
-- View item descriptions and properties.
-- Equip and unequip equipment.
-- Use consumables by tapping.
-- Drop items.
-- Sell items to merchants.
+Support picking up, inspecting, equipping, unequipping, using and dropping items.
 
-Use item definitions to control properties such as rarity, value, damage, protection, durability and usable effects.
+Separate item definitions from individual item instances. Give every item instance a UUID. Preserve its identity when ownership changes.
 
-## 6. Universal damage-volume system
+## Combat and Damage
+Build one reusable damage-volume system. All damage must use it.
 
-This is an important architectural foundation.
-
-All damage must pass through one reusable damage system.
-
-A damage volume defines:
-- Shape and dimensions.
-- Position and offset.
+Each damage volume supports:
+- Shape, size and position.
 - Expansion and contraction.
-- Duration.
-- Damage amount per tick.
-- Tick interval.
+- Duration and tick interval.
+- Configurable damage per tick.
 - Valid target types.
 
-The damage volume determines where damage can occur. Graphics never independently cause damage.
+Visual effects must be independent of damage logic. Support different appearances such as hammer effects, player auras, poison, fire and magical fields.
 
-Separate the visual effect from the damage logic.
+Prevent duplicate damage to the same target during a single tick.
 
-For example:
-- A spinning hammer animation.
-- A magical aura surrounding a player.
-- A swelling spell effect.
-- Fire, poison or frost fields.
-- Expanding shockwaves.
+Implement a test ability that damages the training dummy through an adjustable area around the player.
 
-These are different visual representations using the same damage-volume system.
+## Economy
+Use one currency with copper, silver and gold denominations.
 
-Prevent the same target from receiving duplicate damage during one tick from the same effect.
+Merchants have limited funds and inventory. Players can buy and sell items.
 
-Include one test ability that creates an area around the player and damages the training dummy over time. Make its size, duration, tick interval and damage configurable.
+Example: merchant buys an item for 100 units and resells it for 130.
 
-## 7. Merchant and currency system
+Use configurable pricing and markup. Transactions must move existing item instances rather than create duplicates. Keep a basic transaction ledger.
 
-Use one underlying currency with copper, silver and gold denominations.
+## Quests and Tutorial
+Teach gameplay through town activities:
 
-Keep denomination conversion configurable.
+1. Meet the innkeeper and learn movement.
+2. Visit the blacksmith and equip equipment.
+3. Visit the general store and buy or sell something.
+4. Attack the training dummy.
+5. Test the special ability.
+6. Complete a collection and delivery task.
 
-Merchants have:
-- Their own inventory.
-- Limited available funds.
-- Buy and sell prices.
-- A configurable resale markup.
+Build a reusable, data-driven task system supporting talking, collecting, delivering, equipping, using items, attacking and exploring. Include repeatable town jobs.
 
-Transaction example:
+## Saving
+Persist character state, inventory, equipment, currency, quests, merchant stock and relevant town state.
 
-- Player sells an item to the merchant for 100 currency units.
-- Merchant adds it to inventory.
-- Merchant offers it for 130 units.
-- Another player could eventually purchase that same item.
+Keep storage independent of game logic. Validate saved data and handle corrupted or missing saves gracefully.
 
-For now, implement the merchant transaction locally.
+## Future Cooperative Design
+Do not implement networking yet.
 
-Items must retain their UUID when ownership changes. Buying, selling and transferring must not create accidental duplicate instances.
+Keep the architecture compatible with optional invited co-op:
+- One player hosts and controls the session.
+- Guests use host-provided characters and equipment.
+- Host validates item creation, loot and transactions.
+- Item identity and ownership remain separate concepts.
 
-Record important transactions in a simple ledger.
+## Completion Requirements
+The game must actually allow me to:
+1. Open and play in a browser.
+2. Move around town.
+3. Interact with all three buildings and NPCs.
+4. Use inventory and equipment.
+5. Buy and sell items.
+6. Use potions.
+7. Attack the training dummy and test damage volumes.
+8. Accept and complete a task.
+9. Save, reload and retain progress.
 
-## 8. Tutorial and town tasks
+Test the game and fix errors before declaring completion.
 
-Teach actual game mechanics through gameplay rather than separate instructional screens.
+Provide a README with launch instructions, a list of changed files, implemented features and known limitations.
 
-Create a short tutorial:
-
-1. Meet the innkeeper and learn movement and interaction.
-2. Visit the blacksmith and equip a weapon and armour.
-3. Visit the general store and learn buying and selling.
-4. Visit the training area and attack the dummy.
-5. Test the special damage-volume ability.
-6. Complete a simple collection and delivery task.
-
-Add a basic reusable quest/task system.
-
-Task types should include:
-- Talk to an NPC.
-- Collect items.
-- Deliver items.
-- Equip an item.
-- Use a consumable.
-- Attack a target.
-- Defeat enemies (future use).
-- Explore an area (future use).
-
-Tasks should be defined as data wherever practical, so additional quests can be added without rewriting the quest system.
-
-Include a few repeatable town jobs.
-
-## 9. Saving and persistence
-
-Use versioned browser localStorage for the initial prototype.
-
-Save:
-- Character state.
-- Inventory and equipment.
-- Currency.
-- Quest progress.
-- Merchant stock and funds.
-- Relevant town state.
-
-Keep persistence separate from game mechanics so a different storage system can be introduced later.
-
-Validate saved data when loading. Handle missing or invalid saves gracefully.
-
-Do not claim that browser-local data is secure against malicious modification.
-
-## 10. Future cooperative architecture
-
-Do not implement network multiplayer in this first build.
-
-However, design the systems with these future principles:
-
-- One player hosts the session.
-- The host is authoritative over the session.
-- Guests join with host-provided characters and equipment.
-- Guests do not import arbitrary inventories.
-- The host controls item creation, loot awards and transactions.
-- Item identity and ownership are separate concepts.
-- Important transactions can be validated and recorded.
-
-Keep these boundaries in mind without adding networking complexity now.
-
-## 11. Completion criteria
-
-The prototype is not complete merely because the page loads.
-
-I must be able to:
-
-1. Open the game in a browser.
-2. Move around the town.
-3. Interact with all three buildings.
-4. Talk to the innkeeper.
-5. Open and use the inventory.
-6. Equip and unequip equipment.
-7. Buy and sell items.
-8. Use healing and ability potions.
-9. Attack the training dummy.
-10. See the damage-volume ability work.
-11. Accept and complete a town task.
-12. Save, reload and retain progress.
-
-Test the important interactions and fix errors before declaring completion.
-
-At the end, provide:
-- A summary of what was implemented.
-- The files created or changed.
-- Known limitations.
-- Exact instructions for opening and playing the game in a browser.
-
-**Development priority:** Make a small, functioning game first. Keep the architecture expandable, but do not sacrifice playability to build systems that the prototype does not yet need.
+**Priority: Deliver a small, genuinely playable game. Avoid unnecessary complexity and keep the architecture expandable.**
