@@ -22,7 +22,7 @@ const fresh=()=>({
  merchant:{stock:["leather","ring","heal","focus","herb","ore"],gold:100},
  dummy:{hp:100,maxHp:100},ledger:[]
 });
-let state=fresh(),camera={x:0,y:0},keys={},stick={x:0,y:0,active:false},toastTimer;
+let state=fresh(),camera={x:0,y:0},keys={},stick={x:0,y:0,active:false},toastTimer,selectedTarget=null;
 const objects=[
 {x:-3,y:-2,name:"Inn",kind:"inn",color:"#805b40",building:true},
 {x:0,y:-2,name:"Blacksmith",kind:"smith",color:"#536a78",building:true},
@@ -73,9 +73,17 @@ function interact(o){
  if(o.kind==="road")show("Road to the Depths","<p>The dungeon entrance lies beyond this road. Dungeon levels are not part of this town prototype yet.</p>");
 }
 function nearby(){return objects.map(o=>({o,d:Math.hypot(state.player.x-o.x,state.player.y-o.y)})).filter(v=>v.d<1.5).sort((a,b)=>a.d-b.d)[0]?.o}
+function findTarget(){
+ const p=state.player;
+ return objects.filter(o=>o.kind==="dummy").map(o=>({o,d:Math.hypot(p.x-o.x,p.y-o.y)}))
+  .filter(v=>v.d<=3.2).sort((a,b)=>a.d-b.d)[0]?.o||null;
+}
 function attack(ability){
- const p=state.player;if(ability&&p.energy<20){toast("Not enough energy.");return}
- if(Math.hypot(p.x,p.y-3)>(ability?2.7:1.8)){toast("Move closer to the training dummy.");return}
+ const p=state.player,target=selectedTarget||findTarget();
+ if(!target){toast("No target in range.");return}
+ const distance=Math.hypot(p.x-target.x,p.y-target.y);
+ if(distance>(ability?3.2:2.5)){toast("Move closer to your target.");return}
+ if(ability&&p.energy<20){toast("Not enough energy.");return}
  if(ability)p.energy-=20;
  const damage=ability?18:5+(state.equipment.weapon?defs[state.equipment.weapon].damage:0);
  state.dummy.hp=Math.max(0,state.dummy.hp-damage);state.quests[ability?"ability":"dummy"]=true;
@@ -103,7 +111,18 @@ joy.addEventListener("pointerdown",e=>{e.preventDefault();stick.active=true;joy.
 joy.addEventListener("pointermove",e=>{if(stick.active)moveStick(e)});
 function releaseStick(){stick.active=false;stick.x=stick.y=0;knob.style.transform="translate(0,0)"}
 joy.addEventListener("pointerup",releaseStick);joy.addEventListener("pointercancel",releaseStick);
-$("#pack").onclick=inventory;$("#tasks").onclick=tasks;$("#attack").onclick=()=>attack(false);$("#ability").onclick=()=>attack(true);$("#save").onclick=save;
+// One delegated click path keeps every footer control working on touch and mouse.
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");
+ if(!b)return;
+ switch(b.id){
+  case "pack":e.preventDefault();inventory();break;
+  case "tasks":e.preventDefault();tasks();break;
+  case "attack":e.preventDefault();attack(false);break;
+  case "ability":e.preventDefault();attack(true);break;
+  case "save":e.preventDefault();save();break;
+ }
+});
 let tileW=58,tileH=29,viewW=960,viewH=620,dpr=1;
 function resizeCanvas(){
  const r=canvas.getBoundingClientRect();viewW=Math.max(1,r.width);viewH=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);
@@ -138,6 +157,7 @@ function drawProp(o){
  const p=iso(o.x,o.y),s=tileW/58;
  if(o.building){building(p,o);return}
  if(o.kind==="dummy"){
+   if(selectedTarget===o){ctx.strokeStyle="#f3d16f";ctx.lineWidth=2.5*s;ctx.beginPath();ctx.ellipse(p.x,p.y+1,22*s,9*s,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#ffe69a";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("TARGET",p.x,p.y-56*s)}
    ctx.fillStyle="#161d18aa";ctx.beginPath();ctx.ellipse(p.x,p.y+2,14*s,6*s,0,0,Math.PI*2);ctx.fill();
    ctx.strokeStyle="#4b3928";ctx.lineWidth=5*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-43*s);ctx.stroke();
    ctx.fillStyle="#a98250";ctx.beginPath();ctx.ellipse(p.x,p.y-38*s,13*s,16*s,0,0,Math.PI*2);ctx.fill();
@@ -189,7 +209,7 @@ function draw(){
  requestAnimationFrame(draw);
 }
 function tick(){
- const p=state.player,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,l=Math.hypot(dx,dy)||1;
+ const p=state.player;selectedTarget=findTarget();const dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,l=Math.hypot(dx,dy)||1;
  if(dx||dy){p.x+=dx/l*.075;p.y+=dy/l*.075;state.quests.intro=true}
  camera.x=p.x;camera.y=p.y;
  ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · Gold "+p.gold;
