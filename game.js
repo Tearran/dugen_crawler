@@ -22,7 +22,7 @@ const fresh=()=>({
  merchant:{stock:["leather","ring","heal","focus","herb","ore"],gold:100},
  dummy:{hp:100,maxHp:100},ledger:[]
 });
-let state=fresh(),camera={x:0,y:0},keys={},touch={up:0,down:0,left:0,right:0},toastTimer;
+let state=fresh(),camera={x:0,y:0},keys={},stick={x:0,y:0,active:false},toastTimer;
 const objects=[
 {x:-3,y:-2,name:"Inn",kind:"inn",color:"#805b40",building:true},
 {x:0,y:-2,name:"Blacksmith",kind:"smith",color:"#536a78",building:true},
@@ -97,24 +97,63 @@ ui.content.addEventListener("click",e=>{const b=e.target.closest("button[data-ac
 canvas.addEventListener("pointerdown",e=>{const r=canvas.getBoundingClientRect(),sx=(e.clientX-r.left)*canvas.width/r.width,sy=(e.clientY-r.top)*canvas.height/r.height;const wx=(sx-canvas.width/2)/32+camera.x,wy=(sy-canvas.height/2)/16+camera.y;const o=objects.find(o=>Math.abs(o.x-wx)<1.2&&Math.abs(o.y-wy)<1.2);if(o)interact(o)});
 window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();keys[k]=true});
 window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll("[data-move]").forEach(b=>{const k=b.dataset.move;const down=e=>{e.preventDefault();touch[k]=1},up=e=>{e.preventDefault();touch[k]=0};b.addEventListener("pointerdown",down);["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,up))});
+const joy=$("#joystick"),knob=$("#knob");
+function moveStick(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy)||1,scale=Math.min(1,max/len);stick.x=dx/max*scale;stick.y=dy/max*scale;knob.style.transform="translate("+stick.x*max+"px,"+stick.y*max+"px)"}
+joy.addEventListener("pointerdown",e=>{e.preventDefault();stick.active=true;joy.setPointerCapture(e.pointerId);moveStick(e)});
+joy.addEventListener("pointermove",e=>{if(stick.active)moveStick(e)});
+function releaseStick(){stick.active=false;stick.x=stick.y=0;knob.style.transform="translate(0,0)"}
+joy.addEventListener("pointerup",releaseStick);joy.addEventListener("pointercancel",releaseStick);
 $("#pack").onclick=inventory;$("#tasks").onclick=tasks;$("#attack").onclick=()=>attack(false);$("#ability").onclick=()=>attack(true);$("#save").onclick=save;
 function iso(x,y){return{x:canvas.width/2+(x-camera.x-y+camera.y)*32,y:canvas.height/2+(x-camera.x+y-camera.y)*16}}
 function diamond(x,y,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-16);ctx.lineTo(x+32,y);ctx.lineTo(x,y+16);ctx.lineTo(x-32,y);ctx.closePath();ctx.fill()}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let n=1;n<points.length;n++)ctx.lineTo(points[n][0],points[n][1]);ctx.closePath();ctx.fill()}
+function building(p,o){
+ const x=p.x,y=p.y;
+ // Deep front and side walls, with a raised roof and dark doorway.
+ poly([[x-31,y-37],[x,y-21],[x,y+17],[x-31,y+1]],"#594331");
+ poly([[x,y-21],[x+31,y-37],[x+31,y+1],[x,y+17]],"#3e342d");
+ poly([[x-37,y-42],[x,y-62],[x+37,y-42],[x,y-22]],o.color);
+ poly([[x-37,y-42],[x,y-22],[x,y-15],[x-37,y-35]],"#a78b62");
+ poly([[x,y-22],[x+37,y-42],[x+37,y-35],[x,y-15]],"#6f5a43");
+ // roof ridge highlights and door
+ ctx.strokeStyle="#d1b78b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-62);ctx.lineTo(x,y-22);ctx.stroke();
+ ctx.fillStyle="#241f1c";ctx.fillRect(x-9,y-17,18,34);
+ ctx.fillStyle="#cbb68f";ctx.fillRect(x+5,y-2,2,2);
+}
 function draw(){
- const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);ctx.fillStyle="#182522";ctx.fillRect(0,0,w,h);
- for(let y=-14;y<=14;y++)for(let x=-17;x<=17;x++){const p=iso(x,y);diamond(p.x,p.y,((x+y)&1)?"#30443a":"#354a3e")}
- objects.slice().sort((a,b)=>a.y-b.y).forEach(o=>{const p=iso(o.x,o.y);
- if(o.building){ctx.fillStyle=o.color;ctx.fillRect(p.x-32,p.y-44,64,44);ctx.fillStyle="#c3a77d";ctx.fillRect(p.x-37,p.y-49,74,9);ctx.fillStyle="#302b26";ctx.fillRect(p.x-9,p.y-27,18,27)}
- else{ctx.fillStyle=o.kind==="dummy"?"#b18a59":o.kind==="board"?"#a77c4c":o.kind==="herb"?"#68a66a":o.kind==="ore"?"#8799a0":"#a98b60";ctx.beginPath();ctx.arc(p.x,p.y-9,11,0,Math.PI*2);ctx.fill()}
- ctx.fillStyle="#fff";ctx.font="12px system-ui";ctx.textAlign="center";ctx.fillText(o.name,p.x,p.y-57);
- });
- const p=iso(state.player.x,state.player.y);ctx.fillStyle="#e0bd83";ctx.beginPath();ctx.arc(p.x,p.y-13,9,0,Math.PI*2);ctx.fill();ctx.fillStyle="#385779";ctx.fillRect(p.x-8,p.y-4,16,18);
- ctx.fillStyle="#fff";ctx.font="13px system-ui";ctx.textAlign="left";ctx.fillText("HP "+state.player.hp+"   Energy "+state.player.energy+"   Gold "+state.player.gold,12,20);
+ const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+ const bg=ctx.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#263c35");bg.addColorStop(1,"#172720");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ // A continuous diamond-tiled world with subtle seams and raised path stones.
+ for(let y=-18;y<=18;y++)for(let x=-22;x<=22;x++){const p=iso(x,y);diamond(p.x,p.y,((x+y)&1)?"#405a47":"#3b5342");ctx.strokeStyle="#526b51";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(p.x,p.y-16);ctx.lineTo(p.x+32,p.y);ctx.lineTo(p.x,p.y+16);ctx.lineTo(p.x-32,p.y);ctx.closePath();ctx.stroke()}
+ // Road toward the dungeon.
+ for(let n=1;n<8;n++){const p=iso(0,5+n);diamond(p.x,p.y,"#77674d");diamond(p.x,p.y-2,"#8b7958")}
+ // Sort every prop and the hero by ground position for proper overlap.
+ const actors=objects.map(o=>({y:o.y,draw:()=>{const p=iso(o.x,o.y);if(o.building)building(p,o);else{
+   const colors={dummy:"#a98250",board:"#9c7144",herb:"#69a96c",ore:"#83969d",road:"#9b8158"};
+   const color=colors[o.kind]||"#a98b60";
+   if(o.kind==="dummy"){ctx.strokeStyle="#4b3928";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.x,p.y-2);ctx.lineTo(p.x,p.y-43);ctx.stroke();ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(p.x,p.y-37,13,17,0,0,Math.PI*2);ctx.fill();ctx.fillStyle="#e0c28b";ctx.fillRect(p.x-18,p.y-18,36,5)}
+   else if(o.kind==="board"){ctx.fillStyle="#5b3e2b";ctx.fillRect(p.x-3,p.y-30,6,30);ctx.fillStyle=color;ctx.fillRect(p.x-17,p.y-45,34,22);ctx.strokeStyle="#d7bd8b";ctx.strokeRect(p.x-17,p.y-45,34,22)}
+   else if(o.kind==="herb"){for(let a=0;a<5;a++){ctx.strokeStyle="#a2ce75";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+Math.sin(a*1.3)*12,p.y-18-a%2*5);ctx.stroke()}}
+   else if(o.kind==="ore"){poly([[p.x-14,p.y-2],[p.x-10,p.y-20],[p.x,p.y-31],[p.x+13,p.y-18],[p.x+17,p.y-3]],"#667a83");poly([[p.x-10,p.y-20],[p.x,p.y-31],[p.x+3,p.y-9],[p.x-14,p.y-2]],"#aab9b9")}
+   else {diamond(p.x,p.y,color)}
+  }
+  ctx.fillStyle="#fff4d9";ctx.font="bold 12px system-ui";ctx.textAlign="center";ctx.shadowColor="#142019";ctx.shadowBlur=4;ctx.fillText(o.name,p.x,p.y-66);ctx.shadowBlur=0;
+ }}));
+ actors.push({y:state.player.y,draw:()=>{const p=iso(state.player.x,state.player.y);
+   // Ground shadow, legs, torso, head and equipment silhouette.
+   ctx.fillStyle="#14201999";ctx.beginPath();ctx.ellipse(p.x,p.y+1,14,7,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#293c53";ctx.fillRect(p.x-8,p.y-17,6,17);ctx.fillRect(p.x+2,p.y-17,6,17);
+   ctx.fillStyle=state.equipment.body?"#806044":"#42678a";ctx.beginPath();ctx.moveTo(p.x-11,p.y-37);ctx.lineTo(p.x+11,p.y-37);ctx.lineTo(p.x+9,p.y-15);ctx.lineTo(p.x-9,p.y-15);ctx.fill();
+   ctx.fillStyle="#d7ad82";ctx.beginPath();ctx.arc(p.x,p.y-46,9,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle="#382c25";ctx.beginPath();ctx.arc(p.x,p.y-50,9,Math.PI,Math.PI*2);ctx.fill();
+   if(state.equipment.weapon){ctx.strokeStyle="#c4cbd0";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x+10,p.y-28);ctx.lineTo(p.x+20,p.y-43);ctx.stroke()}
+ }});
+ actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());
+ ctx.fillStyle="#fff";ctx.font="bold 13px system-ui";ctx.textAlign="left";ctx.fillText("HP "+state.player.hp+"   Energy "+state.player.energy+"   Gold "+state.player.gold,14,22);
  requestAnimationFrame(draw);
 }
 function tick(){
- const p=state.player,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touch.right-touch.left,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touch.down-touch.up,l=Math.hypot(dx,dy)||1;
+ const p=state.player,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,l=Math.hypot(dx,dy)||1;
  if(dx||dy){p.x+=dx/l*.075;p.y+=dy/l*.075;state.quests.intro=true}
  camera.x+=(p.x-camera.x)*.09;camera.y+=(p.y-camera.y)*.09;
  ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · Gold "+p.gold;
