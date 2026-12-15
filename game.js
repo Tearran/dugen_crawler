@@ -34,7 +34,7 @@ const objects=[
 {x:0,y:6,name:"Dungeon Road",kind:"road"}
 ];
 function toast(s){ui.toast.textContent=s;ui.toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui.toast.classList.remove("show"),2100)}
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,state}));toast("Game saved.");}catch(e){toast("Could not save this game.");}}
+function save(showMessage=true){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,state}));if(showMessage)toast("Game saved.");}catch(e){if(showMessage)toast("Could not save this game.");}}
 function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(d.version!==1||!d.state?.player||!Array.isArray(d.state.items))throw Error("bad save");state=d.state;toast("Saved game loaded.");}catch(e){localStorage.removeItem(SAVE_KEY);toast("Save was damaged. A new game has started.");}}
 function show(title,html){ui.title.textContent=title;ui.content.innerHTML=html;ui.panel.hidden=false}
 function close(){ui.panel.hidden=true}
@@ -87,7 +87,7 @@ function attack(ability){
  if(ability)p.energy-=20;
  const damage=ability?18:5+(state.equipment.weapon?defs[state.equipment.weapon].damage:0);
  state.dummy.hp=Math.max(0,state.dummy.hp-damage);state.quests[ability?"ability":"dummy"]=true;
- toast((ability?"Ability":"Strike")+" dealt "+damage+" damage.");save();
+ save(false);toast((ability?"Ability":"Strike")+" dealt "+damage+" damage.");
 }
 function action(name,arg){
  const i=Number(arg),it=state.items[i],d=it&&getDef(it);
