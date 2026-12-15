@@ -27,7 +27,7 @@ Open `index.html` in a modern browser, or serve this directory with a static HTT
 - Copper, silver and gold denominations represented as a single integer currency balance.
 - Merchant stock, limited merchant funds, configurable 30% markup, 25% resale value and a transaction ledger.
 - Reusable timed damage-volume implementation with shape, expansion, duration, tick interval, damage and target filtering. Ability visuals are rendered separately from damage application.
-- Town activity flags, an accepted, repeatable herb-gathering and delivery job, and progress tracking for the tutorial activities.
+- Town activity flags, an accepted, repeatable herb-gathering and delivery job, and progress tracking for the tutorial activities, including talking, equipping, trading, attacking, using consumables, gathering, delivery and exploration.
 - Versioned localStorage save/load with structural validation and recovery from invalid save data.
 
 ## Known limitations
