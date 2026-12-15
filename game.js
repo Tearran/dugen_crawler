@@ -124,6 +124,12 @@ function building(p,o){
  poly([[x-w/2,y-wall],[x,y-wall-depth/2],[x+w/2,y-wall],[x,y-wall+depth/2]],o.color);
  poly([[x-w/2,y-wall],[x,y-wall-depth/2],[x,y-wall-depth/2-roof*.45],[x-w/2,y-wall-roof*.2]],"#b69a70");
  poly([[x,y-wall-depth/2],[x+w/2,y-wall],[x+w/2,y-wall-roof*.2],[x,y-wall-depth/2-roof*.45]],"#72583f");
+ // Roof seams and timber framing add readable structure and depth.
+ ctx.strokeStyle="#d4bd91aa";ctx.lineWidth=1.2;ctx.beginPath();
+ ctx.moveTo(x-w*.34,y-wall-roof*.12);ctx.lineTo(x-w*.34,y-wall+depth*.35);
+ ctx.moveTo(x+w*.34,y-wall-roof*.12);ctx.lineTo(x+w*.34,y-wall+depth*.35);
+ ctx.moveTo(x-w*.32,y-wall-roof*.12);ctx.lineTo(x,y-wall-depth/2-roof*.4);
+ ctx.moveTo(x+w*.32,y-wall-roof*.12);ctx.lineTo(x,y-wall-depth/2-roof*.4);ctx.stroke();
  ctx.fillStyle="#211c19";ctx.fillRect(x-w*.13,y-wall+depth*.05,w*.26,wall*.52);
  ctx.fillStyle="#d6bd91";ctx.fillRect(x+w*.16,y-wall*.48,3,3);
  ctx.strokeStyle="#d5bd91";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-wall-depth/2-roof*.45);ctx.lineTo(x,y-wall+depth/2);ctx.stroke();
@@ -167,7 +173,12 @@ function draw(){
  for(let y=cy-radius;y<=cy+radius;y++)for(let x=cx-radius;x<=cx+radius;x++){
    const p=iso(x,y);if(p.x < -tileW||p.x>w+tileW||p.y < -tileH||p.y>h+tileH)continue;
    const path=((x+y)%7===0),c=path?"#655b45":(((x+y)&1)?"#405c46":"#38523f");
-   diamond(p.x,p.y,c);ctx.strokeStyle="#66806066";ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(p.x,p.y-tileH/2);ctx.lineTo(p.x+tileW/2,p.y);ctx.lineTo(p.x,p.y+tileH/2);ctx.lineTo(p.x-tileW/2,p.y);ctx.closePath();ctx.stroke();
+   diamond(p.x,p.y,c);
+   // Small deterministic grass and stone details break up the repeating floor.
+   const seed=Math.abs((x*73856093)^(y*19349663)),s=tileW/58;
+   if(seed%5===0){ctx.strokeStyle="#78916a88";ctx.lineWidth=1.2*s;ctx.beginPath();ctx.moveTo(p.x-5*s,p.y+2*s);ctx.lineTo(p.x-7*s,p.y-5*s);ctx.moveTo(p.x-5*s,p.y+2*s);ctx.lineTo(p.x+1*s,p.y-7*s);ctx.stroke()}
+   if(seed%11===0){ctx.fillStyle="#a1a18a55";ctx.beginPath();ctx.ellipse(p.x+9*s,p.y+2*s,2*s,1.2*s,-.3,0,Math.PI*2);ctx.fill()}
+   ctx.strokeStyle="#66806055";ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(p.x,p.y-tileH/2);ctx.lineTo(p.x+tileW/2,p.y);ctx.lineTo(p.x,p.y+tileH/2);ctx.lineTo(p.x-tileW/2,p.y);ctx.closePath();ctx.stroke();
  }
  // A raised, narrowing stone road leads away from the town.
  for(let n=1;n<9;n++){const p=iso(0,5+n);diamond(p.x,p.y,"#75664d");diamond(p.x,p.y-2,"#8d7958")}
@@ -180,7 +191,7 @@ function draw(){
 function tick(){
  const p=state.player,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,l=Math.hypot(dx,dy)||1;
  if(dx||dy){p.x+=dx/l*.075;p.y+=dy/l*.075;state.quests.intro=true}
- camera.x+=(p.x-camera.x)*.09;camera.y+=(p.y-camera.y)*.09;
+ camera.x=p.x;camera.y=p.y;
  ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · Gold "+p.gold;
  requestAnimationFrame(tick);
 }
