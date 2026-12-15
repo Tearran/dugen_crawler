@@ -4,6 +4,7 @@ const $ = s => document.querySelector(s);
 const canvas = $("#game"), ctx = canvas.getContext("2d");
 const ui = {status:$("#status"),panel:$("#panel"),title:$("#panel-title"),content:$("#panel-content"),toast:$("#toast")};
 const SAVE_KEY = "dugen-crawler-save-v2";
+const ECONOMY = {merchantMarkup:1.3,resaleRate:0.75};
 const DEFINITIONS = {
  tunic:{name:"Cloth tunic",type:"armor",slot:"body",value:80,desc:"Basic travel clothing."},
  leather:{name:"Leather armour",type:"armor",slot:"body",defence:2,value:300,desc:"A simple leather vest."},
@@ -75,9 +76,9 @@ function inspect(id){
  show(d.name,"<p>"+d.desc+"</p><p>Instance: <code>"+it.id+"</code></p>"+actions);
 }
 function merchant(kind){
- const m=state.merchants[kind],markup=kind==="smith"?1.3:1.3;
+ const m=state.merchants[kind],markup=ECONOMY.merchantMarkup;
  const stock=m.stock.map(it=>{const d=defOf(it),price=Math.ceil(d.value*markup);return '<div class="item"><span><b>'+d.name+'</b><small>Buy: '+money(price)+'</small></span>'+button("Buy","buy",it.id)+'</div>'}).join("");
- const sells=state.inventory.filter(it=>defOf(it).type!=="quest").map(it=>{const price=Math.floor(defOf(it).value*.75);return '<div class="item"><span>'+defOf(it).name+'<small>Sell: '+money(price)+'</small></span>'+button("Sell","sell",it.id)+'</div>'}).join("");
+ const sells=state.inventory.filter(it=>defOf(it).type!=="quest").map(it=>{const price=Math.floor(defOf(it).value*ECONOMY.resaleRate);return '<div class="item"><span>'+defOf(it).name+'<small>Sell: '+money(price)+'</small></span>'+button("Sell","sell",it.id)+'</div>'}).join("");
  show(kind==="smith"?"Blacksmith":"General Store",'<p>Merchant funds: '+money(m.gold)+'</p><h3>Stock</h3>'+(stock||"<p>Sold out.</p>")+'<h3>Sell items</h3>'+(sells||"<p>Nothing to sell.</p>"));
 }
 const taskList=[
@@ -149,7 +150,7 @@ function transact(action,id){
  if(action==="buy"||action==="sell"){
   const kind=ui.title.textContent==="Blacksmith"?"smith":"store",m=state.merchants[kind];
   if(action==="buy"){
-   const i=m.stock.findIndex(v=>v.id===id);if(i<0)return;const it=m.stock[i],price=Math.ceil(defOf(it).value*1.3);
+   const i=m.stock.findIndex(v=>v.id===id);if(i<0)return;const it=m.stock[i],price=Math.ceil(defOf(it).value*ECONOMY.merchantMarkup);
    if(state.player.copper<price){toast("Not enough currency.");return}if(m.gold<0){toast("Merchant cannot complete this trade.");return}
    state.player.copper-=price;m.gold+=price;it.owner="player";state.inventory.push(it);m.stock.splice(i,1);
    state.ledger.push({type:"buy",itemId:id,price,merchant:kind,time:Date.now()});state.quests.trade=true;
