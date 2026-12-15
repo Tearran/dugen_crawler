@@ -28,7 +28,7 @@ Use simple, readable placeholder graphics. Implement ground tiles, collision, de
 ## Controls
 Desktop: WASD/arrows to move in all eight screen directions: up, down, left, right and the four diagonals. Mouse to interact.
 
-Mobile: Touch-friendly joystick with eight-direction movement, a contextual Action button for nearby gathering nodes/NPCs/buildings, tap interactions and large interface buttons. The Attack control toggles auto-attack: while enabled, the player automatically attacks a valid hostile target when it enters attack range, at a controlled attack interval. Do not require repeated attack-button taps. Diagonal movement must be normalized so it is not faster than straight movement. In the dimetric view, directional input should align with the screen directions (including true horizontal and vertical movement), not just the isometric grid axes. Design inventory and menus for small screens.
+Mobile: Touch-friendly joystick with eight-direction movement, a contextual Action button for nearby gathering nodes/NPCs/buildings, tap interactions and large interface buttons. Combat is automatic: when a valid hostile target enters attack range, the player repeatedly attacks it at a controlled attack interval without any attack button or player input. Attacks stop when no valid target is in range. Diagonal movement must be normalized so it is not faster than straight movement. In the dimetric view, directional input should align with the screen directions (including true horizontal and vertical movement), not just the isometric grid axes. Design inventory and menus for small screens.
 
 ## Player and Inventory
 Create one playable character with equipment slots.
@@ -65,7 +65,7 @@ Visual effects must be independent of damage logic. Support different appearance
 
 Prevent duplicate damage to the same target during a single tick.
 
-Implement a test ability that damages the training dummy through an adjustable area around the player. Basic attacks use the same reusable damage-volume system. The Attack button toggles auto-attack, which repeatedly attacks valid targets only while they are in range. The town training dummy is the current test target; future hostile mobs must use the same target interface.
+Implement a test ability that damages the training dummy through an adjustable area around the player. Basic attacks use the same reusable damage-volume system. Basic attacks happen automatically and repeatedly when valid targets are in range; there is no attack button or toggle. The town training dummy is the current test target; future hostile mobs must use the same target interface.
 
 ## Economy
 Use one currency with copper, silver and gold denominations.
