@@ -277,6 +277,9 @@ function drawPlayer(){
  const has=slot=>!!e[slot],skin=THEME.skin,hair="#493024",leather="#65432f",steel="#9da9aa",gold="#c49b58",blue="#294a70";
  const path=(points,fill,stroke="#241d19",width=1.5)=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width*s;ctx.stroke()}};
  ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.ellipse(p.x,p.y,17*s,7*s,0,0,Math.PI*2);ctx.fill();
+ // Temporary procedural walk cycle keeps every paper-doll layer aligned.
+ const moving=!!state.player.walking,phase=state.player.walkPhase||0;
+ if(moving){ctx.translate(0,Math.sin(phase*2)*1.35*s);ctx.translate(p.x,p.y);ctx.rotate(Math.sin(phase)*.025);ctx.translate(-p.x,-p.y)}
  // Rear layer: cloak and hair silhouette.
  if(has("back")){path([[p.x-13*s,p.y-43*s],[p.x+13*s,p.y-43*s],[p.x+19*s,p.y-7*s],[p.x,p.y-2*s],[p.x-19*s,p.y-7*s]],blue,"#17283c",1.8);ctx.strokeStyle=gold;ctx.lineWidth=1.3*s;ctx.beginPath();ctx.moveTo(p.x-10*s,p.y-11*s);ctx.lineTo(p.x,p.y-5*s);ctx.lineTo(p.x+10*s,p.y-11*s);ctx.stroke()}
  // Legs and feet are independent equipment layers.
@@ -331,6 +334,7 @@ function render(){
 }
 function update(ts){const dt=Math.min(50,ts-last||16);last=ts;const p=state.player,sx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,sy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,screenLen=Math.hypot(sx,sy)||1;
  if(sx||sy){const ux=sx/screenLen,uy=sy/screenLen;p.facing=Math.abs(ux)>Math.abs(uy)?(ux<0?"left":"right"):(uy<0?"up":"down");const worldX=(ux+uy)*Math.SQRT1_2,worldY=(uy-ux)*Math.SQRT1_2,nx=p.x+worldX*.004*dt,ny=p.y+worldY*.004*dt;if(!objects.some(o=>o.building&&Math.abs(nx-o.x)<o.w/2+.35&&Math.abs(ny-o.y)<o.h/2+.35)){p.x=nx;p.y=ny}state.quests.intro=true}
+ p.walking=!!(sx||sy);if(p.walking)p.walkPhase=(p.walkPhase||0)+dt*.012;
  const regenSeconds=dt/1000;if(p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+HP_REGEN_PER_SECOND*regenSeconds);if(p.energy<p.maxEnergy)p.energy=Math.min(p.maxEnergy,p.energy+ENERGY_REGEN_PER_SECOND*regenSeconds);if(ts-lastRegenSave>=5000){save(false);lastRegenSave=ts}
  camera.x=p.x;camera.y=p.y;selectedTarget=objects.find(o=>o.kind==="dummy"&&state.town.dummyHp>0&&Math.hypot(p.x-o.x,p.y-o.y)<=2.5)||null;ui.combat.hidden=!selectedTarget;if(selectedTarget){const hp=clamp(state.town.dummyHp,0,100);ui.combatName.textContent=selectedTarget.name;ui.combatHp.textContent=Math.ceil(hp)+"/100";ui.combatFill.style.width=hp+"%"}if(selectedTarget&&performance.now()-lastAttack>=650)performAutoAttack();updateVolumes(dt);ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · "+money(p.copper);render();requestAnimationFrame(update)}
 load();resizeCanvas();requestAnimationFrame(update);
