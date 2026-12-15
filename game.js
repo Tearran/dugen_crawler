@@ -27,7 +27,7 @@ const freshState = () => ({
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false,usedItem:false,explore:false},
  town:{herbReady:true,oreReady:true,dummyHp:100,deliveryCount:0},ledger:[]
 });
-let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null,autoAttack=false,lastAttack=0;
+let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null,autoAttack=true,lastAttack=0;
 const objects=[
  {x:-4,y:-3,name:"Wayfarer Inn",kind:"inn",building:true,color:"#805b40",w:1.8,h:1.5},
  {x:0,y:-3,name:"Blacksmith",kind:"smith",building:true,color:"#536a78",w:1.8,h:1.5},
@@ -187,7 +187,7 @@ function diamond(x,y,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-t
 function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath();ctx.fill()}
 function building(p,o){const w=tileW*.9,d=tileH*.9,h=tileH*1.8,x=p.x,y=p.y;polygon([[x-w/2,y-h],[x,y-h+d/2],[x,y+d/2],[x-w/2,y+d/2-h]],"#51402f");polygon([[x,y-h+d/2],[x+w/2,y-h],[x+w/2,y+d/2-h],[x,y+d/2]],"#342d27");polygon([[x-w/2,y-h],[x,y-h-d/2],[x+w/2,y-h],[x,y-h+d/2]],o.color);polygon([[x-w/2,y-h],[x,y-h-d/2],[x,y-h-d/2-tileH],[x-w/2,y-h-tileH*.5]],"#b69a70");polygon([[x,y-h-d/2],[x+w/2,y-h],[x+w/2,y-h-tileH*.5],[x,y-h-d/2-tileH]],"#72583f");ctx.fillStyle="#211c19";ctx.fillRect(x-w*.13,y-h+d*.1,w*.26,h*.6)}
 function drawObject(o){const p=iso(o.x,o.y),s=tileW/48;if(o.building){building(p,o);return}
- if(o.kind==="dummy"){ctx.fillStyle="#161d18aa";ctx.beginPath();ctx.ellipse(p.x,p.y,14*s,6*s,0,0,7);ctx.fill();ctx.strokeStyle="#4b3928";ctx.lineWidth=5*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-42*s);ctx.stroke();ctx.fillStyle="#a98250";ctx.beginPath();ctx.ellipse(p.x,p.y-37*s,13*s,16*s,0,0,7);ctx.fill();ctx.fillStyle="#e0c28b";ctx.fillRect(p.x-18*s,p.y-18*s,36*s,5*s)}
+ if(o.kind==="dummy"){ctx.fillStyle="#161d18aa";ctx.beginPath();ctx.ellipse(p.x,p.y,14*s,6*s,0,0,7);ctx.fill();ctx.strokeStyle="#4b3928";ctx.lineWidth=5*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-42*s);ctx.stroke();ctx.fillStyle="#a98250";ctx.beginPath();ctx.ellipse(p.x,p.y-37*s,13*s,16*s,0,0,7);ctx.fill();ctx.fillStyle="#e0c28b";ctx.fillRect(p.x-18*s,p.y-18*s,36*s,5*s);ctx.fillStyle="#241d19";ctx.fillRect(p.x-19*s,p.y-61*s,38*s,6*s);ctx.fillStyle="#d45b4b";ctx.fillRect(p.x-18*s,p.y-60*s,36*s*Math.max(0,state.town.dummyHp/100),4*s);if(selectedTarget){ctx.fillStyle="#ffe7a3";ctx.font="bold "+Math.max(10,11*s)+"px system-ui";ctx.textAlign="center";ctx.fillText("IN RANGE",p.x,p.y-68*s)}}
  else if(o.kind==="board"){ctx.fillStyle="#3c3025";ctx.fillRect(p.x-3*s,p.y-30*s,6*s,30*s);ctx.fillStyle="#9c7144";ctx.fillRect(p.x-18*s,p.y-46*s,36*s,24*s)}
  else if(o.kind==="herb"){if(state.town.herbReady)for(let a=0;a<5;a++){ctx.strokeStyle="#9bc875";ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+Math.sin(a*1.3)*13*s,p.y-23*s);ctx.stroke()}}
  else if(o.kind==="ore"){if(state.town.oreReady)polygon([[p.x-14*s,p.y],[p.x-10*s,p.y-20*s],[p.x,p.y-31*s],[p.x+14*s,p.y-18*s],[p.x+17*s,p.y-3*s]],"#82979b")}
