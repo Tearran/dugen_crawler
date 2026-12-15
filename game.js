@@ -41,14 +41,20 @@ const DEFINITIONS = {
  herb:{name:"Wild herb",type:"material",value:30,desc:"A useful gathering material."},
  ore:{name:"Iron ore",type:"material",value:50,desc:"A lump of iron ore."},
  pick:{name:"Mining pick",type:"tool",value:250,desc:"A sturdy tool for gathering ore."},
-delivery:{name:"Inn delivery parcel",type:"quest",value:0,desc:"A sealed parcel for the innkeeper."}
+delivery:{name:"Inn delivery parcel",type:"quest",value:0,desc:"A sealed parcel for the innkeeper."},
+ helm:{name:"Steel circlet",type:"armor",slot:"head",value:180,desc:"A light steel headpiece."},
+ gloves:{name:"Leather gloves",type:"armor",slot:"hands",value:120,desc:"Reinforced leather gloves."},
+ greaves:{name:"Iron greaves",type:"armor",slot:"legs",value:220,desc:"Armoured leg guards."},
+ boots:{name:"Ranger boots",type:"armor",slot:"feet",value:150,desc:"Sturdy travel boots."},
+ cloak:{name:"Blue travel cloak",type:"armor",slot:"back",value:200,desc:"A blue cloth cloak."},
+ shield:{name:"Blue kite shield",type:"armor",slot:"shield",value:250,desc:"A small defensive shield."}
 };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "item-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
 const makeItem = (def,owner="player") => ({id:uid(),def,owner});
 const freshState = () => ({
  player:{x:0,y:0,hp:100,maxHp:100,energy:60,maxEnergy:60,copper:400},
  inventory:[makeItem("tunic"),makeItem("leather"),makeItem("hammer"),makeItem("heal"),makeItem("heal"),makeItem("heal"),makeItem("focus")],
- equipment:{body:null,weapon:null,trinket:null},
+ equipment:{head:null,body:null,hands:null,legs:null,feet:null,back:null,weapon:null,shield:null,trinket:null},
  merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store"),makeItem("pick","store")]}},
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false,usedItem:false,explore:false},
  town:{herbReady:true,oreReady:true,herbReadyAt:0,oreReadyAt:0,dummyHp:100,deliveryCount:0},ledger:[]
@@ -76,14 +82,14 @@ function validateSave(d){
  const s=d.state,p=s.player;
  if(!p||![p.x,p.y,p.hp,p.maxHp,p.energy,p.maxEnergy,p.copper].every(Number.isFinite)||!Array.isArray(s.inventory)||!s.equipment||!s.merchants||!s.quests||!s.town||!Array.isArray(s.ledger))return false;
  if(!s.inventory.every(validItem))return false;
- for(const slot of ["body","weapon","trinket"])if(s.equipment[slot]!==null&&(!validItem(s.equipment[slot])||s.equipment[slot].owner!=="player"))return false;
+ for(const slot of ["head","body","hands","legs","feet","back","weapon","shield","trinket"]){if(!(slot in s.equipment)||s.equipment[slot]!==null&&(!validItem(s.equipment[slot])||s.equipment[slot].owner!=="player"||DEFINITIONS[s.equipment[slot].def].slot!==slot))return false}
  for(const shop of ["smith","store"])if(!s.merchants[shop]||!Array.isArray(s.merchants[shop].stock)||!s.merchants[shop].stock.every(validItem)||!Number.isFinite(s.merchants[shop].gold))return false;
  const groups=[s.inventory,...Object.values(s.equipment).filter(Boolean),...s.merchants.smith.stock,...s.merchants.store.stock],ids=new Set();
  for(const it of groups){if(ids.has(it.id))return false;ids.add(it.id)}
  if(s.inventory.some(it=>it.owner!=="player")||Object.values(s.equipment).some(it=>it&&it.owner!=="player")||s.merchants.smith.stock.some(it=>it.owner!=="smith")||s.merchants.store.stock.some(it=>it.owner!=="store"))return false;
  return true;
 }
-function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!validateSave(d))throw Error("Invalid save data");state=d.state;for(const kind of ["herb","ore"]){const timeKey=kind+"ReadyAt",readyKey=kind+"Ready";if(!Number.isFinite(state.town[timeKey]))state.town[timeKey]=state.town[readyKey]===false?Date.now()+RESOURCE_RESPAWN_MS:0;}toast("Saved progress loaded.");}catch(e){localStorage.removeItem(SAVE_KEY);state=freshState();toast("Save was invalid; started a new game.");}}
+function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!validateSave(d))throw Error("Invalid save data");state=d.state;for(const slot of ["head","hands","legs","feet","back","shield"])if(!(slot in state.equipment))state.equipment[slot]=null;for(const kind of ["herb","ore"]){const timeKey=kind+"ReadyAt",readyKey=kind+"Ready";if(!Number.isFinite(state.town[timeKey]))state.town[timeKey]=state.town[readyKey]===false?Date.now()+RESOURCE_RESPAWN_MS:0;}toast("Saved progress loaded.");}catch(e){localStorage.removeItem(SAVE_KEY);state=freshState();toast("Save was invalid; started a new game.");}}
 function show(title,html){ui.title.textContent=title;ui.content.innerHTML=html;ui.panel.hidden=false}
 function close(){ui.panel.hidden=true}
 $("#close").addEventListener("click",close);
@@ -277,17 +283,6 @@ function drawObject(o){
 }
 function drawPlayer(){
  const p=iso(state.player.x,state.player.y),s=tileW/44,e=state.equipment,facing=state.player.facing||"down";
- if(paladinSpriteReady){
-  const w=tileW*2,h=tileH*4,x=p.x-w/2,y=p.y-h+tileH*.55;
-  ctx.save();
-  if(facing==="left"||facing==="right"){
-   if(facing==="left"){ctx.translate(p.x*2,0);ctx.scale(-1,1)}
-  }else if(facing==="up"){ctx.translate(0,p.y*2-h+tileH*1.1);ctx.scale(1,-1)}
-  ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(paladinSprite,x,y,w,h);
-  ctx.restore();
-  return;
- }
  ctx.save();if(facing==="left"){ctx.translate(p.x*2,0);ctx.scale(-1,1)}
  const has=slot=>!!e[slot],skin=THEME.skin,hair="#493024",leather="#65432f",steel="#9da9aa",gold="#c49b58",blue="#294a70";
  const path=(points,fill,stroke="#241d19",width=1.5)=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width*s;ctx.stroke()}};
