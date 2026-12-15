@@ -27,7 +27,7 @@ const freshState = () => ({
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false,usedItem:false,explore:false},
  town:{herbReady:true,oreReady:true,dummyHp:100,deliveryCount:0},ledger:[]
 });
-let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null;
+let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null,autoAttack=false,lastAttack=0;
 const objects=[
  {x:-4,y:-3,name:"Wayfarer Inn",kind:"inn",building:true,color:"#805b40",w:1.8,h:1.5},
  {x:0,y:-3,name:"Blacksmith",kind:"smith",building:true,color:"#536a78",w:1.8,h:1.5},
@@ -112,18 +112,19 @@ function interact(o){
 function nearestObject(x,y,max=1.6){return objects.map(o=>({o,d:Math.hypot(x-o.x,y-o.y)})).filter(v=>v.d<=max).sort((a,b)=>a.d-b.d)[0]?.o}
 function attack(ability){
  const p=state.player;
- if(ability&&p.energy<20){toast("Not enough energy.");return}
- if(!ability&&Math.hypot(p.x-0,p.y-3)>2.5){toast("Move close to the training dummy.");return}
- if(ability)p.energy-=20;
- const damage=ability?0:5+(state.equipment.weapon?DEFINITIONS[state.equipment.weapon.def].damage||0:0);
- if(ability)createDamageVolume({shape:"circle",x:p.x,y:p.y,radius:0.2,maxRadius:3.2,duration:650,tickInterval:180,damage:9,targets:["dummy"],effect:"arcane"});
- else applyDamage({kind:"dummy",x:0,y:3,hp:state.town.dummyHp},damage);
- if(!ability){state.town.dummyHp=Math.max(0,state.town.dummyHp-damage);state.quests.dummy=true;toast("Hammer strike: "+damage+" damage.");}
- save(false);
+ if(ability){if(p.energy<20){toast("Not enough energy.");return}p.energy-=20;createDamageVolume({shape:"circle",x:p.x,y:p.y,radius:0.2,maxRadius:3.2,duration:650,tickInterval:180,damage:9,targets:["dummy"],effect:"arcane"});save(false);return}
+ autoAttack=!autoAttack;$("#attack").textContent=autoAttack?"Auto: On":"Auto Attack";
+ toast(autoAttack?"Auto-attack enabled. It will strike an enemy in range.":"Auto-attack disabled.");
+ if(autoAttack)lastAttack=0;
+}
+function performAutoAttack(){
+ const damage=5+(state.equipment.weapon?(DEFINITIONS[state.equipment.weapon.def].damage||0):0);
+ createDamageVolume({shape:"circle",x:state.player.x,y:state.player.y,radius:2.5,maxRadius:2.5,duration:130,tickInterval:130,damage,targets:["dummy"],effect:"strike"});
+ state.quests.dummy=true;lastAttack=performance.now();save(false);
 }
 function applyDamage(target,amount){if(target.kind==="dummy")state.town.dummyHp=Math.max(0,state.town.dummyHp-amount)}
 let volumes=[],effects=[];
-function createDamageVolume(spec){volumes.push({...spec,age:0,lastTick:-Infinity,hitAtTick:new Set()});effects.push({x:spec.x,y:spec.y,age:0,duration:spec.duration,effect:spec.effect});state.quests.ability=true;toast("Arcane field released.");}
+function createDamageVolume(spec){volumes.push({...spec,age:0,lastTick:-Infinity,hitAtTick:new Set()});effects.push({x:spec.x,y:spec.y,age:0,duration:spec.duration,effect:spec.effect});if(spec.effect==="arcane"){state.quests.ability=true;toast("Arcane field released.");}}
 function updateVolumes(dt){
  for(const v of volumes){v.age+=dt;const progress=clamp(v.age/v.duration,0,1),r=v.radius+(v.maxRadius-v.radius)*progress;
   if(v.age-v.lastTick>=v.tickInterval){v.lastTick=v.age;v.hitAtTick.clear();for(const o of objects){if(!v.targets.includes(o.kind)||v.hitAtTick.has(o.kind))continue;const d=Math.hypot(o.x-v.x,o.y-v.y);if(v.shape==="circle"&&d<=r){if(o.kind==="dummy"){state.town.dummyHp=Math.max(0,state.town.dummyHp-v.damage);v.hitAtTick.add(o.kind)}}} }
@@ -164,7 +165,7 @@ function transact(action,id){
  }
 }
 ui.content.addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(b)transact(b.dataset.action,b.dataset.id)});
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;switch(b.id){case"pack":inventory();break;case"tasks":taskPanel();break;case"attack":attack(false);break;case"ability":attack(true);break;case"save":save();break}});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;switch(b.id){case"pack":inventory();break;case"tasks":taskPanel();break;case"attack":attack(false);break;case"ability":attack(true);break;case"action":{const target=nearestObject(state.player.x,state.player.y,2.2);if(target)interact(target);else toast("Nothing nearby to interact with.");break;}case"save":save();break}});
 canvas.addEventListener("pointerdown",e=>{
  const r=canvas.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top,dx=(sx-r.width/2)/(tileW/2),dy=(sy-r.height*.5)/(tileH/2),wx=camera.x+(dx+dy)/2,wy=camera.y+(dy-dx)/2;
  const o=objects.map(v=>({o:v,d:Math.hypot(v.x-wx,v.y-wy)})).filter(v=>v.d<1.5).sort((a,b)=>a.d-b.d)[0]?.o;
@@ -198,11 +199,11 @@ function render(){const w=viewW,h=viewH;ctx.clearRect(0,0,w,h);const bg=ctx.crea
  for(let y=Math.floor(camera.y)-radius;y<=camera.y+radius;y++)for(let x=Math.floor(camera.x)-radius;x<=camera.x+radius;x++){const p=iso(x,y);if(p.x<-tileW||p.x>w+tileW||p.y<-tileH||p.y>h+tileH)continue;diamond(p.x,p.y,((x+y)%7===0)?"#655b45":(((x+y)&1)?"#405c46":"#38523f"))}
  for(let n=1;n<10;n++){const p=iso(0,6+n);diamond(p.x,p.y,"#75664d")}
  const actors=objects.map(o=>({depth:o.x+o.y,draw:()=>drawObject(o)}));actors.push({depth:state.player.x+state.player.y,draw:drawPlayer});actors.sort((a,b)=>a.depth-b.depth).forEach(a=>a.draw());
- for(const e of effects){const p=iso(e.x,e.y),progress=clamp(e.age/e.duration,0,1),r=3.2*progress*tileW/2;ctx.strokeStyle=e.effect==="arcane"?"#9bd8f5aa":"#ffffffaa";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.5,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#83c9e522";ctx.fill()}
+ for(const e of effects){const p=iso(e.x,e.y),progress=clamp(e.age/e.duration,0,1),r=3.2*progress*tileW/2;ctx.strokeStyle=e.effect==="arcane"?"#9bd8f5aa":e.effect==="strike"?"#f4d28aaa":"#ffffffaa";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.5,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#83c9e522";ctx.fill()}
  ctx.fillStyle="#fff";ctx.font="bold 13px system-ui";ctx.textAlign="left";ctx.fillText("HP "+state.player.hp+"  EN "+state.player.energy+"  "+money(state.player.copper),10,20);
 }
 function update(ts){const dt=Math.min(50,ts-last||16);last=ts;const p=state.player,sx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,sy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,screenLen=Math.hypot(sx,sy)||1;
  if(sx||sy){const ux=sx/screenLen,uy=sy/screenLen,worldX=(ux+uy)*Math.SQRT1_2,worldY=(uy-ux)*Math.SQRT1_2,nx=p.x+worldX*.004*dt,ny=p.y+worldY*.004*dt;if(!objects.some(o=>o.building&&Math.abs(nx-o.x)<o.w/2+.35&&Math.abs(ny-o.y)<o.h/2+.35)){p.x=nx;p.y=ny}state.quests.intro=true}
- camera.x=p.x;camera.y=p.y;selectedTarget=objects.find(o=>o.kind==="dummy"&&Math.hypot(p.x-o.x,p.y-o.y)<3.3)||null;updateVolumes(dt);ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · "+money(p.copper);render();requestAnimationFrame(update)}
+ camera.x=p.x;camera.y=p.y;selectedTarget=objects.find(o=>o.kind==="dummy"&&state.town.dummyHp>0&&Math.hypot(p.x-o.x,p.y-o.y)<=2.5)||null;if(autoAttack&&selectedTarget&&performance.now()-lastAttack>=650)performAutoAttack();updateVolumes(dt);ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · "+money(p.copper);render();requestAnimationFrame(update)}
 load();resizeCanvas();requestAnimationFrame(update);
 })();
