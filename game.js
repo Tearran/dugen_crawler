@@ -23,7 +23,7 @@ const freshState = () => ({
  inventory:[makeItem("tunic"),makeItem("leather"),makeItem("hammer"),makeItem("heal"),makeItem("heal"),makeItem("heal"),makeItem("focus")],
  equipment:{body:null,weapon:null,trinket:null},
  merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store"),makeItem("pick","store")]}},
- quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false},
+ quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false,usedItem:false,explore:false},
  town:{herbReady:true,oreReady:true,dummyHp:100,deliveryCount:0},ledger:[]
 });
 let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null;
@@ -87,7 +87,9 @@ const taskList=[
  ["dummy","Hit the training dummy."],
  ["ability","Use the area ability on the dummy."],
  ["collect","Collect a wild herb."],
- ["delivery","Deliver the herb to the innkeeper."]
+ ["delivery","Deliver the herb to the innkeeper."],
+ ["usedItem","Use a consumable item."],
+ ["explore","Explore the road beyond town."]
 ];
 function taskPanel(){show("Town Tasks",taskList.map(([k,t])=>"<p>"+(state.quests[k]?"✓ ":"○ ")+t+"</p>").join("")+"<p>Completed: "+taskList.filter(([k])=>state.quests[k]).length+"/"+taskList.length+"</p><p>Herb deliveries: "+(state.town.deliveryCount||0)+"</p>"+(!state.quests.deliveryAccepted?button("Accept herb delivery","acceptJob"):""))}
 function acceptJobs(){if(!state.quests.deliveryAccepted){toast("A gathering job is available. Accept it here.");}else toast("Gather a wild herb and bring it to the inn.");}
@@ -104,7 +106,7 @@ function interact(o){
   state.town[key]=false;setTimeout(()=>{state.town[key]=true;},15000);state.inventory.push(makeItem(o.kind));if(o.kind==="herb")state.quests.collect=true;
   toast("Collected "+DEFINITIONS[o.kind].name+".");save(false)
  }
- if(o.kind==="road")show("Road to the Depths","<p>The road leads beyond the safe town. Dungeon content is reserved for a later stage.</p>");
+ if(o.kind==="road"){state.quests.explore=true;show("Road to the Depths","<p>The road leads beyond the safe town. Dungeon content is reserved for a later stage.</p>");save(false)}
 }
 function nearestObject(x,y,max=1.6){return objects.map(o=>({o,d:Math.hypot(x-o.x,y-o.y)})).filter(v=>v.d<=max).sort((a,b)=>a.d-b.d)[0]?.o}
 function attack(ability){
