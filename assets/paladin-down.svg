@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#e7e5d9"/><stop offset=".48" stop-color="#8d9ba2"/><stop offset="1" stop-color="#394b59"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#426b9a"/><stop offset="1" stop-color="#172f50"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe29a"/><stop offset="1" stop-color="#a86a27"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#f4c59e"/><stop offset="1" stop-color="#b87556"/></linearGradient>
+</defs>
+<!-- ground shadow -->
+<ellipse cx="64" cy="116" rx="24" ry="7" fill="#080b10" opacity=".45"/>
+<!-- hair behind shoulders -->
+<path d="M47 19 Q34 24 35 43 L30 70 Q34 84 44 76 L48 48 M81 19 Q94 24 93 43 L98 70 Q94 84 84 76 L80 48" fill="#38241f" stroke="#171417" stroke-width="2"/>
+<path d="M39 36 Q34 55 40 71 L47 75 49 42 M89 36 Q94 55 88 71 L81 75 79 42" fill="#67402c" stroke="#2b1b19" stroke-width="1.5"/>
+<!-- legs -->
+<path d="M49 72 L61 73 59 104 49 110 44 105Z M66 73 L78 72 84 105 78 111 68 104Z" fill="url(#skin)" stroke="#39251f" stroke-width="2"/>
+<!-- greaves -->
+<path d="M47 86 L60 86 58 106 49 111 44 105Z M68 86 L81 85 85 105 78 111 69 106Z" fill="url(#steel)" stroke="#202b35" stroke-width="2"/>
+<path d="M49 91 L58 91 56 103 49 106Z M70 91 L79 90 81 104 73 106Z" fill="url(#blue)" stroke="#d2a75b" stroke-width="1.5"/>
+<!-- boots -->
+<path d="M46 104 L58 103 60 114 53 119 40 117 41 112Z M70 103 L82 103 88 112 88 117 73 119 67 114Z" fill="#392b29" stroke="#17181d" stroke-width="2"/>
+<path d="M43 113 L57 113 M72 113 L86 113" stroke="#c89b50" stroke-width="2"/>
+<!-- torso base and arms -->
+<path d="M48 39 Q64 34 80 39 L86 69 77 84 51 84 42 69Z" fill="url(#blue)" stroke="#1b2632" stroke-width="2"/>
+<path d="M47 43 L39 47 32 70 39 76 47 65 M81 43 L89 47 96 70 89 76 81 65" fill="url(#steel)" stroke="#27313b" stroke-width="2"/>
+<path d="M35 67 L42 70 39 81 32 78Z M86 70 L93 67 96 78 89 81Z" fill="#243b59" stroke="#d4aa61" stroke-width="1.5"/>
+<!-- breastplate -->
+<path d="M48 40 Q64 34 80 40 L77 64 Q64 71 51 64Z" fill="url(#steel)" stroke="#26313a" stroke-width="2"/>
+<path d="M51 43 Q64 39 77 43 L73 60 64 64 55 60Z" fill="url(#blue)" stroke="#e0b96e" stroke-width="1.5"/>
+<path d="M64 42 L64 64 M54 49 L61 54 M74 49 L67 54" fill="none" stroke="#e9d7a6" stroke-width="1.5"/>
+<path d="M48 62 L80 62 77 78 64 83 51 78Z" fill="#263c5c" stroke="#d1a45a" stroke-width="2"/>
+<path d="M64 64 L68 71 64 78 60 71Z" fill="url(#gold)" stroke="#62421f" stroke-width="1"/>
+<!-- shoulder pauldrons -->
+<path d="M43 38 Q47 31 56 37 L55 47 45 49 39 44Z M85 38 Q81 31 72 37 L73 47 83 49 89 44Z" fill="url(#steel)" stroke="#27313b" stroke-width="2"/>
+<path d="M45 40 L53 39 51 45 43 44 M83 40 L75 39 77 45 85 44" fill="none" stroke="#e4bd75" stroke-width="1.5"/>
+<!-- belt -->
+<path d="M49 77 Q64 82 79 77 L80 83 Q64 89 48 83Z" fill="#503526" stroke="#1e1918" stroke-width="1.5"/>
+<rect x="60" y="78" width="8" height="8" rx="1" fill="url(#gold)" stroke="#5a3b20"/>
+<!-- neck and face -->
+<path d="M58 31 L70 31 71 41 64 46 57 41Z" fill="url(#skin)" stroke="#533329" stroke-width="1.2"/>
+<ellipse cx="64" cy="23" rx="13" ry="16" fill="url(#skin)" stroke="#3b2520" stroke-width="1.6"/>
+<!-- hair cap and fringe -->
+<path d="M50 24 Q47 7 63 6 Q80 5 78 25 L75 34 Q70 28 69 19 Q61 26 52 29Z" fill="#4b2b22" stroke="#211817" stroke-width="2"/>
+<path d="M51 20 Q57 14 64 17 Q70 20 77 15 L76 25 Q68 22 63 22 Q57 26 51 28Z" fill="#70452d"/>
+<path d="M51 25 Q48 38 55 40 L53 31 M77 24 Q80 36 73 40 L75 30" fill="#4b2b22" stroke="#241817" stroke-width="1.5"/>
+<!-- face details -->
+<path d="M57 26 Q60 24 62 26 M67 26 Q70 24 72 26" fill="none" stroke="#3a2925" stroke-width="1.2"/>
+<ellipse cx="59.5" cy="28" rx="1.3" ry="1.6" fill="#302b29"/><ellipse cx="69" cy="28" rx="1.3" ry="1.6" fill="#302b29"/>
+<path d="M62 34 Q64 36 67 34" fill="none" stroke="#8c4d46" stroke-width="1"/>
+<!-- sword in right hand -->
+<path d="M94 76 L104 43" stroke="#493126" stroke-width="4" stroke-linecap="round"/>
+<path d="M100 50 L109 18 113 16 108 52Z" fill="url(#steel)" stroke="#27333c" stroke-width="1.4"/>
+<path d="M97 51 L111 55" stroke="url(#gold)" stroke-width="3.5"/>
+<path d="M103 42 L108 24" stroke="#fff" stroke-width="1" opacity=".7"/>
+<!-- shield left -->
+<path d="M25 51 Q35 46 43 52 L42 77 Q34 88 25 78Z" fill="url(#blue)" stroke="#d8ad61" stroke-width="2"/>
+<path d="M34 54 L38 63 34 76 30 63Z" fill="url(#gold)" stroke="#67451f" stroke-width="1"/>
+<path d="M34 57 L34 74" stroke="#f7e0a5" stroke-width="1"/>
+<!-- cloak hint -->
+<path d="M46 42 Q39 50 43 71 L49 80 52 65Z M82 42 Q89 50 85 71 L79 80 76 65Z" fill="#1e3555" opacity=".9" stroke="#d1a45a" stroke-width="1"/>
+</svg>
