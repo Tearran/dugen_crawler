@@ -47,9 +47,9 @@ const freshState = () => ({
  equipment:{body:null,weapon:null,trinket:null},
  merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store"),makeItem("pick","store")]}},
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false,usedItem:false,explore:false},
- town:{herbReady:true,oreReady:true,dummyHp:100,deliveryCount:0},ledger:[]
+ town:{herbReady:true,oreReady:true,herbReadyAt:0,oreReadyAt:0,dummyHp:100,deliveryCount:0},ledger:[]
 });
-let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null,lastAttack=0;
+let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null,lastAttack=0,lastRegenSave=0;
 const objects=[
  {x:-4,y:-3,name:"Wayfarer Inn",kind:"inn",building:true,color:"#805b40",w:1.8,h:1.5},
  {x:0,y:-3,name:"Blacksmith",kind:"smith",building:true,color:"#536a78",w:1.8,h:1.5},
@@ -61,6 +61,8 @@ const objects=[
  {x:0,y:7,name:"Dungeon Road",kind:"road"}
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const RESOURCE_RESPAWN_MS=15000,HP_REGEN_PER_SECOND=1,ENERGY_REGEN_PER_SECOND=2;
+function resourceReady(kind){const timeKey=kind+"ReadyAt",readyAt=Number(state.town[timeKey]||0);return readyAt?Date.now()>=readyAt:state.town[kind+"Ready"]!==false}
 function money(n){const g=Math.floor(n/10000),s=Math.floor(n%10000/100),c=n%100;return [g?g+"g":"",s?s+"s":"",c?c+"c":""] .filter(Boolean).join(" ")||"0c"}
 function toast(msg){ui.toast.textContent=msg;ui.toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>ui.toast.classList.remove("show"),2200)}
 function save(showMessage=true){try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:2,state}));if(showMessage)toast("Progress saved.");return true}catch(e){toast("Save failed: browser storage is unavailable.");return false}}
@@ -124,9 +126,9 @@ function interact(o){
  if(o.kind==="board"){taskPanel();acceptJobs()}
  if(o.kind==="dummy"){show("Training Dummy","<p>Durability: "+state.town.dummyHp+"/100</p><p>Stand nearby. Basic attacks happen automatically when you are in range. The ability creates an expanding damage field around your character.</p>"+button("Repair dummy","repair"))}
  if(o.kind==="herb"||o.kind==="ore"){
-  const key=o.kind==="herb"?"herbReady":"oreReady";
-  if(!state.town[key]){toast("This resource is not ready yet.");return}
-  state.town[key]=false;setTimeout(()=>{state.town[key]=true;},15000);state.inventory.push(makeItem(o.kind));if(o.kind==="herb")state.quests.collect=true;
+  const readyKey=o.kind+"Ready",timeKey=o.kind+"ReadyAt";
+  if(!resourceReady(o.kind)){const seconds=Math.max(1,Math.ceil((state.town[timeKey]-Date.now())/1000));toast("This resource returns in "+seconds+"s.");return}
+  state.town[readyKey]=false;state.town[timeKey]=Date.now()+RESOURCE_RESPAWN_MS;state.inventory.push(makeItem(o.kind));if(o.kind==="herb")state.quests.collect=true;
   toast("Collected "+DEFINITIONS[o.kind].name+".");save(false)
  }
  if(o.kind==="road"){state.quests.explore=true;show("Road to the Depths","<p>The road leads beyond the safe town. Dungeon content is reserved for a later stage.</p>");save(false)}
@@ -263,9 +265,9 @@ function drawObject(o){
  }else if(o.kind==="board"){
   ctx.fillStyle=THEME.woodDark;ctx.fillRect(p.x-4*s,p.y-30*s,8*s,30*s);ctx.fillStyle=THEME.woodLight;ctx.fillRect(p.x-19*s,p.y-46*s,38*s,24*s);ctx.strokeStyle=THEME.accent;ctx.lineWidth=1.5*s;ctx.strokeRect(p.x-19*s,p.y-46*s,38*s,24*s);ctx.fillStyle="#ead5a9";ctx.fillRect(p.x-10*s,p.y-39*s,20*s,2*s);ctx.fillRect(p.x-10*s,p.y-33*s,15*s,2*s)
  }else if(o.kind==="herb"){
-  if(state.town.herbReady)for(let a=0;a<5;a++){ctx.strokeStyle=a%2?THEME.grass:THEME.grassLight;ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.quadraticCurveTo(p.x+Math.sin(a*1.3)*8*s,p.y-13*s,p.x+Math.sin(a*1.3)*13*s,p.y-23*s);ctx.stroke();ctx.fillStyle=THEME.grassLight;ctx.beginPath();ctx.ellipse(p.x+Math.sin(a*1.3)*13*s,p.y-23*s,4*s,2*s,a*.4,0,7);ctx.fill()}
+  if(resourceReady("herb"))for(let a=0;a<5;a++){ctx.strokeStyle=a%2?THEME.grass:THEME.grassLight;ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.quadraticCurveTo(p.x+Math.sin(a*1.3)*8*s,p.y-13*s,p.x+Math.sin(a*1.3)*13*s,p.y-23*s);ctx.stroke();ctx.fillStyle=THEME.grassLight;ctx.beginPath();ctx.ellipse(p.x+Math.sin(a*1.3)*13*s,p.y-23*s,4*s,2*s,a*.4,0,7);ctx.fill()}
  }else if(o.kind==="ore"){
-  polygon([[p.x-16*s,p.y],[p.x-12*s,p.y-19*s],[p.x-2*s,p.y-33*s],[p.x+12*s,p.y-24*s],[p.x+18*s,p.y-5*s]],"#59696a");polygon([[p.x-2*s,p.y-33*s],[p.x+12*s,p.y-24*s],[p.x+5*s,p.y-8*s],[p.x-6*s,p.y-15*s]],"#9aaba5");ctx.strokeStyle="#c0c8bd";ctx.lineWidth=1.2*s;ctx.beginPath();ctx.moveTo(p.x-2*s,p.y-29*s);ctx.lineTo(p.x-8*s,p.y-17*s);ctx.stroke()
+  if(resourceReady("ore")){polygon([[p.x-16*s,p.y],[p.x-12*s,p.y-19*s],[p.x-2*s,p.y-33*s],[p.x+12*s,p.y-24*s],[p.x+18*s,p.y-5*s]],"#59696a");polygon([[p.x-2*s,p.y-33*s],[p.x+12*s,p.y-24*s],[p.x+5*s,p.y-8*s],[p.x-6*s,p.y-15*s]],"#9aaba5");ctx.strokeStyle="#c0c8bd";ctx.lineWidth=1.2*s;ctx.beginPath();ctx.moveTo(p.x-2*s,p.y-29*s);ctx.lineTo(p.x-8*s,p.y-17*s);ctx.stroke()}else{ctx.fillStyle="#414b49";ctx.beginPath();ctx.ellipse(p.x,p.y,18*s,6*s,0,0,7);ctx.fill()}
  }else if(o.kind==="road"){diamond(p.x,p.y,THEME.path)}
  ctx.fillStyle="#fff0d2";ctx.font="bold "+Math.max(10,12*s)+"px system-ui";ctx.textAlign="center";ctx.shadowColor="#080b09";ctx.shadowBlur=5;ctx.fillText(o.name,p.x,p.y-52*s);ctx.shadowBlur=0;
 }
@@ -306,6 +308,7 @@ function render(){
 }
 function update(ts){const dt=Math.min(50,ts-last||16);last=ts;const p=state.player,sx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,sy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,screenLen=Math.hypot(sx,sy)||1;
  if(sx||sy){const ux=sx/screenLen,uy=sy/screenLen,worldX=(ux+uy)*Math.SQRT1_2,worldY=(uy-ux)*Math.SQRT1_2,nx=p.x+worldX*.004*dt,ny=p.y+worldY*.004*dt;if(!objects.some(o=>o.building&&Math.abs(nx-o.x)<o.w/2+.35&&Math.abs(ny-o.y)<o.h/2+.35)){p.x=nx;p.y=ny}state.quests.intro=true}
+ const regenSeconds=dt/1000;if(p.hp<p.maxHp)p.hp=Math.min(p.maxHp,p.hp+HP_REGEN_PER_SECOND*regenSeconds);if(p.energy<p.maxEnergy)p.energy=Math.min(p.maxEnergy,p.energy+ENERGY_REGEN_PER_SECOND*regenSeconds);if(ts-lastRegenSave>=5000){save(false);lastRegenSave=ts}
  camera.x=p.x;camera.y=p.y;selectedTarget=objects.find(o=>o.kind==="dummy"&&state.town.dummyHp>0&&Math.hypot(p.x-o.x,p.y-o.y)<=2.5)||null;ui.combat.hidden=!selectedTarget;if(selectedTarget){const hp=clamp(state.town.dummyHp,0,100);ui.combatName.textContent=selectedTarget.name;ui.combatHp.textContent=Math.ceil(hp)+"/100";ui.combatFill.style.width=hp+"%"}if(selectedTarget&&performance.now()-lastAttack>=650)performAutoAttack();updateVolumes(dt);ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · "+money(p.copper);render();requestAnimationFrame(update)}
 load();resizeCanvas();requestAnimationFrame(update);
 })();
