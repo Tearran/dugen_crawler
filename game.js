@@ -113,7 +113,7 @@ function resizeCanvas(){
  tileW=Math.max(42,Math.min(68,viewW/11));tileH=tileW*.5;
 }
 window.addEventListener("resize",resizeCanvas);if("ResizeObserver"in window)new ResizeObserver(resizeCanvas).observe($("#world"));
-function iso(x,y){return{x:viewW/2+(x-camera.x-y+camera.y)*tileW/2,y:viewH*.53+(x-camera.x+y-camera.y)*tileH/2}}
+function iso(x,y){return{x:viewW/2+(x-camera.x-y+camera.y)*tileW/2,y:viewH*.58+(x-camera.x+y-camera.y)*tileH/2}}
 function diamond(x,y,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-tileH/2);ctx.lineTo(x+tileW/2,y);ctx.lineTo(x,y+tileH/2);ctx.lineTo(x-tileW/2,y);ctx.closePath();ctx.fill()}
 function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let n=1;n<points.length;n++)ctx.lineTo(points[n][0],points[n][1]);ctx.closePath();ctx.fill()}
 function building(p,o){
