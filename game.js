@@ -79,7 +79,7 @@ function validateSave(d){
  if(s.inventory.some(it=>it.owner!=="player")||Object.values(s.equipment).some(it=>it&&it.owner!=="player")||s.merchants.smith.stock.some(it=>it.owner!=="smith")||s.merchants.store.stock.some(it=>it.owner!=="store"))return false;
  return true;
 }
-function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!validateSave(d))throw Error("Invalid save data");state=d.state;toast("Saved progress loaded.");}catch(e){localStorage.removeItem(SAVE_KEY);state=freshState();toast("Save was invalid; started a new game.");}}
+function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!validateSave(d))throw Error("Invalid save data");state=d.state;for(const kind of ["herb","ore"]){const timeKey=kind+"ReadyAt",readyKey=kind+"Ready";if(!Number.isFinite(state.town[timeKey]))state.town[timeKey]=state.town[readyKey]===false?Date.now()+RESOURCE_RESPAWN_MS:0;}toast("Saved progress loaded.");}catch(e){localStorage.removeItem(SAVE_KEY);state=freshState();toast("Save was invalid; started a new game.");}}
 function show(title,html){ui.title.textContent=title;ui.content.innerHTML=html;ui.panel.hidden=false}
 function close(){ui.panel.hidden=true}
 $("#close").addEventListener("click",close);
@@ -245,7 +245,7 @@ function drawObject(o){
   const key=o.building?o.kind:o.kind;
   const sizes={inn:[tileW*2.25,tileH*4.05,tileH*1.15],smith:[tileW*2.25,tileH*4.05,tileH*1.15],store:[tileW*2.25,tileH*4.05,tileH*1.15],dummy:[tileW*1.55,tileH*3.9,tileH*.85],board:[tileW*1.05,tileH*3.3,tileH*.65],herb:[tileW*1.15,tileH*3.4,tileH*.7],ore:[tileW*1.3,tileH*3.3,tileH*.65],road:[tileW,tileH,0]};
   const size=sizes[key];
-  if(size){if(key==="road")drawGroundSprite("path",p);else drawSprite(key,p,size[0],size[1],size[2]);
+  if(size){if(key==="road")drawGroundSprite("path",p);else if((key!=="herb"||resourceReady("herb"))&&(key!=="ore"||resourceReady("ore")))drawSprite(key,p,size[0],size[1],size[2]);
    if(key==="dummy"){const hp=clamp(state.town.dummyHp,0,100),barW=48*s,barH=7*s,barY=p.y-67*s;ctx.fillStyle="#160f0f";ctx.fillRect(p.x-barW/2-1,barY-1,barW+2,barH+2);ctx.fillStyle="#542323";ctx.fillRect(p.x-barW/2,barY,barW,barH);if(hp>0){ctx.fillStyle=THEME.health;ctx.fillRect(p.x-barW/2,barY,barW*(hp/100),barH)}ctx.strokeStyle="#f2d9c0";ctx.lineWidth=Math.max(1,s);ctx.strokeRect(p.x-barW/2-1,barY-1,barW+2,barH+2);ctx.fillStyle="#fff4e8";ctx.font="bold "+Math.max(10,11*s)+"px system-ui";ctx.textAlign="center";ctx.fillText(Math.ceil(hp)+"/100",p.x,barY-4*s);if(selectedTarget)ctx.fillText("IN RANGE",p.x,p.y-79*s)}
    if(key!=="road"){ctx.fillStyle="#fff0d2";ctx.font="bold "+Math.max(10,12*s)+"px system-ui";ctx.textAlign="center";ctx.shadowColor="#080b09";ctx.shadowBlur=5;ctx.fillText(o.name,p.x,p.y-52*s);ctx.shadowBlur=0}
    return;
