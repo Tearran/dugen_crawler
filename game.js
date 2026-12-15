@@ -49,6 +49,9 @@ function validateSave(d){
  if(!s.inventory.every(validItem))return false;
  for(const slot of ["body","weapon","trinket"])if(s.equipment[slot]!==null&&(!validItem(s.equipment[slot])||s.equipment[slot].owner!=="player"))return false;
  for(const shop of ["smith","store"])if(!s.merchants[shop]||!Array.isArray(s.merchants[shop].stock)||!s.merchants[shop].stock.every(validItem)||!Number.isFinite(s.merchants[shop].gold))return false;
+ const groups=[s.inventory,...Object.values(s.equipment).filter(Boolean),...s.merchants.smith.stock,...s.merchants.store.stock],ids=new Set();
+ for(const it of groups){if(ids.has(it.id))return false;ids.add(it.id)}
+ if(s.inventory.some(it=>it.owner!=="player")||Object.values(s.equipment).some(it=>it&&it.owner!=="player")||s.merchants.smith.stock.some(it=>it.owner!=="smith")||s.merchants.store.stock.some(it=>it.owner!=="store"))return false;
  return true;
 }
 function load(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const d=JSON.parse(raw);if(!validateSave(d))throw Error("Invalid save data");state=d.state;toast("Saved progress loaded.");}catch(e){localStorage.removeItem(SAVE_KEY);state=freshState();toast("Save was invalid; started a new game.");}}
@@ -192,7 +195,7 @@ function render(){const w=viewW,h=viewH;ctx.clearRect(0,0,w,h);const bg=ctx.crea
  for(let y=Math.floor(camera.y)-radius;y<=camera.y+radius;y++)for(let x=Math.floor(camera.x)-radius;x<=camera.x+radius;x++){const p=iso(x,y);if(p.x<-tileW||p.x>w+tileW||p.y<-tileH||p.y>h+tileH)continue;diamond(p.x,p.y,((x+y)%7===0)?"#655b45":(((x+y)&1)?"#405c46":"#38523f"))}
  for(let n=1;n<10;n++){const p=iso(0,6+n);diamond(p.x,p.y,"#75664d")}
  const actors=objects.map(o=>({depth:o.x+o.y,draw:()=>drawObject(o)}));actors.push({depth:state.player.x+state.player.y,draw:drawPlayer});actors.sort((a,b)=>a.depth-b.depth).forEach(a=>a.draw());
- for(const v of volumes){const p=iso(v.x,v.y),r=(v.radius+(v.maxRadius-v.radius)*clamp(v.age/v.duration,0,1))*tileW/2;ctx.strokeStyle="#9bd8f5aa";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.5,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#83c9e522";ctx.fill()}
+ for(const e of effects){const p=iso(e.x,e.y),progress=clamp(e.age/e.duration,0,1),r=3.2*progress*tileW/2;ctx.strokeStyle=e.effect==="arcane"?"#9bd8f5aa":"#ffffffaa";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.5,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#83c9e522";ctx.fill()}
  ctx.fillStyle="#fff";ctx.font="bold 13px system-ui";ctx.textAlign="left";ctx.fillText("HP "+state.player.hp+"  EN "+state.player.energy+"  "+money(state.player.copper),10,20);
 }
 function update(ts){const dt=Math.min(50,ts-last||16);last=ts;const p=state.player,dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,len=Math.hypot(dx,dy)||1;
