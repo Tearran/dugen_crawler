@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#182522">
+<title>Dugen Crawler</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header><strong>Dugen Crawler</strong><span id="status">Loading…</span></header>
+  <canvas id="game" width="960" height="620" aria-label="Fantasy town game"></canvas>
+  <footer>
+    <div class="pad">
+      <button data-move="up">▲</button><button data-move="left">◀</button>
+      <button data-move="down">▼</button><button data-move="right">▶</button>
+    </div>
+    <div class="actions">
+      <button id="pack">Pack</button><button id="tasks">Tasks</button>
+      <button id="attack">Attack</button><button id="ability">Ability</button><button id="save">Save</button>
+    </div>
+  </footer>
+</div>
+<section id="panel" hidden>
+  <header><h2 id="panel-title"></h2><button id="close">Close</button></header>
+  <div id="panel-content"></div>
+</section>
+<div id="toast" role="status"></div>
+<script src="game.js"></script>
+</body>
+</html>
