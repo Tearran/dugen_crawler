@@ -272,17 +272,37 @@ function drawObject(o){
  ctx.fillStyle="#fff0d2";ctx.font="bold "+Math.max(10,12*s)+"px system-ui";ctx.textAlign="center";ctx.shadowColor="#080b09";ctx.shadowBlur=5;ctx.fillText(o.name,p.x,p.y-52*s);ctx.shadowBlur=0;
 }
 function drawPlayer(){
- const p=iso(state.player.x,state.player.y),s=tileW/44;
- if(drawSprite("player",p,tileW*1.42,tileH*4.0,tileH*.9))return;
- ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.ellipse(p.x,p.y,17*s,7*s,0,0,7);ctx.fill();
- // Boots and legs
- ctx.fillStyle="#30231d";ctx.fillRect(p.x-8*s,p.y-20*s,7*s,20*s);ctx.fillRect(p.x+2*s,p.y-20*s,7*s,20*s);ctx.fillStyle="#8b6948";ctx.fillRect(p.x-9*s,p.y-5*s,8*s,5*s);ctx.fillRect(p.x+2*s,p.y-5*s,8*s,5*s);
- // Tunic, leather cuirass and shoulder guards
- ctx.fillStyle=state.equipment.body?THEME.player:"#596b72";ctx.fillRect(p.x-12*s,p.y-41*s,24*s,25*s);ctx.fillStyle="#38271f";ctx.fillRect(p.x-12*s,p.y-21*s,24*s,5*s);ctx.fillStyle="#b28b5d";ctx.fillRect(p.x-13*s,p.y-39*s,5*s,9*s);ctx.fillRect(p.x+8*s,p.y-39*s,5*s,9*s);ctx.strokeStyle="#d0b07b";ctx.lineWidth=1.5*s;ctx.beginPath();ctx.moveTo(p.x,p.y-38*s);ctx.lineTo(p.x,p.y-19*s);ctx.stroke();
- // Head, hair and hood rim
- ctx.fillStyle=THEME.skin;ctx.beginPath();ctx.arc(p.x,p.y-50*s,9*s,0,7);ctx.fill();ctx.fillStyle="#29221e";ctx.beginPath();ctx.arc(p.x,p.y-53*s,9*s,Math.PI,Math.PI*2);ctx.fill();ctx.fillStyle="#6d4c34";ctx.beginPath();ctx.arc(p.x,p.y-51*s,10*s,Math.PI,Math.PI*1.85);ctx.strokeStyle="#6d4c34";ctx.lineWidth=3*s;ctx.stroke();
- // Equipped weapon
- if(state.equipment.weapon){ctx.strokeStyle=THEME.woodDark;ctx.lineWidth=5*s;ctx.beginPath();ctx.moveTo(p.x+10*s,p.y-24*s);ctx.lineTo(p.x+23*s,p.y-45*s);ctx.stroke();ctx.strokeStyle=THEME.metal;ctx.lineWidth=2.5*s;ctx.beginPath();ctx.moveTo(p.x+12*s,p.y-29*s);ctx.lineTo(p.x+25*s,p.y-49*s);ctx.stroke();ctx.strokeStyle=THEME.accent;ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(p.x+7*s,p.y-25*s);ctx.lineTo(p.x+16*s,p.y-20*s);ctx.stroke()}
+ const p=iso(state.player.x,state.player.y),s=tileW/44,e=state.equipment;
+ const has=slot=>!!e[slot],skin=THEME.skin,hair="#493024",leather="#65432f",steel="#9da9aa",gold="#c49b58",blue="#294a70";
+ const path=(points,fill,stroke="#241d19",width=1.5)=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width*s;ctx.stroke()}};
+ ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.ellipse(p.x,p.y,17*s,7*s,0,0,Math.PI*2);ctx.fill();
+ // Rear layer: cloak and hair silhouette.
+ if(has("back")){path([[p.x-13*s,p.y-43*s],[p.x+13*s,p.y-43*s],[p.x+19*s,p.y-7*s],[p.x,p.y-2*s],[p.x-19*s,p.y-7*s]],blue,"#17283c",1.8);ctx.strokeStyle=gold;ctx.lineWidth=1.3*s;ctx.beginPath();ctx.moveTo(p.x-10*s,p.y-11*s);ctx.lineTo(p.x,p.y-5*s);ctx.lineTo(p.x+10*s,p.y-11*s);ctx.stroke()}
+ // Legs and feet are independent equipment layers.
+ path([[p.x-8*s,p.y-27*s],[p.x-1*s,p.y-27*s],[p.x-2*s,p.y-5*s],[p.x-10*s,p.y-5*s]],skin,null);
+ path([[p.x+1*s,p.y-27*s],[p.x+8*s,p.y-27*s],[p.x+10*s,p.y-5*s],[p.x+2*s,p.y-5*s]],skin,null);
+ if(has("legs")){path([[p.x-9*s,p.y-29*s],[p.x-1*s,p.y-29*s],[p.x-2*s,p.y-8*s],[p.x-10*s,p.y-8*s]],leather,"#30231d");path([[p.x+1*s,p.y-29*s],[p.x+9*s,p.y-29*s],[p.x+10*s,p.y-8*s],[p.x+2*s,p.y-8*s]],leather,"#30231d")}
+ if(has("feet")){path([[p.x-10*s,p.y-10*s],[p.x-2*s,p.y-10*s],[p.x-1*s,p.y-3*s],[p.x-13*s,p.y-3*s]],"#493a30");path([[p.x+2*s,p.y-10*s],[p.x+10*s,p.y-10*s],[p.x+13*s,p.y-3*s],[p.x+1*s,p.y-3*s]],"#493a30")}
+ else{path([[p.x-10*s,p.y-7*s],[p.x-2*s,p.y-7*s],[p.x-1*s,p.y-3*s],[p.x-13*s,p.y-3*s]],"#8a6748",null);path([[p.x+2*s,p.y-7*s],[p.x+10*s,p.y-7*s],[p.x+13*s,p.y-3*s],[p.x+1*s,p.y-3*s]],"#8a6748",null)}
+ // Base body: adult adventurer in simple fitted underclothes; armor is drawn over it.
+ path([[p.x-11*s,p.y-47*s],[p.x+11*s,p.y-47*s],[p.x+9*s,p.y-25*s],[p.x-9*s,p.y-25*s]],skin,null);
+ path([[p.x-14*s,p.y-44*s],[p.x-9*s,p.y-43*s],[p.x-10*s,p.y-26*s],[p.x-15*s,p.y-29*s]],skin,null);
+ path([[p.x+9*s,p.y-43*s],[p.x+14*s,p.y-44*s],[p.x+15*s,p.y-29*s],[p.x+10*s,p.y-26*s]],skin,null);
+ // Default underclothing, then replaceable torso armor/clothing.
+ path([[p.x-10*s,p.y-43*s],[p.x+10*s,p.y-43*s],[p.x+9*s,p.y-25*s],[p.x-9*s,p.y-25*s]],"#55413a","#2d211d");
+ if(has("body")){const item=e.body.def;const color=item==="leather"?"#65432f":item==="tunic"?"#5d7180":"#4b5360";path([[p.x-12*s,p.y-44*s],[p.x+12*s,p.y-44*s],[p.x+10*s,p.y-24*s],[p.x-10*s,p.y-24*s]],color,"#2d211d",2);if(item==="leather"){path([[p.x-9*s,p.y-42*s],[p.x,p.y-36*s],[p.x+9*s,p.y-42*s],[p.x+8*s,p.y-28*s],[p.x-8*s,p.y-28*s]],"#80583a",gold,1.2);ctx.strokeStyle=gold;ctx.lineWidth=1.2*s;ctx.beginPath();ctx.moveTo(p.x,p.y-37*s);ctx.lineTo(p.x,p.y-27*s);ctx.stroke()}else{ctx.strokeStyle="#c9b58e";ctx.lineWidth=1*s;ctx.beginPath();ctx.moveTo(p.x,p.y-40*s);ctx.lineTo(p.x,p.y-26*s);ctx.stroke()}}
+ // Arms and gloves.
+ ctx.strokeStyle=skin;ctx.lineWidth=5*s;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(p.x-12*s,p.y-40*s);ctx.lineTo(p.x-16*s,p.y-25*s);ctx.moveTo(p.x+12*s,p.y-40*s);ctx.lineTo(p.x+16*s,p.y-25*s);ctx.stroke();
+ if(has("hands")){ctx.strokeStyle=leather;ctx.lineWidth=6*s;ctx.beginPath();ctx.moveTo(p.x-16*s,p.y-27*s);ctx.lineTo(p.x-16*s,p.y-22*s);ctx.moveTo(p.x+16*s,p.y-27*s);ctx.lineTo(p.x+16*s,p.y-22*s);ctx.stroke()}
+ // Head and long brown hair.
+ ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(p.x,p.y-54*s,7.5*s,9*s,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(p.x-8*s,p.y-56*s);ctx.quadraticCurveTo(p.x-8*s,p.y-70*s,p.x,p.y-68*s);ctx.quadraticCurveTo(p.x+10*s,p.y-68*s,p.x+9*s,p.y-54*s);ctx.lineTo(p.x+8*s,p.y-35*s);ctx.lineTo(p.x+4*s,p.y-42*s);ctx.lineTo(p.x-5*s,p.y-40*s);ctx.lineTo(p.x-9*s,p.y-48*s);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#241c19";ctx.fillRect(p.x-4*s,p.y-55*s,2*s,1.5*s);ctx.fillRect(p.x+3*s,p.y-55*s,2*s,1.5*s);
+ if(has("head")){path([[p.x-10*s,p.y-59*s],[p.x-7*s,p.y-66*s],[p.x+7*s,p.y-66*s],[p.x+10*s,p.y-59*s],[p.x+7*s,p.y-56*s],[p.x-7*s,p.y-56*s]],steel,gold,1.2)}
+ // Shield is an independent off-hand layer.
+ if(has("shield")){path([[p.x+15*s,p.y-43*s],[p.x+25*s,p.y-40*s],[p.x+24*s,p.y-24*s],[p.x+19*s,p.y-19*s],[p.x+14*s,p.y-25*s]],blue,gold,1.5);ctx.strokeStyle="#e4d1a2";ctx.lineWidth=1.1*s;ctx.beginPath();ctx.moveTo(p.x+19*s,p.y-39*s);ctx.lineTo(p.x+19*s,p.y-25*s);ctx.stroke()}
+ // Main-hand weapon layer.
+ if(has("weapon")){ctx.strokeStyle="#493024";ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(p.x-16*s,p.y-24*s);ctx.lineTo(p.x-22*s,p.y-48*s);ctx.stroke();ctx.strokeStyle=steel;ctx.lineWidth=2.4*s;ctx.beginPath();ctx.moveTo(p.x-22*s,p.y-47*s);ctx.lineTo(p.x-27*s,p.y-64*s);ctx.stroke();ctx.strokeStyle=gold;ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(p.x-20*s,p.y-43*s);ctx.lineTo(p.x-25*s,p.y-42*s);ctx.stroke()}
 }
 function render(){
  const w=viewW,h=viewH;ctx.clearRect(0,0,w,h);
