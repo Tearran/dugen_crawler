@@ -40,4 +40,4 @@ Open `index.html` in a modern browser, or serve this directory with a static HTT
 
 ## Testing status
 
-JavaScript syntax was checked after the rebuild. Functional testing in a real Android browser has not yet been completed.
+JavaScript syntax and a simulated browser run were checked after the rebuild. The simulation verified startup, Pack opening, hammer equipping, saving, keyboard movement and area-ability damage to the dummy. Functional testing in a real Android browser has not yet been completed.
