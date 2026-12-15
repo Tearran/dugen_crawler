@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#817768"/><stop offset="1" stop-color="#383a35"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#a8794b"/><stop offset="1" stop-color="#493022"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#8a5140"/><stop offset="1" stop-color="#382522"/></linearGradient>
+ <linearGradient id="cloth" x2="0" y2="1"><stop stop-color="#b28a5e"/><stop offset="1" stop-color="#60432f"/></linearGradient>
+ <filter id="shadow"><feGaussianBlur stdDeviation="3"/></filter>
+</defs>
+<!-- 0 ground tile -->
+<g transform="translate(0 0)"><path d="M64 8 120 32 64 56 8 32Z" fill="#4b5144" stroke="#252c27" stroke-width="3"/><path d="m22 32 23-10m7 24 22-10m8-13 18 8" fill="none" stroke="#73715b" stroke-width="2"/><path d="m38 31 8 4-4 4m33-20 5 4-3 5" fill="none" stroke="#292f2a" stroke-width="2"/></g>
+<!-- 1 path tile -->
+<g transform="translate(128 0)"><path d="M64 8 120 32 64 56 8 32Z" fill="#776047" stroke="#a18760" stroke-width="3"/><path d="m20 32 44 18 44-18M45 24l-8 7m39-2 10 5" fill="none" stroke="#493a2c" stroke-width="3"/></g>
+<!-- 2 player -->
+<g transform="translate(256 0)"><ellipse cx="64" cy="112" rx="29" ry="8" fill="#101411" opacity=".6"/><path d="M47 83h14v28H43zM66 83h14v28H68z" fill="#30241f"/><path d="M38 48q26-15 52 0l-5 43H43z" fill="url(#cloth)" stroke="#34251e" stroke-width="4"/><path d="M43 52 64 63 84 52M64 53v37" fill="none" stroke="#d1b27d" stroke-width="4"/><circle cx="64" cy="32" r="17" fill="#c99b72"/><path d="M46 31q2-25 19-23 18 2 18 25l-10-8-26 7" fill="#33261f"/><path d="m84 56 21-35 6 4-18 38" fill="none" stroke="#9eabb0" stroke-width="5"/><path d="m102 20 10-8 2 16-10 5z" fill="#aeb8b4"/></g>
+<!-- 3 dummy -->
+<g transform="translate(384 0)"><ellipse cx="64" cy="113" rx="31" ry="8" fill="#101411" opacity=".6"/><path d="M64 108V29" stroke="#3b281d" stroke-width="12"/><path d="M60 102V32" stroke="#a17449" stroke-width="6"/><path d="M36 51q28-25 56 0l-5 35q-23 14-46 0z" fill="url(#wood)" stroke="#3c291d" stroke-width="4"/><path d="M32 67h64" stroke="#d0b17c" stroke-width="7"/><path d="m44 49 40 32m0-32L44 81" stroke="#5a3925" stroke-width="3"/></g>
+<!-- 4 inn -->
+<g transform="translate(0 128)"><ellipse cx="64" cy="112" rx="56" ry="9" fill="#101411" opacity=".55"/><path d="M18 52 64 22l46 30v53H18z" fill="url(#stone)" stroke="#282a26" stroke-width="4"/><path d="M9 48 64 7l55 41-55 24z" fill="url(#roof)" stroke="#30231f" stroke-width="4"/><path d="M20 49 64 16l44 33M64 28v37" fill="none" stroke="#bd8a5d" stroke-width="4"/><path d="M51 105V72q13-17 26 0v33" fill="#34251e" stroke="#b28b5c" stroke-width="3"/><rect x="29" y="66" width="13" height="15" fill="#e5ad62"/><rect x="87" y="66" width="13" height="15" fill="#e5ad62"/><path d="M22 91h84" stroke="#b6a58b" stroke-width="3"/></g>
+<!-- 5 smith -->
+<g transform="translate(128 128)"><ellipse cx="64" cy="112" rx="56" ry="9" fill="#101411" opacity=".55"/><path d="M18 52 64 22l46 30v53H18z" fill="#53616a" stroke="#292d2d" stroke-width="4"/><path d="M9 48 64 7l55 41-55 24z" fill="#3e3430" stroke="#211d1a" stroke-width="4"/><path d="M20 49 64 16l44 33" fill="none" stroke="#9a6850" stroke-width="5"/><path d="M49 105V72q15-18 30 0v33" fill="#251d19"/><path d="M28 67h13v16H28zm59 0h13v16H87z" fill="#f1a44e"/><path d="M64 80v20m-11-9h22" stroke="#c4c9c5" stroke-width="5"/></g>
+<!-- 6 store -->
+<g transform="translate(256 128)"><ellipse cx="64" cy="112" rx="56" ry="9" fill="#101411" opacity=".55"/><path d="M18 52 64 22l46 30v53H18z" fill="#746449" stroke="#292a25" stroke-width="4"/><path d="M9 48 64 7l55 41-55 24z" fill="#79603e" stroke="#33271e" stroke-width="4"/><path d="M20 49 64 16l44 33" fill="none" stroke="#c19a60" stroke-width="5"/><path d="M50 105V72q14-17 28 0v33" fill="#30241e"/><path d="M27 66h15v17H27zm59 0h15v17H86z" fill="#e6b96e"/><path d="M34 91h60" stroke="#d3b17b" stroke-width="4"/></g>
+<!-- 7 board -->
+<g transform="translate(384 128)"><path d="M64 43v70" stroke="#543823" stroke-width="10"/><rect x="24" y="17" width="80" height="62" rx="4" fill="url(#wood)" stroke="#33241b" stroke-width="5"/><rect x="32" y="25" width="64" height="46" fill="#d8c49a" stroke="#503a29" stroke-width="3"/><path d="M43 37h43M43 48h35M43 59h26" stroke="#806044" stroke-width="4"/><path d="m44 18 9 12m28-12-8 12" stroke="#e4c58f" stroke-width="3"/></g>
+<!-- 8 herb -->
+<g transform="translate(0 256)"><ellipse cx="64" cy="110" rx="32" ry="8" fill="#101411" opacity=".5"/><path d="M64 110Q43 65 29 45M64 110Q84 63 101 40M64 110Q60 51 62 25M64 110Q30 83 19 75M64 110Q96 87 112 70" fill="none" stroke="#809052" stroke-width="7" stroke-linecap="round"/><g fill="#a9b36b"><ellipse cx="27" cy="44" rx="15" ry="8" transform="rotate(42 27 44)"/><ellipse cx="102" cy="40" rx="15" ry="8" transform="rotate(-42 102 40)"/><ellipse cx="62" cy="25" rx="14" ry="8"/><ellipse cx="18" cy="75" rx="15" ry="8" transform="rotate(20 18 75)"/><ellipse cx="112" cy="70" rx="15" ry="8" transform="rotate(-20 112 70)"/></g></g>
+<!-- 9 ore -->
+<g transform="translate(128 256)"><ellipse cx="64" cy="111" rx="40" ry="8" fill="#101411" opacity=".5"/><path d="m19 98 8-46 30-35 37 17 17 50-24 26z" fill="#536263" stroke="#252d2e" stroke-width="5"/><path d="m57 17 37 17-17 33-27-16z" fill="#a8b5ae"/><path d="m27 52 23-1-8 34-23 13z" fill="#798c88"/><path d="m78 67 16-33 17 50-24 26z" fill="#364848"/><path d="m58 19-8 32" stroke="#d4ded3" stroke-width="4"/></g>
+<!-- 10 torch -->
+<g transform="translate(256 256)"><path d="M64 112V37" stroke="#65432b" stroke-width="10"/><path d="M64 43q-28-22 0-43 28 21 0 43" fill="#e7a34f" stroke="#9b4c25" stroke-width="4"/><path d="M64 37q-13-12 0-26 14 14 0 26" fill="#fff0a6"/></g>
+<!-- 11 barrel -->
+<g transform="translate(384 256)"><ellipse cx="64" cy="105" rx="34" ry="10" fill="#101411" opacity=".5"/><path d="M33 32q31-18 62 0l-5 68q-26 17-52 0z" fill="url(#wood)" stroke="#33241b" stroke-width="4"/><path d="M31 44h66M31 88h66M40 29l4 73m40-73-4 73" fill="none" stroke="#b18a5d" stroke-width="5"/></g>
+<!-- 12 rock -->
+<g transform="translate(0 384)"><path d="m15 99 12-43 27-32 36 10 25 43-18 27z" fill="#65685e" stroke="#343a34" stroke-width="5"/><path d="m54 24 36 10-20 37-26-15z" fill="#969587"/><path d="m27 56 17 0-8 34-21 9z" fill="#4b514c"/></g>
+<!-- 13 well -->
+<g transform="translate(128 384)"><ellipse cx="64" cy="103" rx="42" ry="9" fill="#101411" opacity=".5"/><path d="M25 59h78v42H25z" fill="#6b6658" stroke="#292d29" stroke-width="5"/><ellipse cx="64" cy="59" rx="39" ry="14" fill="#9b927e" stroke="#343832" stroke-width="5"/><ellipse cx="64" cy="59" rx="26" ry="8" fill="#263b3b"/><path d="M34 20v40m60-40v40M29 20h70" stroke="#543823" stroke-width="6"/><path d="M64 20v35" stroke="#b58b58" stroke-width="3"/></g>
+<!-- 14 sign -->
+<g transform="translate(256 384)"><path d="M64 48v65" stroke="#563b25" stroke-width="8"/><path d="M18 25h92v42H18z" fill="#795337" stroke="#33241b" stroke-width="5"/><path d="M29 37h70" stroke="#e1c38d" stroke-width="4"/><path d="M29 52h49" stroke="#d3b17b" stroke-width="3"/></g>
+<!-- 15 stones -->
+<g transform="translate(384 384)"><path d="m12 88 12-28 28-8 17 16-7 27z" fill="#65665c" stroke="#343a34" stroke-width="4"/><path d="m60 93 9-36 27-12 21 28-10 26z" fill="#77776a" stroke="#343a34" stroke-width="4"/><path d="m26 61 26-8 17 16m9-12 18-12" fill="none" stroke="#aaa48f" stroke-width="4"/></g>
+</svg>
