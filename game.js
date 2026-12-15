@@ -2,7 +2,7 @@
 "use strict";
 const $ = s => document.querySelector(s);
 const canvas = $("#game"), ctx = canvas.getContext("2d");
-const ui = {status:$("#status"),panel:$("#panel"),title:$("#panel-title"),content:$("#panel-content"),toast:$("#toast")};
+const ui = {status:$("#status"),panel:$("#panel"),title:$("#panel-title"),content:$("#panel-content"),toast:$("#toast"),combat:$("#combat-hud"),combatName:$("#combat-name"),combatHp:$("#combat-hp"),combatFill:$("#combat-fill")};
 const SAVE_KEY = "dugen-crawler-save-v2";
 const ECONOMY = {merchantMarkup:1.3,resaleRate:0.75};
 const DEFINITIONS = {
@@ -204,6 +204,6 @@ function render(){const w=viewW,h=viewH;ctx.clearRect(0,0,w,h);const bg=ctx.crea
 }
 function update(ts){const dt=Math.min(50,ts-last||16);last=ts;const p=state.player,sx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+stick.x,sy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+stick.y,screenLen=Math.hypot(sx,sy)||1;
  if(sx||sy){const ux=sx/screenLen,uy=sy/screenLen,worldX=(ux+uy)*Math.SQRT1_2,worldY=(uy-ux)*Math.SQRT1_2,nx=p.x+worldX*.004*dt,ny=p.y+worldY*.004*dt;if(!objects.some(o=>o.building&&Math.abs(nx-o.x)<o.w/2+.35&&Math.abs(ny-o.y)<o.h/2+.35)){p.x=nx;p.y=ny}state.quests.intro=true}
- camera.x=p.x;camera.y=p.y;selectedTarget=objects.find(o=>o.kind==="dummy"&&state.town.dummyHp>0&&Math.hypot(p.x-o.x,p.y-o.y)<=2.5)||null;if(selectedTarget&&performance.now()-lastAttack>=650)performAutoAttack();updateVolumes(dt);ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · "+money(p.copper);render();requestAnimationFrame(update)}
+ camera.x=p.x;camera.y=p.y;selectedTarget=objects.find(o=>o.kind==="dummy"&&state.town.dummyHp>0&&Math.hypot(p.x-o.x,p.y-o.y)<=2.5)||null;ui.combat.hidden=!selectedTarget;if(selectedTarget){const hp=clamp(state.town.dummyHp,0,100);ui.combatName.textContent=selectedTarget.name;ui.combatHp.textContent=Math.ceil(hp)+"/100";ui.combatFill.style.width=hp+"%"}if(selectedTarget&&performance.now()-lastAttack>=650)performAutoAttack();updateVolumes(dt);ui.status.textContent="HP "+p.hp+"/"+p.maxHp+" · Energy "+p.energy+"/"+p.maxEnergy+" · "+money(p.copper);render();requestAnimationFrame(update)}
 load();resizeCanvas();requestAnimationFrame(update);
 })();
