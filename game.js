@@ -89,7 +89,7 @@ function taskPanel(){show("Town Tasks",taskList.map(([k,t])=>"<p>"+(state.quests
 function acceptJobs(){if(!state.quests.delivery&&!state.inventory.some(i=>i.def==="herb")){state.quests.delivery=false;toast("Job available: gather a wild herb and bring it to the inn.");}else toast("Check your task list for current work.");}
 function interact(o){
  if(!o)return;
- if(o.kind==="inn"){state.quests.intro=true;show("Wayfarer Inn","<p>Welcome, traveler. This is a safe town. The blacksmith can help with equipment, and the general store sells supplies.</p><p><b>Town job:</b> Bring a wild herb from the patch to the innkeeper.</p>"+button("Town tasks","tasks"));save(false)}
+ if(o.kind==="inn"){state.quests.intro=true;const herb=state.inventory.findIndex(it=>it.def==="herb");let delivery="";if(herb>=0&&!state.quests.delivery){state.inventory.splice(herb,1);state.player.copper+=100;state.quests.delivery=true;delivery="<p><b>Delivery complete.</b> You received 1 silver coin.</p>";save(false)}show("Wayfarer Inn","<p>Welcome, traveler. This is a safe town. The blacksmith can help with equipment, and the general store sells supplies.</p><p><b>Town job:</b> Bring a wild herb from the patch to the innkeeper.</p>"+delivery+button("Town tasks","tasks"));save(false)}
  if(o.kind==="smith"){merchant("smith")}
  if(o.kind==="store"){merchant("store")}
  if(o.kind==="board"){taskPanel();acceptJobs()}
@@ -97,7 +97,7 @@ function interact(o){
  if(o.kind==="herb"||o.kind==="ore"){
   const key=o.kind==="herb"?"herbReady":"oreReady";
   if(!state.town[key]){toast("This resource is not ready yet.");return}
-  state.town[key]=false;state.inventory.push(makeItem(o.kind));if(o.kind==="herb")state.quests.collect=true;
+  state.town[key]=false;setTimeout(()=>{state.town[key]=true;},15000);state.inventory.push(makeItem(o.kind));if(o.kind==="herb")state.quests.collect=true;
   toast("Collected "+DEFINITIONS[o.kind].name+".");save(false)
  }
  if(o.kind==="road")show("Road to the Depths","<p>The road leads beyond the safe town. Dungeon content is reserved for a later stage.</p>");
@@ -119,7 +119,7 @@ let volumes=[],effects=[];
 function createDamageVolume(spec){volumes.push({...spec,age:0,lastTick:-Infinity,hitAtTick:new Set()});effects.push({x:spec.x,y:spec.y,age:0,duration:spec.duration,effect:spec.effect});state.quests.ability=true;toast("Arcane field released.");}
 function updateVolumes(dt){
  for(const v of volumes){v.age+=dt;const progress=clamp(v.age/v.duration,0,1),r=v.radius+(v.maxRadius-v.radius)*progress;
-  if(v.age-v.lastTick>=v.tickInterval){v.lastTick=v.age;for(const o of objects){if(!v.targets.includes(o.kind)||v.hitAtTick.has(o.kind))continue;const d=Math.hypot(o.x-v.x,o.y-v.y);if(v.shape==="circle"&&d<=r){if(o.kind==="dummy"){state.town.dummyHp=Math.max(0,state.town.dummyHp-v.damage);v.hitAtTick.add(o.kind)}}} }
+  if(v.age-v.lastTick>=v.tickInterval){v.lastTick=v.age;v.hitAtTick.clear();for(const o of objects){if(!v.targets.includes(o.kind)||v.hitAtTick.has(o.kind))continue;const d=Math.hypot(o.x-v.x,o.y-v.y);if(v.shape==="circle"&&d<=r){if(o.kind==="dummy"){state.town.dummyHp=Math.max(0,state.town.dummyHp-v.damage);v.hitAtTick.add(o.kind)}}} }
  }
  volumes=volumes.filter(v=>v.age<v.duration);
  effects=effects.filter(e=>(e.age+=dt)<e.duration);
