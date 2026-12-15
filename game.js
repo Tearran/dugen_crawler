@@ -22,7 +22,7 @@ const freshState = () => ({
  inventory:[makeItem("tunic"),makeItem("leather"),makeItem("hammer"),makeItem("heal"),makeItem("heal"),makeItem("heal"),makeItem("focus")],
  equipment:{body:null,weapon:null,trinket:null},
  merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store")]}},
- quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false},
+ quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false},
  town:{herbReady:true,oreReady:true,dummyHp:100},ledger:[]
 });
 let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null;
@@ -85,11 +85,11 @@ const taskList=[
  ["collect","Collect a wild herb."],
  ["delivery","Deliver the herb to the innkeeper."]
 ];
-function taskPanel(){show("Town Tasks",taskList.map(([k,t])=>"<p>"+(state.quests[k]?"✓ ":"○ ")+t+"</p>").join("")+"<p>Completed: "+taskList.filter(([k])=>state.quests[k]).length+"/"+taskList.length+"</p>")}
-function acceptJobs(){if(!state.quests.delivery&&!state.inventory.some(i=>i.def==="herb")){state.quests.delivery=false;toast("Job available: gather a wild herb and bring it to the inn.");}else toast("Check your task list for current work.");}
+function taskPanel(){show("Town Tasks",taskList.map(([k,t])=>"<p>"+(state.quests[k]?"✓ ":"○ ")+t+"</p>").join("")+"<p>Completed: "+taskList.filter(([k])=>state.quests[k]).length+"/"+taskList.length+"</p>"+(!state.quests.delivery&&!state.quests.deliveryAccepted?button("Accept herb delivery","acceptJob"):""))}
+function acceptJobs(){if(!state.quests.delivery&&!state.quests.deliveryAccepted){toast("A gathering job is available. Accept it here.");}else toast("Check your task list for current work.");}
 function interact(o){
  if(!o)return;
- if(o.kind==="inn"){state.quests.intro=true;const herb=state.inventory.findIndex(it=>it.def==="herb");let delivery="";if(herb>=0&&!state.quests.delivery){state.inventory.splice(herb,1);state.player.copper+=100;state.quests.delivery=true;delivery="<p><b>Delivery complete.</b> You received 1 silver coin.</p>";save(false)}show("Wayfarer Inn","<p>Welcome, traveler. This is a safe town. The blacksmith can help with equipment, and the general store sells supplies.</p><p><b>Town job:</b> Bring a wild herb from the patch to the innkeeper.</p>"+delivery+button("Town tasks","tasks"));save(false)}
+ if(o.kind==="inn"){state.quests.intro=true;const herb=state.inventory.findIndex(it=>it.def==="herb");let delivery="";if(herb>=0&&state.quests.deliveryAccepted&&!state.quests.delivery){state.inventory.splice(herb,1);state.player.copper+=100;state.quests.delivery=true;delivery="<p><b>Delivery complete.</b> You received 1 silver coin.</p>";save(false)}show("Wayfarer Inn","<p>Welcome, traveler. This is a safe town. The blacksmith can help with equipment, and the general store sells supplies.</p><p><b>Town job:</b> Bring a wild herb from the patch to the innkeeper.</p>"+delivery+button("Town tasks","tasks"));save(false)}
  if(o.kind==="smith"){merchant("smith")}
  if(o.kind==="store"){merchant("store")}
  if(o.kind==="board"){taskPanel();acceptJobs()}
@@ -125,7 +125,7 @@ function updateVolumes(dt){
  effects=effects.filter(e=>(e.age+=dt)<e.duration);
 }
 function transact(action,id){
- if(action==="repair"){state.town.dummyHp=100;interact(objects.find(o=>o.kind==="dummy"));save(false);return}
+ if(action==="repair"){state.town.dummyHp=100;interact(objects.find(o=>o.kind==="dummy"));save(false);return}if(action==="acceptJob"){state.quests.deliveryAccepted=true;taskPanel();toast("Herb delivery accepted.");save(false);return}
  if(action==="tasks"){taskPanel();return}
  if(action==="inspect"){inspect(id);return}
  if(action==="equip"){
