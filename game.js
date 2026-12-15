@@ -202,7 +202,7 @@ joy.addEventListener("pointermove",e=>{if(stick.active)moveStick(e)});
 function releaseStick(){stick.active=false;stick.x=stick.y=0;knob.style.transform="translate(0,0)"}
 joy.addEventListener("pointerup",releaseStick);joy.addEventListener("pointercancel",releaseStick);
 let tileW=58,tileH=29,viewW=960,viewH=620,dpr=1,last=0;
-function resizeCanvas(){const r=canvas.getBoundingClientRect();viewW=Math.max(1,r.width);viewH=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);const w=Math.round(viewW*dpr),h=Math.round(viewH*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.setTransform(dpr,0,0,dpr,0,0);tileW=clamp(viewW/8,40,74);tileH=tileW/2}
+function resizeCanvas(){const r=canvas.getBoundingClientRect();viewW=Math.max(1,r.width);viewH=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);const w=Math.round(viewW*dpr),h=Math.round(viewH*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;tileW=clamp(viewW/8,40,74);tileH=tileW/2}
 window.addEventListener("resize",resizeCanvas);if("ResizeObserver"in window)new ResizeObserver(resizeCanvas).observe($("#world"));
 function iso(x,y){return{x:viewW/2+(x-camera.x-y+camera.y)*tileW/2,y:viewH*.5+(x-camera.x+y-camera.y)*tileH/2}}
 function drawSprite(key,p,w,h,offsetY=0){
