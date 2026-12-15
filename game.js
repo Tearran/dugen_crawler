@@ -13,7 +13,8 @@ const DEFINITIONS = {
  focus:{name:"Ability potion",type:"consumable",effect:"energy",value:120,desc:"Restores up to 30 energy."},
  herb:{name:"Wild herb",type:"material",value:30,desc:"A useful gathering material."},
  ore:{name:"Iron ore",type:"material",value:50,desc:"A lump of iron ore."},
- delivery:{name:"Inn delivery parcel",type:"quest",value:0,desc:"A sealed parcel for the innkeeper."}
+ pick:{name:"Mining pick",type:"tool",value:250,desc:"A sturdy tool for gathering ore."},
+delivery:{name:"Inn delivery parcel",type:"quest",value:0,desc:"A sealed parcel for the innkeeper."}
 };
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "item-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2));
 const makeItem = (def,owner="player") => ({id:uid(),def,owner});
@@ -21,7 +22,7 @@ const freshState = () => ({
  player:{x:0,y:0,hp:100,maxHp:100,energy:60,maxEnergy:60,copper:400},
  inventory:[makeItem("tunic"),makeItem("leather"),makeItem("hammer"),makeItem("heal"),makeItem("heal"),makeItem("heal"),makeItem("focus")],
  equipment:{body:null,weapon:null,trinket:null},
- merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store")]}},
+ merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store"),makeItem("pick","store")]}},
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false},
  town:{herbReady:true,oreReady:true,dummyHp:100},ledger:[]
 });
