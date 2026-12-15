@@ -129,10 +129,10 @@ function resizeCanvas(){
  const bw=Math.round(viewW*dpr),bh=Math.round(viewH*dpr);
  if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh}
  ctx.setTransform(dpr,0,0,dpr,0,0);
- tileW=Math.max(42,Math.min(68,viewW/11));tileH=tileW*.5;
+ tileW=Math.max(40,Math.min(74,viewW/8));tileH=tileW*.5;
 }
 window.addEventListener("resize",resizeCanvas);if("ResizeObserver"in window)new ResizeObserver(resizeCanvas).observe($("#world"));
-function iso(x,y){return{x:viewW/2+(x-camera.x-y+camera.y)*tileW/2,y:viewH*.58+(x-camera.x+y-camera.y)*tileH/2}}
+function iso(x,y){return{x:viewW/2+(x-camera.x-y+camera.y)*tileW/2,y:viewH*.50+(x-camera.x+y-camera.y)*tileH/2}}
 function diamond(x,y,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-tileH/2);ctx.lineTo(x+tileW/2,y);ctx.lineTo(x,y+tileH/2);ctx.lineTo(x-tileW/2,y);ctx.closePath();ctx.fill()}
 function poly(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let n=1;n<points.length;n++)ctx.lineTo(points[n][0],points[n][1]);ctx.closePath();ctx.fill()}
 function building(p,o){
@@ -154,7 +154,7 @@ function building(p,o){
  ctx.strokeStyle="#d5bd91";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y-wall-depth/2-roof*.45);ctx.lineTo(x,y-wall+depth/2);ctx.stroke();
 }
 function drawProp(o){
- const p=iso(o.x,o.y),s=tileW/58;
+ const p=iso(o.x,o.y),s=tileW/42;
  if(o.building){building(p,o);return}
  if(o.kind==="dummy"){
    if(selectedTarget===o){ctx.strokeStyle="#f3d16f";ctx.lineWidth=2.5*s;ctx.beginPath();ctx.ellipse(p.x,p.y+1,22*s,9*s,0,0,Math.PI*2);ctx.stroke();ctx.fillStyle="#ffe69a";ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.fillText("TARGET",p.x,p.y-56*s)}
@@ -173,7 +173,7 @@ function drawProp(o){
  ctx.fillStyle="#fff4d9";ctx.font="bold "+Math.max(10,12*s)+"px system-ui";ctx.textAlign="center";ctx.shadowColor="#142019";ctx.shadowBlur=4;ctx.fillText(o.name,p.x,p.y-52*s);ctx.shadowBlur=0;
 }
 function drawPlayer(){
- const p=iso(state.player.x,state.player.y),s=tileW/58;
+ const p=iso(state.player.x,state.player.y),s=tileW/42;
  // Bright ground marker and strong silhouette keep the hero visible on every background tile.
  ctx.fillStyle="#10181099";ctx.beginPath();ctx.ellipse(p.x,p.y+2,16*s,7*s,0,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle="#e7d29c";ctx.lineWidth=2*s;ctx.beginPath();ctx.ellipse(p.x,p.y+1,12*s,5*s,0,0,Math.PI*2);ctx.stroke();
@@ -195,7 +195,7 @@ function draw(){
    const path=((x+y)%7===0),c=path?"#655b45":(((x+y)&1)?"#405c46":"#38523f");
    diamond(p.x,p.y,c);
    // Small deterministic grass and stone details break up the repeating floor.
-   const seed=Math.abs((x*73856093)^(y*19349663)),s=tileW/58;
+   const seed=Math.abs((x*73856093)^(y*19349663)),s=tileW/42;
    if(seed%5===0){ctx.strokeStyle="#78916a88";ctx.lineWidth=1.2*s;ctx.beginPath();ctx.moveTo(p.x-5*s,p.y+2*s);ctx.lineTo(p.x-7*s,p.y-5*s);ctx.moveTo(p.x-5*s,p.y+2*s);ctx.lineTo(p.x+1*s,p.y-7*s);ctx.stroke()}
    if(seed%11===0){ctx.fillStyle="#a1a18a55";ctx.beginPath();ctx.ellipse(p.x+9*s,p.y+2*s,2*s,1.2*s,-.3,0,Math.PI*2);ctx.fill()}
    ctx.strokeStyle="#66806055";ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(p.x,p.y-tileH/2);ctx.lineTo(p.x+tileW/2,p.y);ctx.lineTo(p.x,p.y+tileH/2);ctx.lineTo(p.x-tileW/2,p.y);ctx.closePath();ctx.stroke();
