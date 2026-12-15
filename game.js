@@ -53,7 +53,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "item-"+Date.now().
 const makeItem = (def,owner="player") => ({id:uid(),def,owner});
 const freshState = () => ({
  player:{x:0,y:0,hp:100,maxHp:100,energy:60,maxEnergy:60,copper:400},
- inventory:[makeItem("tunic"),makeItem("leather"),makeItem("hammer"),makeItem("heal"),makeItem("heal"),makeItem("heal"),makeItem("focus")],
+ inventory:[makeItem("tunic"),makeItem("leather"),makeItem("hammer"),makeItem("helm"),makeItem("gloves"),makeItem("greaves"),makeItem("boots"),makeItem("cloak"),makeItem("shield"),makeItem("ring"),makeItem("heal"),makeItem("heal"),makeItem("heal"),makeItem("focus")],
  equipment:{head:null,body:null,hands:null,legs:null,feet:null,back:null,weapon:null,shield:null,trinket:null},
  merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store"),makeItem("pick","store")]}},
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false,usedItem:false,explore:false},
