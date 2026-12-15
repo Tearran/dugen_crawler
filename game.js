@@ -24,7 +24,7 @@ const freshState = () => ({
  equipment:{body:null,weapon:null,trinket:null},
  merchants:{smith:{gold:5000,stock:[makeItem("leather","smith"),makeItem("hammer","smith")]},store:{gold:3000,stock:[makeItem("heal","store"),makeItem("focus","store"),makeItem("herb","store"),makeItem("ore","store"),makeItem("ring","store"),makeItem("pick","store")]}},
  quests:{intro:false,gear:false,trade:false,dummy:false,ability:false,collect:false,delivery:false,deliveryAccepted:false},
- town:{herbReady:true,oreReady:true,dummyHp:100},ledger:[]
+ town:{herbReady:true,oreReady:true,dummyHp:100,deliveryCount:0},ledger:[]
 });
 let state=freshState(),keys={},stick={x:0,y:0,active:false},camera={x:0,y:0},toastTimer=0,selectedTarget=null;
 const objects=[
@@ -89,11 +89,11 @@ const taskList=[
  ["collect","Collect a wild herb."],
  ["delivery","Deliver the herb to the innkeeper."]
 ];
-function taskPanel(){show("Town Tasks",taskList.map(([k,t])=>"<p>"+(state.quests[k]?"✓ ":"○ ")+t+"</p>").join("")+"<p>Completed: "+taskList.filter(([k])=>state.quests[k]).length+"/"+taskList.length+"</p>"+(!state.quests.delivery&&!state.quests.deliveryAccepted?button("Accept herb delivery","acceptJob"):""))}
-function acceptJobs(){if(!state.quests.delivery&&!state.quests.deliveryAccepted){toast("A gathering job is available. Accept it here.");}else toast("Check your task list for current work.");}
+function taskPanel(){show("Town Tasks",taskList.map(([k,t])=>"<p>"+(state.quests[k]?"✓ ":"○ ")+t+"</p>").join("")+"<p>Completed: "+taskList.filter(([k])=>state.quests[k]).length+"/"+taskList.length+"</p><p>Herb deliveries: "+(state.town.deliveryCount||0)+"</p>"+(!state.quests.deliveryAccepted?button("Accept herb delivery","acceptJob"):""))}
+function acceptJobs(){if(!state.quests.deliveryAccepted){toast("A gathering job is available. Accept it here.");}else toast("Gather a wild herb and bring it to the inn.");}
 function interact(o){
  if(!o)return;
- if(o.kind==="inn"){state.quests.intro=true;const herb=state.inventory.findIndex(it=>it.def==="herb");let delivery="";if(herb>=0&&state.quests.deliveryAccepted&&!state.quests.delivery){state.inventory.splice(herb,1);state.player.copper+=100;state.quests.delivery=true;delivery="<p><b>Delivery complete.</b> You received 1 silver coin.</p>";save(false)}show("Wayfarer Inn","<p>Welcome, traveler. This is a safe town. The blacksmith can help with equipment, and the general store sells supplies.</p><p><b>Town job:</b> Bring a wild herb from the patch to the innkeeper.</p>"+delivery+button("Town tasks","tasks"));save(false)}
+ if(o.kind==="inn"){state.quests.intro=true;const herb=state.inventory.findIndex(it=>it.def==="herb");let delivery="";if(herb>=0&&state.quests.deliveryAccepted){state.inventory.splice(herb,1);state.player.copper+=100;state.quests.delivery=true;state.quests.deliveryAccepted=false;state.town.deliveryCount=(state.town.deliveryCount||0)+1;delivery="<p><b>Delivery complete.</b> You received 1 silver coin. Deliveries completed: "+state.town.deliveryCount+".</p>";save(false)}show("Wayfarer Inn","<p>Welcome, traveler. This is a safe town. The blacksmith can help with equipment, and the general store sells supplies.</p><p><b>Town job:</b> Bring a wild herb from the patch to the innkeeper.</p>"+delivery+button("Town tasks","tasks"));save(false)}
  if(o.kind==="smith"){merchant("smith")}
  if(o.kind==="store"){merchant("store")}
  if(o.kind==="board"){taskPanel();acceptJobs()}
