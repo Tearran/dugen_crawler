@@ -143,7 +143,7 @@ function transact(action,id){
   const i=state.inventory.findIndex(v=>v.id===id);if(i<0)return;const it=state.inventory[i],d=defOf(it);
   if(d.effect==="heal"){if(state.player.hp===state.player.maxHp){toast("Health is already full.");return}state.player.hp=Math.min(state.player.maxHp,state.player.hp+30)}
   else if(d.effect==="energy"){if(state.player.energy===state.player.maxEnergy){toast("Energy is already full.");return}state.player.energy=Math.min(state.player.maxEnergy,state.player.energy+30)}
-  state.inventory.splice(i,1);inventory();save();return;
+  state.inventory.splice(i,1);state.quests.usedItem=true;inventory();save();return;
  }
  if(action==="drop"){const i=state.inventory.findIndex(v=>v.id===id);if(i<0)return;state.inventory.splice(i,1);inventory();save();return}
  if(action==="buy"||action==="sell"){
