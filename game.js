@@ -17,6 +17,16 @@ const THEME = {
  fog:"rgba(9,13,15,.22)",glow:"rgba(207,151,83,.13)",
  ui:"#202923",uiBorder:"#a58a61",accent:"#d4b77f",health:"#c92e2e"
 };
+const SPRITES = {
+ ground:[0,0],path:[128,0],player:[256,0],dummy:[384,0],
+ inn:[0,128],smith:[128,128],store:[256,128],board:[384,128],
+ herb:[0,256],ore:[128,256],torch:[256,256],barrel:[384,256],
+ rock:[0,384],well:[128,384],sign:[256,384],stones:[384,384]
+};
+const spriteSheet = new Image();
+let spritesReady = false;
+spriteSheet.onload = () => { spritesReady = true; };
+spriteSheet.src = "sprites.svg";
 const DEFINITIONS = {
  tunic:{name:"Cloth tunic",type:"armor",slot:"body",value:80,desc:"Basic travel clothing."},
  leather:{name:"Leather armour",type:"armor",slot:"body",defence:2,value:300,desc:"A simple leather vest."},
@@ -195,6 +205,16 @@ let tileW=58,tileH=29,viewW=960,viewH=620,dpr=1,last=0;
 function resizeCanvas(){const r=canvas.getBoundingClientRect();viewW=Math.max(1,r.width);viewH=Math.max(1,r.height);dpr=Math.min(2,devicePixelRatio||1);const w=Math.round(viewW*dpr),h=Math.round(viewH*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}ctx.setTransform(dpr,0,0,dpr,0,0);tileW=clamp(viewW/8,40,74);tileH=tileW/2}
 window.addEventListener("resize",resizeCanvas);if("ResizeObserver"in window)new ResizeObserver(resizeCanvas).observe($("#world"));
 function iso(x,y){return{x:viewW/2+(x-camera.x-y+camera.y)*tileW/2,y:viewH*.5+(x-camera.x+y-camera.y)*tileH/2}}
+function drawSprite(key,p,w,h,offsetY=0){
+ const cell=SPRITES[key];if(!spritesReady||!cell)return false;
+ ctx.drawImage(spriteSheet,cell[0],cell[1],128,128,p.x-w/2,p.y-h+offsetY,w,h);
+ return true;
+}
+function drawGroundSprite(key,p){
+ const cell=SPRITES[key];if(!spritesReady||!cell)return false;
+ ctx.drawImage(spriteSheet,cell[0],cell[1],128,64,p.x-tileW/2,p.y-tileH/2,tileW,tileH);
+ return true;
+}
 function diamond(x,y,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-tileH*.52);ctx.lineTo(x+tileW*.52,y);ctx.lineTo(x,y+tileH*.52);ctx.lineTo(x-tileW*.52,y);ctx.closePath();ctx.fill();ctx.strokeStyle="rgba(10,12,10,.13)";ctx.lineWidth=.7;ctx.stroke()}
 function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath();ctx.fill()}
 function building(p,o){
@@ -218,7 +238,18 @@ function building(p,o){
  ctx.strokeStyle=THEME.woodDark;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-w*.31,y-h*.67);ctx.lineTo(x-w*.31,y-h*.54);ctx.moveTo(x+w*.30,y-h*.67);ctx.lineTo(x+w*.30,y-h*.54);ctx.stroke();
 }
 function drawObject(o){
- const p=iso(o.x,o.y),s=tileW/48;if(o.building){building(p,o);return}
+ const p=iso(o.x,o.y),s=tileW/48;
+ if(spritesReady){
+  const key=o.building?o.kind:o.kind;
+  const sizes={inn:[tileW*2.25,tileH*4.05,tileH*1.15],smith:[tileW*2.25,tileH*4.05,tileH*1.15],store:[tileW*2.25,tileH*4.05,tileH*1.15],dummy:[tileW*1.55,tileH*3.9,tileH*.85],board:[tileW*1.05,tileH*3.3,tileH*.65],herb:[tileW*1.15,tileH*3.4,tileH*.7],ore:[tileW*1.3,tileH*3.3,tileH*.65],road:[tileW,tileH,0]};
+  const size=sizes[key];
+  if(size){if(key==="road")drawGroundSprite("path",p);else drawSprite(key,p,size[0],size[1],size[2]);
+   if(key==="dummy"){const hp=clamp(state.town.dummyHp,0,100),barW=48*s,barH=7*s,barY=p.y-67*s;ctx.fillStyle="#160f0f";ctx.fillRect(p.x-barW/2-1,barY-1,barW+2,barH+2);ctx.fillStyle="#542323";ctx.fillRect(p.x-barW/2,barY,barW,barH);if(hp>0){ctx.fillStyle=THEME.health;ctx.fillRect(p.x-barW/2,barY,barW*(hp/100),barH)}ctx.strokeStyle="#f2d9c0";ctx.lineWidth=Math.max(1,s);ctx.strokeRect(p.x-barW/2-1,barY-1,barW+2,barH+2);ctx.fillStyle="#fff4e8";ctx.font="bold "+Math.max(10,11*s)+"px system-ui";ctx.textAlign="center";ctx.fillText(Math.ceil(hp)+"/100",p.x,barY-4*s);if(selectedTarget)ctx.fillText("IN RANGE",p.x,p.y-79*s)}
+   if(key!=="road"){ctx.fillStyle="#fff0d2";ctx.font="bold "+Math.max(10,12*s)+"px system-ui";ctx.textAlign="center";ctx.shadowColor="#080b09";ctx.shadowBlur=5;ctx.fillText(o.name,p.x,p.y-52*s);ctx.shadowBlur=0}
+   return;
+  }
+ }
+ if(o.building){building(p,o);return}
  if(o.kind==="dummy"){
   ctx.fillStyle="rgba(0,0,0,.4)";ctx.beginPath();ctx.ellipse(p.x,p.y,17*s,7*s,0,0,7);ctx.fill();
   ctx.strokeStyle=THEME.woodDark;ctx.lineWidth=7*s;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x,p.y-43*s);ctx.stroke();
@@ -240,6 +271,7 @@ function drawObject(o){
 }
 function drawPlayer(){
  const p=iso(state.player.x,state.player.y),s=tileW/44;
+ if(drawSprite("player",p,tileW*1.42,tileH*4.0,tileH*.9))return;
  ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.ellipse(p.x,p.y,17*s,7*s,0,0,7);ctx.fill();
  // Boots and legs
  ctx.fillStyle="#30231d";ctx.fillRect(p.x-8*s,p.y-20*s,7*s,20*s);ctx.fillRect(p.x+2*s,p.y-20*s,7*s,20*s);ctx.fillStyle="#8b6948";ctx.fillRect(p.x-9*s,p.y-5*s,8*s,5*s);ctx.fillRect(p.x+2*s,p.y-5*s,8*s,5*s);
@@ -256,14 +288,14 @@ function render(){
  const radius=Math.ceil(Math.max(w/tileW,h/tileH))+3;
  for(let y=Math.floor(camera.y)-radius;y<=camera.y+radius;y++)for(let x=Math.floor(camera.x)-radius;x<=camera.x+radius;x++){
   const p=iso(x,y);if(p.x<-tileW||p.x>w+tileW||p.y<-tileH||p.y>h+tileH)continue;
-  const seed=Math.abs((x*73856093)^(y*19349663)),base=THEME.ground[seed%THEME.ground.length];diamond(p.x,p.y,base);
+  const seed=Math.abs((x*73856093)^(y*19349663)),base=THEME.ground[seed%THEME.ground.length];if(!drawGroundSprite("ground",p))diamond(p.x,p.y,base);
   // Fine cracks, worn stones and sparse grass tufts, deterministic per tile
   ctx.save();ctx.beginPath();ctx.moveTo(p.x,p.y-tileH*.5);ctx.lineTo(p.x+tileW*.5,p.y);ctx.lineTo(p.x,p.y+tileH*.5);ctx.lineTo(p.x-tileW*.5,p.y);ctx.closePath();ctx.clip();
   ctx.strokeStyle="rgba(12,14,12,.24)";ctx.lineWidth=.8;for(let k=0;k<2;k++){const ox=((seed>>(k*3))%19-9)*tileW/30,oy=((seed>>(k*5+2))%13-6)*tileH/20;ctx.beginPath();ctx.moveTo(p.x+ox-4,p.y+oy-2);ctx.lineTo(p.x+ox,p.y+oy+1);ctx.lineTo(p.x+ox+3,p.y+oy-1);ctx.stroke()}
   if(seed%5===0){ctx.strokeStyle=THEME.grass;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(p.x+tileW*.12,p.y+tileH*.12);ctx.lineTo(p.x+tileW*.1,p.y+tileH*.12-5);ctx.moveTo(p.x+tileW*.12,p.y+tileH*.12);ctx.lineTo(p.x+tileW*.16,p.y+tileH*.12-4);ctx.stroke()}
   ctx.restore();
  }
- for(let n=1;n<10;n++){const p=iso(0,6+n);diamond(p.x,p.y,THEME.path);ctx.strokeStyle=THEME.pathEdge;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-tileW*.25,p.y);ctx.lineTo(p.x,p.y-tileH*.2);ctx.stroke()}
+ for(let n=1;n<10;n++){const p=iso(0,6+n);if(!drawGroundSprite("path",p))diamond(p.x,p.y,THEME.path);ctx.strokeStyle=THEME.pathEdge;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x-tileW*.25,p.y);ctx.lineTo(p.x,p.y-tileH*.2);ctx.stroke()}
  // Warm pools of lantern light behind the town buildings
  for(const o of objects.filter(v=>v.building)){const p=iso(o.x,o.y-1);const glow=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,tileW*1.5);glow.addColorStop(0,THEME.glow);glow.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=glow;ctx.fillRect(p.x-tileW*1.5,p.y-tileW*1.5,tileW*3,tileW*3)}
  const actors=objects.map(o=>({depth:o.x+o.y,draw:()=>drawObject(o)}));actors.push({depth:state.player.x+state.player.y,draw:drawPlayer});actors.sort((a,b)=>a.depth-b.depth).forEach(a=>a.draw());
