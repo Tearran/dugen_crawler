@@ -27,6 +27,10 @@ const spriteSheet = new Image();
 let spritesReady = false;
 spriteSheet.onload = () => { spritesReady = true; };
 spriteSheet.src = "sprites.svg";
+const paladinSprite = new Image();
+let paladinSpriteReady = false;
+paladinSprite.onload = () => { paladinSpriteReady = true; };
+paladinSprite.src = "assets/paladin-down.svg";
 const DEFINITIONS = {
  tunic:{name:"Cloth tunic",type:"armor",slot:"body",value:80,desc:"Basic travel clothing."},
  leather:{name:"Leather armour",type:"armor",slot:"body",defence:2,value:300,desc:"A simple leather vest."},
@@ -273,6 +277,17 @@ function drawObject(o){
 }
 function drawPlayer(){
  const p=iso(state.player.x,state.player.y),s=tileW/44,e=state.equipment,facing=state.player.facing||"down";
+ if(paladinSpriteReady){
+  const w=tileW*2,h=tileH*4,x=p.x-w/2,y=p.y-h+tileH*.55;
+  ctx.save();
+  if(facing==="left"||facing==="right"){
+   if(facing==="left"){ctx.translate(p.x*2,0);ctx.scale(-1,1)}
+  }else if(facing==="up"){ctx.translate(0,p.y*2-h+tileH*1.1);ctx.scale(1,-1)}
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(paladinSprite,x,y,w,h);
+  ctx.restore();
+  return;
+ }
  ctx.save();if(facing==="left"){ctx.translate(p.x*2,0);ctx.scale(-1,1)}
  const has=slot=>!!e[slot],skin=THEME.skin,hair="#493024",leather="#65432f",steel="#9da9aa",gold="#c49b58",blue="#294a70";
  const path=(points,fill,stroke="#241d19",width=1.5)=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width*s;ctx.stroke()}};
