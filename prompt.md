@@ -26,9 +26,9 @@ The town is a safe zone.
 Use simple, readable placeholder graphics. Implement ground tiles, collision, depth sorting and a camera that follows the player.
 
 ## Controls
-Desktop: WASD/arrows to move, mouse to interact.
+Desktop: WASD/arrows to move in all eight screen directions: up, down, left, right and the four diagonals. Mouse to interact.
 
-Mobile: Touch-friendly movement controls, tap interactions and large interface buttons. Design inventory and menus for small screens.
+Mobile: Touch-friendly joystick with eight-direction movement, tap interactions and large interface buttons. Diagonal movement must be normalized so it is not faster than straight movement. In the dimetric view, directional input should align with the screen directions (including true horizontal and vertical movement), not just the isometric grid axes. Design inventory and menus for small screens.
 
 ## Player and Inventory
 Create one playable character with equipment slots.
