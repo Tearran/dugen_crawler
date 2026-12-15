@@ -27,10 +27,11 @@ const spriteSheet = new Image();
 let spritesReady = false;
 spriteSheet.onload = () => { spritesReady = true; };
 spriteSheet.src = "sprites.svg";
-const paladinSprite = new Image();
-let paladinSpriteReady = false;
-paladinSprite.onload = () => { paladinSpriteReady = true; };
-paladinSprite.src = "assets/paladin-down.svg";
+// 4x3 character atlas: front, back, profile rows; four animation frames per row.
+const heroineSheet = new Image();
+let heroineReady = false;
+heroineSheet.onload = () => { heroineReady = true; };
+heroineSheet.src = "assets/heroine-12frame.png";
 const DEFINITIONS = {
  tunic:{name:"Cloth tunic",type:"armor",slot:"body",value:80,desc:"Basic travel clothing."},
  leather:{name:"Leather armour",type:"armor",slot:"body",defence:2,value:300,desc:"A simple leather vest."},
@@ -282,42 +283,68 @@ function drawObject(o){
  ctx.fillStyle="#fff0d2";ctx.font="bold "+Math.max(10,12*s)+"px system-ui";ctx.textAlign="center";ctx.shadowColor="#080b09";ctx.shadowBlur=5;ctx.fillText(o.name,p.x,p.y-52*s);ctx.shadowBlur=0;
 }
 function drawPlayer(){
- const p=iso(state.player.x,state.player.y),s=tileW/44,e=state.equipment,facing=state.player.facing||"down";
- ctx.save();if(facing==="left"){ctx.translate(p.x*2,0);ctx.scale(-1,1)}
- const has=slot=>!!e[slot],skin=THEME.skin,hair="#493024",leather="#65432f",steel="#9da9aa",gold="#c49b58",blue="#294a70";
- const path=(points,fill,stroke="#241d19",width=1.5)=>{ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width*s;ctx.stroke()}};
- ctx.fillStyle="rgba(0,0,0,.42)";ctx.beginPath();ctx.ellipse(p.x,p.y,17*s,7*s,0,0,Math.PI*2);ctx.fill();
- // Temporary procedural walk cycle keeps every paper-doll layer aligned.
- const moving=!!state.player.walking,phase=state.player.walkPhase||0;
- if(moving){ctx.translate(0,Math.sin(phase*2)*1.35*s);ctx.translate(p.x,p.y);ctx.rotate(Math.sin(phase)*.025);ctx.translate(-p.x,-p.y)}
- // Rear layer: cloak and hair silhouette.
- if(has("back")){path([[p.x-13*s,p.y-43*s],[p.x+13*s,p.y-43*s],[p.x+19*s,p.y-7*s],[p.x,p.y-2*s],[p.x-19*s,p.y-7*s]],blue,"#17283c",1.8);ctx.strokeStyle=gold;ctx.lineWidth=1.3*s;ctx.beginPath();ctx.moveTo(p.x-10*s,p.y-11*s);ctx.lineTo(p.x,p.y-5*s);ctx.lineTo(p.x+10*s,p.y-11*s);ctx.stroke()}
- // Legs and feet are independent equipment layers.
- path([[p.x-8*s,p.y-27*s],[p.x-1*s,p.y-27*s],[p.x-2*s,p.y-5*s],[p.x-10*s,p.y-5*s]],skin,null);
- path([[p.x+1*s,p.y-27*s],[p.x+8*s,p.y-27*s],[p.x+10*s,p.y-5*s],[p.x+2*s,p.y-5*s]],skin,null);
- if(has("legs")){path([[p.x-9*s,p.y-29*s],[p.x-1*s,p.y-29*s],[p.x-2*s,p.y-8*s],[p.x-10*s,p.y-8*s]],leather,"#30231d");path([[p.x+1*s,p.y-29*s],[p.x+9*s,p.y-29*s],[p.x+10*s,p.y-8*s],[p.x+2*s,p.y-8*s]],leather,"#30231d")}
- if(has("feet")){path([[p.x-10*s,p.y-10*s],[p.x-2*s,p.y-10*s],[p.x-1*s,p.y-3*s],[p.x-13*s,p.y-3*s]],"#493a30");path([[p.x+2*s,p.y-10*s],[p.x+10*s,p.y-10*s],[p.x+13*s,p.y-3*s],[p.x+1*s,p.y-3*s]],"#493a30")}
- else{path([[p.x-10*s,p.y-7*s],[p.x-2*s,p.y-7*s],[p.x-1*s,p.y-3*s],[p.x-13*s,p.y-3*s]],"#8a6748",null);path([[p.x+2*s,p.y-7*s],[p.x+10*s,p.y-7*s],[p.x+13*s,p.y-3*s],[p.x+1*s,p.y-3*s]],"#8a6748",null)}
- // Base body: adult adventurer in simple fitted underclothes; armor is drawn over it.
- path([[p.x-11*s,p.y-47*s],[p.x+11*s,p.y-47*s],[p.x+9*s,p.y-25*s],[p.x-9*s,p.y-25*s]],skin,null);
- path([[p.x-14*s,p.y-44*s],[p.x-9*s,p.y-43*s],[p.x-10*s,p.y-26*s],[p.x-15*s,p.y-29*s]],skin,null);
- path([[p.x+9*s,p.y-43*s],[p.x+14*s,p.y-44*s],[p.x+15*s,p.y-29*s],[p.x+10*s,p.y-26*s]],skin,null);
- // Default underclothing, then replaceable torso armor/clothing.
- path([[p.x-10*s,p.y-43*s],[p.x+10*s,p.y-43*s],[p.x+9*s,p.y-25*s],[p.x-9*s,p.y-25*s]],"#55413a","#2d211d");
- if(has("body")){const item=e.body.def;const color=item==="leather"?"#65432f":item==="tunic"?"#5d7180":"#4b5360";path([[p.x-12*s,p.y-44*s],[p.x+12*s,p.y-44*s],[p.x+10*s,p.y-24*s],[p.x-10*s,p.y-24*s]],color,"#2d211d",2);if(item==="leather"){path([[p.x-9*s,p.y-42*s],[p.x,p.y-36*s],[p.x+9*s,p.y-42*s],[p.x+8*s,p.y-28*s],[p.x-8*s,p.y-28*s]],"#80583a",gold,1.2);ctx.strokeStyle=gold;ctx.lineWidth=1.2*s;ctx.beginPath();ctx.moveTo(p.x,p.y-37*s);ctx.lineTo(p.x,p.y-27*s);ctx.stroke()}else{ctx.strokeStyle="#c9b58e";ctx.lineWidth=1*s;ctx.beginPath();ctx.moveTo(p.x,p.y-40*s);ctx.lineTo(p.x,p.y-26*s);ctx.stroke()}}
- // Arms and gloves.
- ctx.strokeStyle=skin;ctx.lineWidth=5*s;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(p.x-12*s,p.y-40*s);ctx.lineTo(p.x-16*s,p.y-25*s);ctx.moveTo(p.x+12*s,p.y-40*s);ctx.lineTo(p.x+16*s,p.y-25*s);ctx.stroke();
- if(has("hands")){ctx.strokeStyle=leather;ctx.lineWidth=6*s;ctx.beginPath();ctx.moveTo(p.x-16*s,p.y-27*s);ctx.lineTo(p.x-16*s,p.y-22*s);ctx.moveTo(p.x+16*s,p.y-27*s);ctx.lineTo(p.x+16*s,p.y-22*s);ctx.stroke()}
- // Head and long brown hair.
- ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(p.x,p.y-54*s,7.5*s,9*s,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=hair;ctx.beginPath();ctx.moveTo(p.x-8*s,p.y-56*s);ctx.quadraticCurveTo(p.x-8*s,p.y-70*s,p.x,p.y-68*s);ctx.quadraticCurveTo(p.x+10*s,p.y-68*s,p.x+9*s,p.y-54*s);ctx.lineTo(p.x+8*s,p.y-35*s);ctx.lineTo(p.x+4*s,p.y-42*s);ctx.lineTo(p.x-5*s,p.y-40*s);ctx.lineTo(p.x-9*s,p.y-48*s);ctx.closePath();ctx.fill();
- ctx.fillStyle="#241c19";ctx.fillRect(p.x-4*s,p.y-55*s,2*s,1.5*s);ctx.fillRect(p.x+3*s,p.y-55*s,2*s,1.5*s);
- if(facing==="up"){ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(p.x,p.y-55*s,9*s,12*s,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=skin;ctx.fillRect(p.x-5*s,p.y-49*s,10*s,4*s)}
- if(has("head")){path([[p.x-10*s,p.y-59*s],[p.x-7*s,p.y-66*s],[p.x+7*s,p.y-66*s],[p.x+10*s,p.y-59*s],[p.x+7*s,p.y-56*s],[p.x-7*s,p.y-56*s]],steel,gold,1.2)}
- // Shield is an independent off-hand layer.
- if(has("shield")){path([[p.x+15*s,p.y-43*s],[p.x+25*s,p.y-40*s],[p.x+24*s,p.y-24*s],[p.x+19*s,p.y-19*s],[p.x+14*s,p.y-25*s]],blue,gold,1.5);ctx.strokeStyle="#e4d1a2";ctx.lineWidth=1.1*s;ctx.beginPath();ctx.moveTo(p.x+19*s,p.y-39*s);ctx.lineTo(p.x+19*s,p.y-25*s);ctx.stroke()}
- // Main-hand weapon layer.
- if(has("weapon")){ctx.strokeStyle="#493024";ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(p.x-16*s,p.y-24*s);ctx.lineTo(p.x-22*s,p.y-48*s);ctx.stroke();ctx.strokeStyle=steel;ctx.lineWidth=2.4*s;ctx.beginPath();ctx.moveTo(p.x-22*s,p.y-47*s);ctx.lineTo(p.x-27*s,p.y-64*s);ctx.stroke();ctx.strokeStyle=gold;ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(p.x-20*s,p.y-43*s);ctx.lineTo(p.x-25*s,p.y-42*s);ctx.stroke()}
+ const p=iso(state.player.x,state.player.y),facing=state.player.facing||"down",moving=!!state.player.walking;
+ const phase=state.player.walkPhase||0;
+ // The atlas rows are front, back and profile. Four columns provide idle + walk cycle.
+ const row=facing==="up"?1:(facing==="left"||facing==="right"?2:0);
+ const frame=moving?1+(Math.floor(phase*1.25)%3):0;
+ const frameW=256,frameH=384;
+ const height=tileH*3.25,width=height*(frameW/frameH);
+ const sx=frame*frameW,sy=row*frameH;
+ ctx.save();
+ // Grounding shadow and a soft contact highlight keep the character seated in the isometric world.
+ ctx.fillStyle="rgba(0,0,0,.48)";
+ ctx.beginPath();ctx.ellipse(p.x,p.y-1,width*.34,tileH*.22,0,0,Math.PI*2);ctx.fill();
+ if(heroineReady){
+  if(facing==="left"){
+   ctx.translate(p.x*2,0);ctx.scale(-1,1);
+   ctx.drawImage(heroineSheet,sx,sy,frameW,frameH,p.x-width/2,p.y-height,width,height);
+  }else{
+   ctx.drawImage(heroineSheet,sx,sy,frameW,frameH,p.x-width/2,p.y-height,width,height);
+  }
+ }else{
+  // Procedural fallback remains visible if the art file has not yet been added to assets.
+  const s=tileW/44,e=state.equipment,has=slot=>!!e[slot];
+  ctx.fillStyle="#d6a27c";ctx.beginPath();ctx.ellipse(p.x,p.y-54*s,7.5*s,9*s,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#493024";ctx.beginPath();ctx.ellipse(p.x,p.y-57*s,10*s,12*s,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=has("body")?"#315173":"#55413a";ctx.fillRect(p.x-11*s,p.y-46*s,22*s,21*s);
+  ctx.fillStyle="#d6a27c";ctx.fillRect(p.x-8*s,p.y-25*s,6*s,20*s);ctx.fillRect(p.x+2*s,p.y-25*s,6*s,20*s);
+ }
+ // Equipment is rendered as independent layers above the character atlas.
+ const s=height/90,e=state.equipment,has=slot=>!!e[slot];
+ const path=(pts,fill,stroke="#211b18",line=1.4)=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=line*s;ctx.stroke()}};
+ if(has("back")){
+  path([[p.x-13*s,p.y-53*s],[p.x+13*s,p.y-53*s],[p.x+20*s,p.y-8*s],[p.x,p.y-2*s],[p.x-20*s,p.y-8*s]],"#294a70","#17283c",2);
+  ctx.strokeStyle="#c49b58";ctx.lineWidth=1.3*s;ctx.beginPath();ctx.moveTo(p.x-10*s,p.y-12*s);ctx.lineTo(p.x,p.y-6*s);ctx.lineTo(p.x+10*s,p.y-12*s);ctx.stroke();
+ }
+ if(has("body")){
+  const def=e.body.def,fill=def==="leather"?"#704a31":def==="tunic"?"#405e7b":"#4a5360";
+  path([[p.x-11*s,p.y-52*s],[p.x+11*s,p.y-52*s],[p.x+10*s,p.y-28*s],[p.x-10*s,p.y-28*s]],fill,"#251d19",1.8);
+  if(def==="leather"){path([[p.x-9*s,p.y-49*s],[p.x,p.y-42*s],[p.x+9*s,p.y-49*s],[p.x+8*s,p.y-30*s],[p.x-8*s,p.y-30*s]],"#986b43","#d2ad68",1.1)}
+ }
+ if(has("legs")){
+  path([[p.x-10*s,p.y-31*s],[p.x-1*s,p.y-31*s],[p.x-2*s,p.y-8*s],[p.x-11*s,p.y-8*s]],"#68462f");
+  path([[p.x+1*s,p.y-31*s],[p.x+10*s,p.y-31*s],[p.x+11*s,p.y-8*s],[p.x+2*s,p.y-8*s]],"#68462f");
+ }
+ if(has("feet")){
+  path([[p.x-12*s,p.y-10*s],[p.x-2*s,p.y-10*s],[p.x-1*s,p.y-3*s],[p.x-14*s,p.y-3*s]],"#493a30");
+  path([[p.x+2*s,p.y-10*s],[p.x+12*s,p.y-10*s],[p.x+14*s,p.y-3*s],[p.x+1*s,p.y-3*s]],"#493a30");
+ }
+ if(has("hands")){
+  ctx.strokeStyle="#65432f";ctx.lineWidth=6*s;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(p.x-15*s,p.y-30*s);ctx.lineTo(p.x-16*s,p.y-22*s);ctx.moveTo(p.x+15*s,p.y-30*s);ctx.lineTo(p.x+16*s,p.y-22*s);ctx.stroke();
+ }
+ if(has("head")){
+  path([[p.x-10*s,p.y-58*s],[p.x-7*s,p.y-68*s],[p.x+7*s,p.y-68*s],[p.x+10*s,p.y-58*s],[p.x+7*s,p.y-55*s],[p.x-7*s,p.y-55*s]],"#9da9aa","#c49b58",1.4);
+ }
+ if(has("shield")){
+  path([[p.x+15*s,p.y-43*s],[p.x+27*s,p.y-40*s],[p.x+25*s,p.y-23*s],[p.x+20*s,p.y-17*s],[p.x+14*s,p.y-25*s]],"#294a70","#c49b58",1.6);
+  ctx.strokeStyle="#e4d1a2";ctx.lineWidth=1.1*s;ctx.beginPath();ctx.moveTo(p.x+20*s,p.y-38*s);ctx.lineTo(p.x+20*s,p.y-23*s);ctx.stroke();
+ }
+ if(has("weapon")){
+  ctx.strokeStyle="#493024";ctx.lineWidth=4*s;ctx.beginPath();ctx.moveTo(p.x-15*s,p.y-25*s);ctx.lineTo(p.x-23*s,p.y-48*s);ctx.stroke();
+  ctx.strokeStyle="#cbd2cf";ctx.lineWidth=2.8*s;ctx.beginPath();ctx.moveTo(p.x-23*s,p.y-47*s);ctx.lineTo(p.x-28*s,p.y-68*s);ctx.stroke();
+  ctx.strokeStyle="#c49b58";ctx.lineWidth=2*s;ctx.beginPath();ctx.moveTo(p.x-20*s,p.y-44*s);ctx.lineTo(p.x-26*s,p.y-42*s);ctx.stroke();
+ }
  ctx.restore();
 }
 function render(){
