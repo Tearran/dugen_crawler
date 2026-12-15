@@ -1,26 +1,43 @@
 # Dugen Crawler
 
-A first playable, mobile-first browser prototype built with HTML Canvas, CSS and vanilla JavaScript.
+A small, playable town prototype built with HTML Canvas, CSS and vanilla JavaScript.
 
 ## Run
-Open `index.html` in a modern browser, or serve this folder with any static HTTP server. It is suitable for GitHub Pages. There is no build step, backend or external library.
+
+Open `index.html` in a modern browser, or serve this directory with a static HTTP server. It is suitable for GitHub Pages. There is no build step, backend or external library.
 
 ## Controls
-- Desktop: WASD or arrow keys to move; click nearby buildings and objects.
-- Mobile: use the on-screen directional pad; tap nearby objects.
+
+- Desktop: WASD or arrow keys to move; click nearby town objects to interact.
+- Mobile: use the on-screen joystick; tap nearby town objects.
 - Pack: inspect, equip, use or drop items.
-- Tasks: view town activities.
-- Attack and Ability: damage the training dummy when nearby.
-- Save: store progress in versioned localStorage. The game also loads the previous save automatically.
+- Tasks: view and accept the town delivery job.
+- Attack: strike the training dummy at close range.
+- Ability: release an expanding area damage field around the player.
+- Save: write progress to versioned browser storage. The game loads a valid save automatically.
 
 ## Implemented
-- Dimetric/isometric-style safe town, camera follow and player movement.
-- Inn, blacksmith, general store, task board, training dummy, gathering nodes and road.
-- Starter clothing, hammer, three healing potions and one ability potion.
-- Item instances with UUIDs, equipment slots and inventory actions.
-- Merchant buy/sell flow, gold and a basic transaction ledger.
-- Training dummy attack and area ability.
-- Versioned localStorage save/load with basic validation.
+
+- 2:1 dimetric-style town ground, three buildings, task board, training dummy, herb patch, ore vein and road toward future dungeon content.
+- Camera follow, depth sorting, keyboard and touch movement, building collision and tap interaction.
+- Starter clothing, leather armour, hammer, three healing potions and one ability potion.
+- Separate item definitions and UUID item instances. Items retain their identity as they move between inventory, equipment and merchant stock.
+- Equipment slots for body armour, weapon and trinket.
+- Healing and energy consumables.
+- Copper, silver and gold denominations represented as a single integer currency balance.
+- Merchant stock, limited merchant funds, configurable 30% markup, 25% resale value and a transaction ledger.
+- Reusable timed damage-volume implementation with shape, expansion, duration, tick interval, damage and target filtering. Ability visuals are rendered separately from damage application.
+- Town activity flags, an accepted herb-gathering and delivery job, and progress tracking for the tutorial activities.
+- Versioned localStorage save/load with structural validation and recovery from invalid save data.
 
 ## Known limitations
-This is a foundation prototype, not a finished RPG. Art uses placeholder shapes. Dungeon levels, enemy AI, robust collision, complete quest progression, sound and online co-op are not implemented. Town interactions and merchant stock are intentionally simple.
+
+- This is a town prototype, not a complete RPG. There are no dungeon levels, hostile enemies, character classes, sound, animations beyond the test ability field, or online co-op.
+- The task system currently demonstrates the town tutorial and one gather-and-deliver job; it is not yet a general-purpose quest editor.
+- Resource nodes become available again after a short delay while the page remains open.
+- Graphics are readable placeholder shapes, not final art.
+- Browser storage is local to the browser and device. Clearing site data removes local saves.
+
+## Testing status
+
+JavaScript syntax was checked after the rebuild. Functional testing in a real Android browser has not yet been completed.
