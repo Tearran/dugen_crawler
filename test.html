@@ -32,7 +32,7 @@ for(const [x,y,s,k] of props){const q=worldToScreen(x,y);building(q.x,q.y,s,k)}
 const w=worldToScreen(-2,1);ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
 }
 function drawPlayer(){const x=W/2,y=H*.42;ctx.fillStyle='#08070a88';ctx.beginPath();ctx.ellipse(x,y+2,19,8,0,0,Math.PI*2);ctx.fill();
-if(sheet.complete&&sheet.naturalWidth){ctx.imageSmoothingEnabled=false;const row=p.moving?1:0,col=colForScreenDirection[p.dir];ctx.drawImage(sheet,col*128,row*128,128,128,x-42,y-76,84,84)}
+if(sheet.complete&&sheet.naturalWidth){ctx.imageSmoothingEnabled=false;const row=p.moving?1:0,col=colForScreenDirection[p.dir];ctx.drawImage(sheet,col*64,row*64,64,64,x-42,y-76,84,84)}
 else{ctx.fillStyle='#e9bd91';ctx.beginPath();ctx.arc(x,y-45,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14)}}
 function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let ax=stick.x,ay=stick.y;if(keys.ArrowLeft||keys.a)ax-=1;if(keys.ArrowRight||keys.d)ax+=1;if(keys.ArrowUp||keys.w)ay-=1;if(keys.ArrowDown||keys.s)ay+=1;const l=Math.hypot(ax,ay);if(l>1){ax/=l;ay/=l}p.moving=Math.hypot(ax,ay)>.14;
 if(p.moving){p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
