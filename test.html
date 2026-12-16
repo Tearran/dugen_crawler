@@ -1,87 +1,47 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#111018">
-<title>Sanctum of Ash — Mannequin Movement Test</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement Test</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111018;touch-action:none;font-family:system-ui,sans-serif}
-canvas{display:block;width:100vw;height:100dvh;touch-action:none}
-#hint{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:0;right:0;text-align:center;color:#e9dfc8;font-size:12px;text-shadow:0 2px 4px #000;pointer-events:none}
-#stick{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);width:144px;height:144px;border:2px solid #b69a61aa;border-radius:50%;background:radial-gradient(circle,#38313dba,#17151ddd);box-shadow:0 5px 20px #0009;touch-action:none}
-#knob{position:absolute;width:58px;height:58px;left:41px;top:41px;border:2px solid #e7c77b;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d7bd83,#715b3d);box-shadow:0 3px 10px #0009;pointer-events:none}
-#readout{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#c8b98f;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
-</style>
-</head>
-<body>
-<canvas id="game"></canvas>
-<div id="hint">MANNEQUIN TEST · drag the joystick to walk</div>
-<div id="readout">8 directions · WASD / arrow keys also work</div>
-<div id="stick"><div id="knob"></div></div>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif}canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+#title{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:0;right:0;text-align:center;color:#e8d9b8;font-size:12px;letter-spacing:2px;text-shadow:0 2px 5px #000;pointer-events:none}
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);width:142px;height:142px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 22px #0009;touch-action:none}
+#knob{position:absolute;left:41px;top:41px;width:56px;height:56px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 12px #000b;pointer-events:none}
+#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#dfd0aa;font-size:11px;text-shadow:0 2px 4px #000;pointer-events:none}
+</style></head><body><canvas id="game"></canvas><div id="title">SANCTUM OF ASH · TOWN MOVEMENT TEST</div><div id="tip">Drag joystick to move · release to stop</div><div id="joy"><div id="knob"></div></div>
 <script>
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const stick=document.getElementById('stick'),knob=document.getElementById('knob');
-const sprite=new Image();sprite.src='assets/paladin-mannequin.png';
-let W=0,H=0,dpr=1,last=0;
-const player={x:0,y:0,dir:0,moving:false};
-const joy={x:0,y:0,active:false};
-const keys={};
-// Sheet is 8 columns x 5 rows, 64px per cell (512x320).
-// Column order in artwork: front, front-right, right, back-right, back, back-left, left, front-left.
-const directionColumns=[2,1,0,7,6,5,4,3];
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener('resize',resize);resize();
-function direction(x,y){return (Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8}
-function drawGround(){
- ctx.fillStyle='#171b20';ctx.fillRect(0,0,W,H);
- const cx=W/2,cy=H*.43,stepX=64,stepY=32;
- for(let gy=-18;gy<19;gy++)for(let gx=-12;gx<13;gx++){
-  const x=cx+(gx-gy)*stepX/2-player.x*stepX*.5+player.y*stepX*.5;
-  const y=cy+(gx+gy)*stepY/2-player.x*stepY*.25-player.y*stepY*.25;
-  if(x<-100||x>W+100||y<-100||y>H+100)continue;
-  ctx.beginPath();ctx.moveTo(x,y-stepY/2);ctx.lineTo(x+stepX/2,y);ctx.lineTo(x,y+stepY/2);ctx.lineTo(x-stepX/2,y);ctx.closePath();
-  ctx.fillStyle=((gx+gy)&1)?'#34383a':'#3b3d3d';ctx.fill();ctx.strokeStyle='#24282a';ctx.lineWidth=1;ctx.stroke();
-  if((gx*7+gy*3)%11===0){ctx.fillStyle='#555148';ctx.fillRect(x-3,y-2,7,3)}
- }
- ctx.fillStyle='#25282a';ctx.fillRect(0,0,W,12);ctx.fillRect(0,0,12,H);ctx.fillRect(W-12,0,12,H);
- for(let i=0;i<5;i++){let x=35+i*(W-70)/4;ctx.fillStyle='#555047';ctx.fillRect(x-10,70,20,38);ctx.fillStyle='#82765f';ctx.fillRect(x-13,67,26,7)}
+(()=>{const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),joy=document.getElementById('joy'),knob=document.getElementById('knob');
+const sheet=new Image();sheet.src='assets/paladin-mannequin.png';let W=0,H=0,dpr=1,last=0,anim=0;
+const p={x:0,y:0,dir:0,moving:false};const stick={x:0,y:0,down:false};const keys={};
+const colForDir=[0,1,2,3,4,5,6,7]; // front, front-right, right, back-right, back, back-left, left, front-left
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function drawTile(x,y,w,h,color){ctx.beginPath();ctx.moveTo(x,y-h/2);ctx.lineTo(x+w/2,y);ctx.lineTo(x,y+h/2);ctx.lineTo(x-w/2,y);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#242329';ctx.lineWidth=1;ctx.stroke()}
+function building(x,y,s=1,kind=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ctx.fillStyle='#17151a';ctx.beginPath();ctx.ellipse(0,5,49,18,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=kind?'#65584b':'#5b5550';ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();ctx.strokeStyle='#29252a';ctx.stroke();
+ctx.fillStyle=kind?'#40303a':'#44383a';ctx.beginPath();ctx.moveTo(-44,-8);ctx.lineTo(0,-42);ctx.lineTo(44,-8);ctx.lineTo(0,17);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle='#201d21';ctx.fillRect(-9,17,18,31);ctx.fillStyle='#b47d45';ctx.fillRect(-3,24,3,3);
+ctx.fillStyle='#d58b45';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(0,-2,5,0,Math.PI*2);ctx.fill();ctx.restore()}
+function worldToScreen(wx,wy){return {x:W/2+(wx-wy)*48-p.x,y:H*.42+(wx+wy)*24-p.y}}
+function drawTown(){ctx.fillStyle='#28282b';ctx.fillRect(0,0,W,H);
+const center=worldToScreen(0,0);
+for(let a=-12;a<=12;a++)for(let b=-14;b<=14;b++){const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;drawTile(q.x,q.y,96,48,((a+b)&1)?'#514c49':'#494744');
+if((a*7+b*3)%17===0){ctx.fillStyle='#6c6255';ctx.fillRect(q.x-3,q.y-2,7,3)}}
+const props=[[-5,-4,1.2,0],[4,-5,1.05,1],[-6,4,1,1],[5,4,1.25,0],[-1,-7,.7,0],[1,7,.75,1]];
+for(const [x,y,s,k] of props){const q=worldToScreen(x,y);building(q.x,q.y,s,k)}
+// town well
+const w=worldToScreen(-2,1);ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
 }
-function drawPlayer(){
- const sx=W/2,sy=H*.43;
- ctx.save();ctx.translate(sx,sy);
- ctx.fillStyle='#090b0c88';ctx.beginPath();ctx.ellipse(0,3,15,6,0,0,Math.PI*2);ctx.fill();
- if(sprite.complete&&sprite.naturalWidth){
-  ctx.imageSmoothingEnabled=false;
-  const col=directionColumns[player.dir],row=player.moving?1:0;
-  ctx.drawImage(sprite,col*64,row*64,64,64,-42,-112,84,112);
- }else{
-  ctx.fillStyle='#f0c49a';ctx.beginPath();ctx.arc(0,-83,11,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#45494a';ctx.fillRect(-12,-72,24,35);ctx.fillStyle='#654936';ctx.fillRect(-10,-37,8,34);ctx.fillRect(3,-37,8,34);
- }
- ctx.restore();
+function drawPlayer(){const x=W/2,y=H*.42;ctx.fillStyle='#08070a88';ctx.beginPath();ctx.ellipse(x,y+2,19,8,0,0,Math.PI*2);ctx.fill();
+if(sheet.complete&&sheet.naturalWidth){ctx.imageSmoothingEnabled=false;const row=p.moving?1:0,col=colForDir[p.dir];ctx.drawImage(sheet,col*64,row*64,64,64,x-42,y-76,84,84)}
+else{ctx.fillStyle='#e9bd91';ctx.beginPath();ctx.arc(x,y-45,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14)}}
+function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let ax=stick.x,ay=stick.y;if(keys.ArrowLeft||keys.a)ax-=1;if(keys.ArrowRight||keys.d)ax+=1;if(keys.ArrowUp||keys.w)ay-=1;if(keys.ArrowDown||keys.s)ay+=1;const l=Math.hypot(ax,ay);if(l>1){ax/=l;ay/=l}p.moving=Math.hypot(ax,ay)>.14;
+if(p.moving){p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
+ // Convert screen-space joystick direction to dimetric world movement.
+ const vx=ax*dt*155,vy=ay*dt*155;p.x+=vx;p.y+=vy*.5;
 }
-function frame(){
- const dt=Math.min((performance.now()-last)/1000||0,.05);last=performance.now();
- let ax=joy.x,ay=joy.y;
- if(keys.ArrowLeft||keys.a)ax-=1;if(keys.ArrowRight||keys.d)ax+=1;
- if(keys.ArrowUp||keys.w)ay-=1;if(keys.ArrowDown||keys.s)ay+=1;
- const len=Math.hypot(ax,ay);if(len>1){ax/=len;ay/=len}
- player.moving=Math.hypot(ax,ay)>.12;
- if(player.moving){player.dir=direction(ax,ay);player.x+=ax*dt*3.1;player.y+=ay*dt*3.1}
- drawGround();drawPlayer();requestAnimationFrame(frame);
-}
-function moveStick(e){
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;const max=48,l=Math.hypot(dx,dy);
- if(l>max){dx=dx/l*max;dy=dy/l*max}
- joy.x=dx/max;joy.y=dy/max;knob.style.left=(41+dx)+'px';knob.style.top=(41+dy)+'px';
-}
-stick.addEventListener('pointerdown',e=>{e.preventDefault();stick.setPointerCapture(e.pointerId);joy.active=true;moveStick(e)});
-stick.addEventListener('pointermove',e=>{if(joy.active)moveStick(e)});
-function release(){joy.x=joy.y=0;joy.active=false;knob.style.left='41px';knob.style.top='41px'}
-stick.addEventListener('pointerup',release);stick.addEventListener('pointercancel',release);stick.addEventListener('lostpointercapture',release);
+drawTown();drawPlayer();requestAnimationFrame(frame)}
+function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=47,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left=(43+dx*k)+'px';knob.style.top=(43+dy*k)+'px'}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='41px';knob.style.top='41px'}joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
-requestAnimationFrame(frame);
-</script>
-</body></html>
+requestAnimationFrame(frame)})();
+</script></body></html>
