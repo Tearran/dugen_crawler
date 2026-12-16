@@ -24,9 +24,12 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');
 const sprite=new Image();sprite.src='assets/paladin-mannequin.png';
 let W=0,H=0,dpr=1,last=0;
-const player={x:0,y:0,dir:0,moving:false,walkT:0};
+const player={x:0,y:0,dir:0,moving:false};
 const joy={x:0,y:0,active:false};
 const keys={};
+// Sheet is 8 columns x 5 rows, 64px per cell (512x320).
+// Column order in artwork: front, front-right, right, back-right, back, back-left, left, front-left.
+const directionColumns=[2,1,0,7,6,5,4,3];
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
 function direction(x,y){return (Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8}
@@ -50,24 +53,22 @@ function drawPlayer(){
  ctx.fillStyle='#090b0c88';ctx.beginPath();ctx.ellipse(0,3,15,6,0,0,Math.PI*2);ctx.fill();
  if(sprite.complete&&sprite.naturalWidth){
   ctx.imageSmoothingEnabled=false;
-  const row=player.moving?1:0, col=player.dir;
-  // Atlas: 128x128 cells; row 0 idle, row 1 walk; columns 0-7 are directions.
-  const bob=player.moving?Math.sin(player.walkT*13)*1.5:0;
-  ctx.drawImage(sprite,col*128,row*128,128,128,-42,-112+bob,84,112);
+  const col=directionColumns[player.dir],row=player.moving?1:0;
+  ctx.drawImage(sprite,col*64,row*64,64,64,-42,-112,84,112);
  }else{
   ctx.fillStyle='#f0c49a';ctx.beginPath();ctx.arc(0,-83,11,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#45494a';ctx.fillRect(-12,-72,24,35);ctx.fillStyle='#654936';ctx.fillRect(-10,-37,8,34);ctx.fillRect(3,-37,8,34);
  }
  ctx.restore();
 }
-function frame(t){
- const dt=Math.min((t-last)/1000||0,.05);last=t;
+function frame(){
+ const dt=Math.min((performance.now()-last)/1000||0,.05);last=performance.now();
  let ax=joy.x,ay=joy.y;
  if(keys.ArrowLeft||keys.a)ax-=1;if(keys.ArrowRight||keys.d)ax+=1;
  if(keys.ArrowUp||keys.w)ay-=1;if(keys.ArrowDown||keys.s)ay+=1;
  const len=Math.hypot(ax,ay);if(len>1){ax/=len;ay/=len}
  player.moving=Math.hypot(ax,ay)>.12;
- if(player.moving){player.dir=direction(ax,ay);player.walkT+=dt;player.x+=ax*dt*3.1;player.y+=ay*dt*3.1}
+ if(player.moving){player.dir=direction(ax,ay);player.x+=ax*dt*3.1;player.y+=ay*dt*3.1}
  drawGround();drawPlayer();requestAnimationFrame(frame);
 }
 function moveStick(e){
