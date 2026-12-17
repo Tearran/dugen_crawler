@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement Test</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Crypt &amp; Movement Test</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
@@ -201,8 +201,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
       <div class="setting-row">
         <div>
-          <div class="setting-title">Sprite &amp; Activation Bounds</div>
-          <div class="setting-sub">Show building anchor boxes &amp; activation rings</div>
+          <div class="setting-title">Collision, Bounds &amp; Rings</div>
+          <div class="setting-sub">Show solid hitboxes, sprite boxes &amp; activation rings</div>
         </div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
@@ -247,7 +247,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <div id="toast"></div>
 <button id="interact-btn" type="button">INSPECT</button>
 
-<div id="tip">Drag joystick or WASD/Arrows · E/Space or tap INSPECT near landmarks</div>
+<div id="tip">Drag joystick or WASD/Arrows · E/Space or tap action near hatch/landmarks · Auto-melee in ring</div>
 <div id="joy"><div id="knob"></div></div>
 
 <script>
@@ -349,12 +349,26 @@ const sfx=(()=>{
     osc.connect(g);g.connect(c.destination);
     osc.start(now);osc.stop(now+0.085);
   }
+  function swing(hit=true){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    const osc=c.createOscillator();
+    const g=c.createGain();
+    osc.type=hit?'sawtooth':'triangle';
+    osc.frequency.setValueAtTime(hit?260:190,now);
+    osc.frequency.exponentialRampToValueAtTime(hit?68:85,now+0.11);
+    g.gain.setValueAtTime(hit?0.08:0.045,now);
+    g.gain.exponentialRampToValueAtTime(0.001,now+0.12);
+    osc.connect(g);g.connect(c.destination);
+    osc.start(now);osc.stop(now+0.125);
+  }
   function interact(kind='default'){
     const c=ensure();if(!c)return;
     const now=c.currentTime;
     const notes=kind==='forge'?[220,330,440,660]
       :kind==='blessing'?[392,493.88,587.33,783.99]
       :kind==='well'?[587.33,440,329.63]
+      :kind==='crypt'?[196,146.83,110]
       :[330,440,554.37];
     notes.forEach((freq,i)=>{
       const osc=c.createOscillator();
@@ -377,7 +391,7 @@ const sfx=(()=>{
     return muted;
   }
   function isMuted(){return muted;}
-  return {step,promptShow,uiClick,interact,setMuted,isMuted};
+  return {step,promptShow,uiClick,swing,interact,setMuted,isMuted};
 })();
 
 sfxToggle.addEventListener('click',()=>{
@@ -394,8 +408,16 @@ tipToggle.addEventListener('click',()=>{
   showToast(isHidden?'Control Tip: ON':'Control Tip: OFF');
 });
 
-// --- Sprites & World Scale Config ---
+// --- Sprites & World Scale / Collision Config ---
 const TOWN_BOUND=11.2;
+const CRYPT_BOUND=8.5;
+const PLAYER_COL_RAD=0.34;
+const PLAYER_TRIG_RAD=1.25;
+
+let currentFloor='town'; // 'town' | 'crypt'
+let attackCooldown=0;
+let swingTimer=0;
+let swingDir=0;
 
 const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
@@ -407,27 +429,48 @@ const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.75,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.5,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,name:'Stone Cottage',action:'Checked quiet dwelling'}
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.25,colHalfD:1.05,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.15,colHalfD:0.95,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.25,colHalfD:1.05,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.55,colHalfW:1.15,colHalfD:0.95,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.45,colHalfW:1.25,colHalfD:1.05,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.05,colHalfD:0.88,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
 
 const treeLayout=[
-  {wx:-9.5,wy:-8.5,scale:1.12,tint:'#3b4d38'},
-  {wx:-4.0,wy:-9.8,scale:0.96,tint:'#46593e'},
-  {wx: 3.5,wy:-9.6,scale:1.18,tint:'#354634'},
-  {wx: 9.2,wy:-7.8,scale:1.05,tint:'#41543b'},
-  {wx:-9.8,wy:-1.5,scale:1.22,tint:'#384b36'},
-  {wx: 9.6,wy:-1.2,scale:0.98,tint:'#45583d'},
-  {wx:-9.4,wy: 7.5,scale:1.08,tint:'#364734'},
-  {wx:-2.5,wy: 9.6,scale:1.15,tint:'#3f5239'},
-  {wx: 8.8,wy: 8.4,scale:1.20,tint:'#344533'},
-  {wx: 0.8,wy:-2.6,scale:0.82,tint:'#4a5d41'},
-  {wx:-3.8,wy: 1.4,scale:0.88,tint:'#43563c'}
+  {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38'},
+  {wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e'},
+  {wx: 3.5,wy:-9.6,scale:1.18,colRad:0.38,tint:'#354634'},
+  {wx: 9.2,wy:-7.8,scale:1.05,colRad:0.34,tint:'#41543b'},
+  {wx:-9.8,wy:-1.5,scale:1.22,colRad:0.40,tint:'#384b36'},
+  {wx: 9.6,wy:-1.2,scale:0.98,colRad:0.32,tint:'#45583d'},
+  {wx:-9.4,wy: 7.5,scale:1.08,colRad:0.35,tint:'#364734'},
+  {wx:-2.5,wy: 9.6,scale:1.15,colRad:0.37,tint:'#3f5239'},
+  {wx: 8.8,wy: 8.4,scale:1.20,colRad:0.38,tint:'#344533'},
+  {wx: 0.8,wy:-2.6,scale:0.82,colRad:0.28,tint:'#4a5d41'},
+  {wx:-3.8,wy: 1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
 ];
+
+// --- Crypt Layout, Pillars & Enemies ---
+const cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Crypt Stairwell',action:'Ascended to Ashen Crossing'};
+const cryptPillars=[
+  {wx:-2.5,wy:-2.5,colRad:0.52},
+  {wx: 2.8,wy:-2.5,colRad:0.52},
+  {wx:-2.5,wy: 3.0,colRad:0.52},
+  {wx: 2.8,wy: 3.0,colRad:0.52},
+  {wx: 0.0,wy: 0.2,colRad:0.48}
+];
+
+function createCryptEnemies(){
+  return [
+    {id:'ash_ghoul_1',name:'Ash Stalker',wx:2.2,wy:-4.5,homeX:2.2,homeY:-4.5,hp:28,maxHp:28,atk:6,colRad:0.38,aggroRad:4.4,speed:1.75,hitFlash:0,atkCd:0,color:'#8f473a'},
+    {id:'ash_ghoul_2',name:'Cinder Thrall',wx:4.6,wy:1.6,homeX:4.6,homeY:1.6,hp:32,maxHp:32,atk:7,colRad:0.40,aggroRad:4.5,speed:1.6,hitFlash:0,atkCd:0,color:'#7b3f4e'},
+    {id:'ash_ghoul_3',name:'Barrow Shade',wx:-1.2,wy:5.4,homeX:-1.2,homeY:5.4,hp:36,maxHp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,hitFlash:0,atkCd:0,color:'#694a6e'},
+    {id:'ash_ghoul_4',name:'Sanctum Warden',wx:5.8,wy:5.6,homeX:5.8,homeY:5.6,hp:46,maxHp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,hitFlash:0,atkCd:0,color:'#9e562a'}
+  ];
+}
+
+let cryptEnemies=createCryptEnemies();
 
 // --- Equipment & 8-Slot Inventory State ---
 const ITEMS={
@@ -502,9 +545,9 @@ function drawPaperDoll(){
   if(sheet.complete&&sheet.naturalWidth>0){
     const frameW=sheet.naturalWidth/8;
     const frameH=sheet.naturalHeight/2;
-    const downLeftCol=colForScreenDirection[3]; // Down-Left pose (col 6)
+    const downLeftCol=colForScreenDirection[3];
     const sx=downLeftCol*frameW;
-    const sy=0; // Idle down-left pose
+    const sy=0;
     const drawSize=136;
     const dx=Math.round(cx-drawSize/2);
     const dy=Math.round(baseY-drawSize+14);
@@ -520,7 +563,6 @@ function drawPaperDoll(){
     dctx.fillRect(cx+3,baseY-30,9,28);
   }
 
-  // Subtle slot indicator badges around the down-left character sprite
   if(equipped.weapon){
     dctx.fillStyle='#f0d18a';
     dctx.beginPath();dctx.arc(cx-34,baseY-46,4,0,Math.PI*2);dctx.fill();
@@ -659,7 +701,7 @@ let alignMode=false;
 function updateAlignReadout(){
   const key=bldgSelect.value;
   const d=BUILDING_DEFS[key];
-  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}, rad=${d.radius}`;
+  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}, col=${d.colHalfW}x${d.colHalfD}`;
 }
 updateAlignReadout();
 
@@ -668,7 +710,7 @@ alignToggle.addEventListener('click',()=>{
   alignToggle.textContent=alignMode?'ON':'OFF';
   alignToggle.classList.toggle('active',alignMode);
   sfx.uiClick('click');
-  showToast(alignMode?'Bounds & Rings: ON':'Bounds & Rings: OFF');
+  showToast(alignMode?'Collision & Bounds: ON':'Collision & Bounds: OFF');
 });
 bldgSelect.addEventListener('change',updateAlignReadout);
 optDrawer.querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>{
@@ -706,7 +748,8 @@ const townLayout=[
   {wx: 2.2,wy: 7.0,type:'house',scale:1.0}
 ];
 
-const wellPos={wx:-1.8,wy:0.8,radius:1.65};
+const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
+const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let nearTarget=null;
 
 function syncHudBars(){
@@ -735,20 +778,115 @@ function showToast(msg){
 }
 
 function getWorldCoords(){
-  const wy=p.y/48;
-  const wx=p.x/96+wy;
+  const diff=p.x/48;
+  const sum=p.y/24;
+  const wy=(sum-diff)*0.5;
+  const wx=(sum+diff)*0.5;
   return {wx,wy};
 }
 
+function resolveCircleList(x,y,colRad,circles){
+  let rx=x,ry=y;
+  for(const c of circles){
+    const dx=rx-c.x;
+    const dy=ry-c.y;
+    const minDist=colRad+c.r;
+    const distSq=dx*dx+dy*dy;
+    if(distSq<minDist*minDist){
+      const dist=Math.sqrt(distSq)||0.0001;
+      const push=minDist-dist;
+      rx+=(dx/dist)*push;
+      ry+=(dy/dist)*push;
+    }
+  }
+  return {x:rx,y:ry};
+}
+
+function resolveWorldCollisions(wx,wy){
+  if(currentFloor==='crypt'){
+    let x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx));
+    let y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
+    const circles=[
+      {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
+      ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
+      ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
+    ];
+    const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,circles);
+    return {
+      wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,pushed.x)),
+      wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,pushed.y))
+    };
+  }
+
+  let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx));
+  let y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
+
+  const circles=[
+    {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
+    {x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},
+    ...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad||0.34}))
+  ];
+  const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,circles);
+  x=pushed.x;
+  y=pushed.y;
+
+  for(const b of townLayout){
+    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+    const hw=(def.colHalfW||1.15)+PLAYER_COL_RAD;
+    const hd=(def.colHalfD||0.95)+PLAYER_COL_RAD;
+    const dx=x-b.wx;
+    const dy=y-b.wy;
+    const penX=hw-Math.abs(dx);
+    const penY=hd-Math.abs(dy);
+    if(penX>0&&penY>0){
+      if(penX<penY){
+        x+=(dx>=0?1:-1)*penX;
+      }else{
+        y+=(dy>=0?1:-1)*penY;
+      }
+    }
+  }
+
+  x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x));
+  y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y));
+  return {wx:x,wy:y};
+}
+
 function setWorldCoords(wx,wy){
-  const clampedWx=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx));
-  const clampedWy=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
-  p.y=clampedWy*48;
-  p.x=(clampedWx-clampedWy)*96;
+  const resolved=resolveWorldCollisions(wx,wy);
+  p.x=(resolved.wx-resolved.wy)*48;
+  p.y=(resolved.wx+resolved.wy)*24;
+}
+
+function enterCrypt(){
+  currentFloor='crypt';
+  if(cryptEnemies.every(e=>e.hp<=0)){
+    cryptEnemies=createCryptEnemies();
+  }
+  setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);
+  nearTarget=null;
+  sfx.interact('crypt');
+  showToast('Descended into Cinder Crypt');
+}
+
+function exitCrypt(){
+  currentFloor='town';
+  setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);
+  nearTarget=null;
+  sfx.interact('default');
+  showToast('Returned to Ashen Crossing');
 }
 
 function findNearestLandmark(){
   const {wx,wy}=getWorldCoords();
+  if(currentFloor==='crypt'){
+    const d=Math.hypot(cryptExit.wx-wx,cryptExit.wy-wy);
+    if(d<=cryptExit.radius){
+      return {id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,sound:'default',wx:cryptExit.wx,wy:cryptExit.wy,radius:cryptExit.radius};
+    }
+    return null;
+  }
+
   let best=null,bestRatio=1;
   for(const b of townLayout){
     const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
@@ -760,6 +898,14 @@ function findNearestLandmark(){
       best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type,radius:rad};
     }
   }
+
+  const hd=Math.hypot(cryptHatch.wx-wx,cryptHatch.wy-wy);
+  const hRatio=hd/cryptHatch.radius;
+  if(hRatio<=1&&hRatio<bestRatio){
+    bestRatio=hRatio;
+    best={id:'crypt_hatch',label:'Crypt Descent',action:'Descended into Cinder Crypt',sound:'crypt',wx:cryptHatch.wx,wy:cryptHatch.wy,radius:cryptHatch.radius};
+  }
+
   const wd=Math.hypot(wellPos.wx-wx,wellPos.wy-wy);
   const wRatio=wd/wellPos.radius;
   if(wRatio<=1&&wRatio<bestRatio){
@@ -770,6 +916,14 @@ function findNearestLandmark(){
 
 function triggerInteract(){
   if(!nearTarget)return;
+  if(nearTarget.id==='crypt_hatch'){
+    enterCrypt();
+    return;
+  }
+  if(nearTarget.id==='crypt_exit'){
+    exitCrypt();
+    return;
+  }
   if(nearTarget.type==='chapel'){
     p.hp=p.maxHp;
     p.ash=Math.min(p.maxAsh,p.ash+10);
@@ -792,6 +946,105 @@ function triggerInteract(){
 interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
 interactBtn.addEventListener('click',triggerInteract);
 
+function updateCryptCombatAndAi(dt){
+  if(attackCooldown>0)attackCooldown=Math.max(0,attackCooldown-dt);
+  if(swingTimer>0)swingTimer=Math.max(0,swingTimer-dt);
+  if(currentFloor!=='crypt')return;
+
+  const {wx,wy}=getWorldCoords();
+  const stats=getCombatStats();
+  let nearestInRing=null;
+  let bestRingDist=Infinity;
+
+  for(const e of cryptEnemies){
+    if(e.hp<=0)continue;
+    if(e.hitFlash>0)e.hitFlash=Math.max(0,e.hitFlash-dt);
+    if(e.atkCd>0)e.atkCd=Math.max(0,e.atkCd-dt);
+
+    const dxToPlayer=wx-e.wx;
+    const dyToPlayer=wy-e.wy;
+    const distToPlayer=Math.hypot(dxToPlayer,dyToPlayer);
+
+    // Check if inside player's dashed auto-melee trigger ring
+    const meleeReach=PLAYER_TRIG_RAD+e.colRad;
+    if(distToPlayer<=meleeReach&&distToPlayer<bestRingDist){
+      bestRingDist=distToPlayer;
+      nearestInRing=e;
+    }
+
+    // Enemy pursuit or return toward home anchor
+    let targetX=e.homeX;
+    let targetY=e.homeY;
+    let shouldMove=false;
+    if(distToPlayer<=e.aggroRad&&distToPlayer>PLAYER_COL_RAD+e.colRad+0.12){
+      targetX=wx;
+      targetY=wy;
+      shouldMove=true;
+    }else if(Math.hypot(e.homeX-e.wx,e.homeY-e.wy)>0.2){
+      shouldMove=true;
+    }
+
+    if(shouldMove){
+      const angle=Math.atan2(targetY-e.wy,targetX-e.wx);
+      const stepDist=e.speed*dt;
+      let nextX=e.wx+Math.cos(angle)*stepDist;
+      let nextY=e.wy+Math.sin(angle)*stepDist;
+      nextX=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,nextX));
+      nextY=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,nextY));
+
+      const others=[
+        {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
+        ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
+        ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
+        {x:wx,y:wy,r:PLAYER_COL_RAD}
+      ];
+      const resolved=resolveCircleList(nextX,nextY,e.colRad,others);
+      e.wx=resolved.x;
+      e.wy=resolved.y;
+    }
+
+    // Enemy melee strike when adjacent
+    if(distToPlayer<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
+      e.atkCd=1.15;
+      const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
+      p.hp=Math.max(0,p.hp-taken);
+      syncHudBars();
+      sfx.swing(false);
+      showToast(`${e.name} hit for -${taken} HP`);
+      if(p.hp<=0){
+        p.hp=Math.round(p.maxHp*0.6);
+        syncHudBars();
+        exitCrypt();
+        showToast('Revived at Ashen Crossing');
+        return;
+      }
+    }
+  }
+
+  // Trigger auto-melee when a target is inside the dashed ring
+  if(nearestInRing){
+    const ang=Math.atan2(nearestInRing.wy-wy,nearestInRing.wx-wx);
+    if(!p.moving){
+      p.dir=(Math.round(ang/(Math.PI/4))+8)%8;
+    }
+    if(attackCooldown<=0){
+      attackCooldown=0.55;
+      swingTimer=0.16;
+      swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
+      nearestInRing.hp=Math.max(0,nearestInRing.hp-stats.atk);
+      nearestInRing.hitFlash=0.14;
+      sfx.swing(true);
+      if(nearestInRing.hp<=0){
+        p.ash=Math.min(p.maxAsh,p.ash+12);
+        if(Math.random()<0.45)addItemToBagSlot('crimson_draught',1);
+        syncHudBars();
+        renderGearAndInventory();
+        showToast(`Vanquished ${nearestInRing.name} (+12 ASH)`);
+      }
+    }
+  }
+}
+
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);
   W=Math.max(1,innerWidth);
@@ -803,7 +1056,7 @@ function resize(){
 addEventListener('resize',resize);
 resize();
 
-function drawTile(x,y,w,h,color){
+function drawTile(x,y,w,h,color,stroke='#242329'){
   ctx.beginPath();
   ctx.moveTo(x,y-h/2);
   ctx.lineTo(x+w/2,y);
@@ -812,12 +1065,45 @@ function drawTile(x,y,w,h,color){
   ctx.closePath();
   ctx.fillStyle=color;
   ctx.fill();
-  ctx.strokeStyle='#242329';
+  ctx.strokeStyle=stroke;
   ctx.lineWidth=1;
   ctx.stroke();
 }
 
-function drawBuildingSprite(x,y,type,extraScale=1){
+function drawWorldBoxDebug(wx,wy,hw,hd,strokeColor='#38bdf8'){
+  const p0=worldToScreen(wx-hw,wy-hd);
+  const p1=worldToScreen(wx+hw,wy-hd);
+  const p2=worldToScreen(wx+hw,wy+hd);
+  const p3=worldToScreen(wx-hw,wy+hd);
+  ctx.save();
+  ctx.strokeStyle=strokeColor;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);
+  ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWorldCircleDebug(wx,wy,rad,strokeColor='#fb923c',dashed=false){
+  const steps=24;
+  ctx.save();
+  ctx.strokeStyle=strokeColor;
+  ctx.lineWidth=1.4;
+  if(dashed)ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const a=(i/steps)*Math.PI*2;
+    const pt=worldToScreen(wx+Math.cos(a)*rad,wy+Math.sin(a)*rad);
+    if(i===0)ctx.moveTo(pt.x,pt.y);
+    else ctx.lineTo(pt.x,pt.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBuildingSprite(x,y,type,extraScale=1,wx=0,wy=0){
   const def=BUILDING_DEFS[type]||BUILDING_DEFS.house;
   if(buildingSheet.complete&&buildingSheet.naturalWidth>0){
     const cellW=buildingSheet.naturalWidth/3;
@@ -836,12 +1122,10 @@ function drawBuildingSprite(x,y,type,extraScale=1){
       ctx.strokeStyle='#49d17c88';
       ctx.lineWidth=1;
       ctx.strokeRect(dx,dy,dw,dh);
-      ctx.strokeStyle='#f0d18a66';
-      ctx.setLineDash([4,4]);
-      ctx.beginPath();
-      ctx.ellipse(x,y+2,(def.radius||2.3)*42,(def.radius||2.3)*20,0,0,Math.PI*2);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      ctx.restore();
+      drawWorldBoxDebug(wx,wy,def.colHalfW||1.15,def.colHalfD||0.95,'#38bdf8');
+      drawWorldCircleDebug(wx,wy,def.radius||2.3,'#f0d18a99',true);
+      ctx.save();
       ctx.fillStyle='#ff4d4d';
       ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
       ctx.restore();
@@ -857,7 +1141,7 @@ function drawBuildingSprite(x,y,type,extraScale=1){
   ctx.restore();
 }
 
-function drawTree(x,y,scale=1,tint='#3b4d38'){
+function drawTree(x,y,scale=1,tint='#3b4d38',wx=0,wy=0,colRad=0.34){
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(scale,scale);
@@ -878,6 +1162,75 @@ function drawTree(x,y,scale=1,tint='#3b4d38'){
   ctx.fillStyle='#5a704c';
   ctx.beginPath();ctx.arc(-4,-39,10,0,Math.PI*2);ctx.fill();
 
+  ctx.restore();
+
+  if(alignMode){
+    drawWorldCircleDebug(wx,wy,colRad,'#fb923c',false);
+  }
+}
+
+function drawCryptPillar(x,y,wx,wy,colRad){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle='#09080c99';
+  ctx.beginPath();ctx.ellipse(0,3,22,10,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#433e49';
+  ctx.fillRect(-13,-44,26,45);
+  ctx.fillStyle='#5a5362';
+  ctx.fillRect(-16,-49,32,7);
+  ctx.fillRect(-15,-5,30,7);
+  ctx.restore();
+  if(alignMode){
+    drawWorldCircleDebug(wx,wy,colRad,'#fb923c',false);
+  }
+}
+
+function drawEnemy(x,y,e){
+  const {wx,wy}=getWorldCoords();
+  const inMeleeRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
+
+  ctx.save();
+  ctx.fillStyle='#09070ba8';
+  ctx.beginPath();ctx.ellipse(x,y+2,16,7,0,0,Math.PI*2);ctx.fill();
+
+  if(inMeleeRing){
+    ctx.strokeStyle='#f0d18a';
+    ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(x,y+2,22,10,0,0,Math.PI*2);ctx.stroke();
+  }
+
+  ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;
+  ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(x-10,y-14,20,14);
+
+  // Glowing eyes
+  ctx.fillStyle='#ffb74d';
+  ctx.fillRect(x-5,y-25,3,3);
+  ctx.fillRect(x+2,y-25,3,3);
+
+  // Health bar above enemy
+  const bw=28,bh=4;
+  const pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
+  ctx.fillStyle='#141118';
+  ctx.fillRect(x-bw/2,y-42,bw,bh);
+  ctx.fillStyle='#d9483b';
+  ctx.fillRect(x-bw/2,y-42,bw*pct,bh);
+  ctx.restore();
+
+  if(alignMode){
+    drawWorldCircleDebug(e.wx,e.wy,e.colRad,'#f87171',false);
+  }
+}
+
+function drawSwingArc(px,py){
+  if(swingTimer<=0)return;
+  const baseAngle=swingDir*(Math.PI/4);
+  ctx.save();
+  ctx.strokeStyle='#f0d18a';
+  ctx.lineWidth=3.5;
+  ctx.beginPath();
+  ctx.arc(px,py-22,38,baseAngle-0.65,baseAngle+0.65);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -900,6 +1253,15 @@ function drawPlayer(x,y){
     ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);
     ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14);
   }
+  drawSwingArc(x,y);
+  const {wx,wy}=getWorldCoords();
+  // Always show dashed auto-melee range ring in crypt; show when debug outline is ON in town
+  if(currentFloor==='crypt'||alignMode){
+    drawWorldCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
+  }
+  if(alignMode){
+    drawWorldCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80',false);
+  }
 }
 
 function drawMinimap(){
@@ -908,7 +1270,8 @@ function drawMinimap(){
   mctx.fillStyle='#19171d';
   mctx.fillRect(0,0,mw,mh);
 
-  const scale=2.95;
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
+  const scale=36/bound;
   const mapPt=(wx,wy)=>({
     x:mw/2+wx*scale,
     y:mh/2+wy*scale
@@ -916,30 +1279,48 @@ function drawMinimap(){
 
   mctx.strokeStyle='#5e523d';
   mctx.lineWidth=1;
-  const top=mapPt(-TOWN_BOUND,-TOWN_BOUND);
-  const right=mapPt(TOWN_BOUND,-TOWN_BOUND);
-  const bot=mapPt(TOWN_BOUND,TOWN_BOUND);
-  const left=mapPt(-TOWN_BOUND,TOWN_BOUND);
+  const top=mapPt(-bound,-bound);
+  const right=mapPt(bound,-bound);
+  const bot=mapPt(bound,bound);
+  const left=mapPt(-bound,bound);
   mctx.beginPath();
   mctx.moveTo(top.x,top.y);mctx.lineTo(right.x,right.y);
   mctx.lineTo(bot.x,bot.y);mctx.lineTo(left.x,left.y);
   mctx.closePath();mctx.stroke();
 
-  for(const t of treeLayout){
-    const pt=mapPt(t.wx,t.wy);
-    mctx.fillStyle='#4b6344';
-    mctx.fillRect(pt.x-1.2,pt.y-1.2,2.4,2.4);
+  if(currentFloor==='crypt'){
+    const ep=mapPt(cryptExit.wx,cryptExit.wy);
+    mctx.fillStyle='#93c5fd';
+    mctx.fillRect(ep.x-2,ep.y-2,4,4);
+    for(const pt of cryptPillars){
+      const pp=mapPt(pt.wx,pt.wy);
+      mctx.fillStyle='#6b6275';
+      mctx.fillRect(pp.x-1.5,pp.y-1.5,3,3);
+    }
+    for(const e of cryptEnemies){
+      if(e.hp<=0)continue;
+      const np=mapPt(e.wx,e.wy);
+      mctx.fillStyle='#f87171';
+      mctx.fillRect(np.x-1.8,np.y-1.8,3.6,3.6);
+    }
+  }else{
+    for(const t of treeLayout){
+      const pt=mapPt(t.wx,t.wy);
+      mctx.fillStyle='#4b6344';
+      mctx.fillRect(pt.x-1.2,pt.y-1.2,2.4,2.4);
+    }
+    for(const b of townLayout){
+      const pt=mapPt(b.wx,b.wy);
+      mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';
+      mctx.fillRect(pt.x-2,pt.y-2,4,4);
+    }
+    const hp=mapPt(cryptHatch.wx,cryptHatch.wy);
+    mctx.fillStyle='#c084fc';
+    mctx.fillRect(hp.x-2,hp.y-2,4,4);
+    const wp=mapPt(wellPos.wx,wellPos.wy);
+    mctx.fillStyle='#6fa3c7';
+    mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
   }
-
-  for(const b of townLayout){
-    const pt=mapPt(b.wx,b.wy);
-    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';
-    mctx.fillRect(pt.x-2,pt.y-2,4,4);
-  }
-
-  const wp=mapPt(wellPos.wx,wellPos.wy);
-  mctx.fillStyle='#6fa3c7';
-  mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
 
   const {wx,wy}=getWorldCoords();
   const pp=mapPt(wx,wy);
@@ -949,69 +1330,139 @@ function drawMinimap(){
 
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle='#28282b';
+  ctx.fillStyle=currentFloor==='crypt'?'#15131a':'#28282b';
   ctx.fillRect(0,0,W,H);
+
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
 
   for(let a=-13;a<=13;a++){
     for(let b=-15;b<=15;b++){
       const q=worldToScreen(a,b);
       if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
-      const insideTown=Math.abs(a)<=TOWN_BOUND&&Math.abs(b)<=TOWN_BOUND;
-      const baseColor=((a+b)&1)?'#514c49':'#494744';
-      const edgeColor=((a+b)&1)?'#3a393d':'#333236';
-      drawTile(q.x,q.y,96,48,insideTown?baseColor:edgeColor);
-      if(insideTown&&(a*7+b*3)%17===0){
-        ctx.fillStyle='#6c6255';
-        ctx.fillRect(q.x-3,q.y-2,7,3);
+      const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
+      if(currentFloor==='crypt'){
+        const cFloor=((a+b)&1)?'#2a2633':'#23202b';
+        const cVoid='#121016';
+        drawTile(q.x,q.y,96,48,inside?cFloor:cVoid,'#1b1822');
+      }else{
+        const baseColor=((a+b)&1)?'#514c49':'#494744';
+        const edgeColor=((a+b)&1)?'#3a393d':'#333236';
+        drawTile(q.x,q.y,96,48,inside?baseColor:edgeColor);
+        if(inside&&(a*7+b*3)%17===0){
+          ctx.fillStyle='#6c6255';
+          ctx.fillRect(q.x-3,q.y-2,7,3);
+        }
       }
     }
   }
 
   const renderList=[];
 
-  for(const t of treeLayout){
-    const q=worldToScreen(t.wx,t.wy);
+  if(currentFloor==='crypt'){
+    const ex=worldToScreen(cryptExit.wx,cryptExit.wy);
+    const exitNear=nearTarget&&nearTarget.id==='crypt_exit';
     renderList.push({
-      sortY:q.y,
-      draw:()=>drawTree(q.x,q.y,t.scale,t.tint)
-    });
-  }
-
-  for(const b of townLayout){
-    const q=worldToScreen(b.wx,b.wy);
-    const isNear=nearTarget&&nearTarget.id===b.type;
-    renderList.push({
-      sortY:q.y,
+      sortY:ex.y,
       draw:()=>{
-        if(isNear){
+        if(exitNear){
+          ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;
+          ctx.beginPath();ctx.ellipse(ex.x,ex.y+1,28,13,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+        }
+        ctx.fillStyle='#191620';ctx.beginPath();ctx.ellipse(ex.x,ex.y,22,10,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#93c5fd';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.ellipse(ex.x,ex.y,17,7.5,0,0,Math.PI*2);ctx.stroke();
+        if(alignMode){
+          drawWorldCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c',false);
+          drawWorldCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);
+        }
+      }
+    });
+
+    for(const pt of cryptPillars){
+      const q=worldToScreen(pt.wx,pt.wy);
+      renderList.push({
+        sortY:q.y,
+        draw:()=>drawCryptPillar(q.x,q.y,pt.wx,pt.wy,pt.colRad)
+      });
+    }
+
+    for(const e of cryptEnemies){
+      if(e.hp<=0)continue;
+      const q=worldToScreen(e.wx,e.wy);
+      renderList.push({
+        sortY:q.y,
+        draw:()=>drawEnemy(q.x,q.y,e)
+      });
+    }
+  }else{
+    for(const t of treeLayout){
+      const q=worldToScreen(t.wx,t.wy);
+      renderList.push({
+        sortY:q.y,
+        draw:()=>drawTree(q.x,q.y,t.scale,t.tint,t.wx,t.wy,t.colRad||0.34)
+      });
+    }
+
+    for(const b of townLayout){
+      const q=worldToScreen(b.wx,b.wy);
+      const isNear=nearTarget&&nearTarget.id===b.type;
+      renderList.push({
+        sortY:q.y,
+        draw:()=>{
+          if(isNear){
+            ctx.save();
+            ctx.strokeStyle='#f0d18a';
+            ctx.lineWidth=2;
+            ctx.beginPath();ctx.ellipse(q.x,q.y+2,44,20,0,0,Math.PI*2);ctx.stroke();
+            ctx.restore();
+          }
+          drawBuildingSprite(q.x,q.y,b.type,b.scale,b.wx,b.wy);
+        }
+      });
+    }
+
+    // Crypt descent hatch in town
+    const h=worldToScreen(cryptHatch.wx,cryptHatch.wy);
+    const hatchNear=nearTarget&&nearTarget.id==='crypt_hatch';
+    renderList.push({
+      sortY:h.y,
+      draw:()=>{
+        if(hatchNear){
+          ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;
+          ctx.beginPath();ctx.ellipse(h.x,h.y+1,30,14,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+        }
+        ctx.fillStyle='#141118';ctx.beginPath();ctx.ellipse(h.x,h.y,24,11,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='#c084fc';ctx.lineWidth=1.8;
+        ctx.beginPath();ctx.ellipse(h.x,h.y,19,8.5,0,0,Math.PI*2);ctx.stroke();
+        if(alignMode){
+          drawWorldCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c',false);
+          drawWorldCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);
+        }
+      }
+    });
+
+    const w=worldToScreen(wellPos.wx,wellPos.wy);
+    const wellNear=nearTarget&&nearTarget.id==='well';
+    renderList.push({
+      sortY:w.y,
+      draw:()=>{
+        if(wellNear){
           ctx.save();
           ctx.strokeStyle='#f0d18a';
           ctx.lineWidth=2;
-          ctx.beginPath();ctx.ellipse(q.x,q.y+2,44,20,0,0,Math.PI*2);ctx.stroke();
+          ctx.beginPath();ctx.ellipse(w.x,w.y+1,28,13,0,0,Math.PI*2);ctx.stroke();
           ctx.restore();
         }
-        drawBuildingSprite(q.x,q.y,b.type,b.scale);
+        ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
+        ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
+        if(alignMode){
+          drawWorldCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c',false);
+          drawWorldCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);
+        }
       }
     });
   }
-
-  const w=worldToScreen(wellPos.wx,wellPos.wy);
-  const wellNear=nearTarget&&nearTarget.id==='well';
-  renderList.push({
-    sortY:w.y,
-    draw:()=>{
-      if(wellNear){
-        ctx.save();
-        ctx.strokeStyle='#f0d18a';
-        ctx.lineWidth=2;
-        ctx.beginPath();ctx.ellipse(w.x,w.y+1,28,13,0,0,Math.PI*2);ctx.stroke();
-        ctx.restore();
-      }
-      ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
-      ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
-    }
-  });
 
   const px=W/2,py=H*0.42;
   renderList.push({
@@ -1053,17 +1504,19 @@ function frame(t){
     stepTimer=0.22;
   }
 
+  updateCryptCombatAndAi(dt);
+
   const prevNear=nearTarget?nearTarget.id:null;
   nearTarget=findNearestLandmark();
   const curNear=nearTarget?nearTarget.id:null;
 
   if(nearTarget){
     zoneEl.textContent=nearTarget.label.toUpperCase();
-    interactBtn.textContent=curNear==='well'?'DRINK':'ENTER';
+    interactBtn.textContent=curNear==='well'?'DRINK':(curNear==='crypt_hatch'?'DESCEND':(curNear==='crypt_exit'?'ASCEND':'ENTER'));
     interactBtn.classList.add('active');
     if(curNear!==prevNear)sfx.promptShow();
   }else{
-    zoneEl.textContent='ASHEN CROSSING';
+    zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT':'ASHEN CROSSING';
     interactBtn.classList.remove('active');
   }
 
