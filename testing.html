@@ -31,34 +31,38 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:4px;box-shadow:0 4px 14px #000a}
 #minimap{display:block;width:76px;height:76px;border-radius:5px;background:#1c1a20}
 
-/* Separate Panels: Bag Drawer & Settings Drawer */
-.panel-drawer{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 92px);bottom:calc(env(safe-area-inset-bottom) + 174px);background:linear-gradient(180deg,#221e28f7,#131116fa);border:1px solid #a68952aa;border-radius:10px;box-shadow:0 10px 30px #000d;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
+/* 78% Height Popups */
+.panel-drawer{display:none;position:fixed;left:12px;right:12px;top:11dvh;height:78dvh;background:linear-gradient(180deg,#221e28fa,#131116fc);border:1px solid #a68952bb;border-radius:12px;box-shadow:0 12px 34px #000e;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
 .panel-drawer.open{display:flex}
-.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #594b3466;background:#1b1820;gap:8px}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #594b3477;background:#1b1820;gap:8px;flex-shrink:0}
 .drawer-title{font-size:11px;font-weight:700;letter-spacing:.9px;color:#f3e4c3;text-transform:uppercase}
-.close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;cursor:pointer}
-.drawer-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.drawer-stats{display:flex;gap:8px;font-size:10px;font-weight:700;color:#d6c196;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer}
+.drawer-body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
 
-/* Paper Doll inside Bag Drawer */
-.doll-grid{display:grid;grid-template-columns:76px 1fr 76px;gap:8px;align-items:center}
+/* Combined Paper Doll + Armor Slots + Inventory Slots Popup */
+.doll-section{background:#18151d;border:1px solid #6b593b66;border-radius:10px;padding:8px;flex-shrink:0}
+.section-label{font-size:9px;font-weight:700;letter-spacing:.9px;color:#b8a582;text-transform:uppercase;margin-bottom:6px}
+.doll-grid{display:grid;grid-template-columns:86px 1fr 86px;gap:8px;align-items:center}
 .slot-col{display:flex;flex-direction:column;gap:8px}
-.eq-slot{background:#18151d;border:1px solid #7f6a4588;border-radius:8px;padding:5px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
-.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 10px #e68a2e44}
+.eq-slot{background:#1e1a24;border:1px solid #7f6a4588;border-radius:8px;padding:6px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 12px #e68a2e44}
 .eq-slot-tag{font-size:9px;letter-spacing:.7px;color:#9d8b6a;text-transform:uppercase}
-.eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:2px;line-height:1.15}
-#doll-canvas{width:100%;height:142px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#2e2836,#141218);border:1px solid #6b593b66}
+.eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:3px;line-height:1.2}
+#doll-canvas{width:100%;height:164px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#322b3b,#141218);border:1px solid #6b593b77}
 
-/* Inventory Grid */
-.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.inv-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:6px;min-height:62px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
-.inv-card:active{transform:scale(.97)}
-.inv-card.equipped{border-color:#68d391;background:#19231e}
+.bag-section{flex:1;min-height:130px;display:flex;flex-direction:column;background:#18151d;border:1px solid #6b593b66;border-radius:10px;padding:8px}
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start}
+.inv-slot{background:#1e1a24;border:1px solid #6d5b3d88;border-radius:8px;padding:6px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
+.inv-slot.empty{border-style:dashed;border-color:#4d412f77;background:#151219;opacity:.72}
+.inv-slot:active{transform:scale(.97)}
+.inv-slot.equipped{border-color:#68d391;background:#19231e}
 .inv-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.inv-icon{font-size:14px;line-height:1}
+.inv-icon{font-size:15px;line-height:1}
 .inv-qty{font-size:10px;font-weight:700;color:#e6d5b2;font-variant-numeric:tabular-nums}
 .inv-name{font-size:10px;font-weight:700;color:#f2e5c6;line-height:1.15;margin-top:4px}
 .inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
-#item-detail{background:#19161e;border:1px solid #7d684477;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35}
+#item-detail{background:#19161e;border:1px solid #7d684488;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
 
 /* Settings List & Embedded Alignment */
 .settings-list{display:flex;flex-direction:column;gap:8px}
@@ -115,50 +119,63 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
-      <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag">🎒</button>
+      <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag and Equipment">🎒</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Open Settings">⚙️</button>
     </div>
     <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
   </div>
 </div>
 
-<!-- Separate Bag & Paper Doll Drawer -->
-<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Bag and Equipment">
+<!-- Single Combined Popup: Paper Doll + Armor/Gear Slots + Inventory Slots (78dvh) -->
+<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll, Armor and Inventory">
   <div class="drawer-head">
-    <span class="drawer-title">🎒 BAG &amp; PAPER DOLL</span>
+    <span class="drawer-title">🎒 PAPER DOLL &amp; INVENTORY</span>
+    <div class="drawer-stats">
+      <span id="drawer-atk">ATK 14</span>
+      <span id="drawer-def">DEF 10</span>
+      <span id="drawer-hp">HP 75/100</span>
+      <span id="drawer-ash">ASH 65/100</span>
+    </div>
     <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
-    <div class="doll-grid">
-      <div class="slot-col">
-        <button class="eq-slot" data-slot="helm" type="button">
-          <span class="eq-slot-tag">HELM</span>
-          <span class="eq-slot-name" id="slot-helm-name">—</span>
-        </button>
-        <button class="eq-slot" data-slot="weapon" type="button">
-          <span class="eq-slot-tag">WEAPON</span>
-          <span class="eq-slot-name" id="slot-weapon-name">—</span>
-        </button>
-      </div>
-      <canvas id="doll-canvas" width="220" height="142"></canvas>
-      <div class="slot-col">
-        <button class="eq-slot" data-slot="armor" type="button">
-          <span class="eq-slot-tag">ARMOR</span>
-          <span class="eq-slot-name" id="slot-armor-name">—</span>
-        </button>
-        <button class="eq-slot" data-slot="relic" type="button">
-          <span class="eq-slot-tag">RELIC</span>
-          <span class="eq-slot-name" id="slot-relic-name">—</span>
-        </button>
+    <div class="doll-section">
+      <div class="section-label">Equipped Gear &amp; Paper Doll</div>
+      <div class="doll-grid">
+        <div class="slot-col">
+          <button class="eq-slot" data-slot="helm" type="button">
+            <span class="eq-slot-tag">HELM</span>
+            <span class="eq-slot-name" id="slot-helm-name">—</span>
+          </button>
+          <button class="eq-slot" data-slot="weapon" type="button">
+            <span class="eq-slot-tag">WEAPON</span>
+            <span class="eq-slot-name" id="slot-weapon-name">—</span>
+          </button>
+        </div>
+        <canvas id="doll-canvas" width="240" height="164"></canvas>
+        <div class="slot-col">
+          <button class="eq-slot" data-slot="armor" type="button">
+            <span class="eq-slot-tag">ARMOR</span>
+            <span class="eq-slot-name" id="slot-armor-name">—</span>
+          </button>
+          <button class="eq-slot" data-slot="relic" type="button">
+            <span class="eq-slot-tag">RELIC</span>
+            <span class="eq-slot-name" id="slot-relic-name">—</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div id="inv-grid" class="inv-grid"></div>
-    <div id="item-detail">Tap an equipped slot or bag item to equip or consume.</div>
+    <div class="bag-section">
+      <div class="section-label">Inventory Slots (8 Slots)</div>
+      <div id="inv-grid" class="inv-grid"></div>
+    </div>
+
+    <div id="item-detail">Tap an equipped gear slot to unequip or tap an inventory slot to equip or use.</div>
   </div>
 </div>
 
-<!-- Separate Settings Drawer (Sound, Tip, Sprite Alignment & Future Options) -->
+<!-- Separate Settings Popup (78dvh) -->
 <div id="opt-drawer" class="panel-drawer" role="dialog" aria-label="Settings">
   <div class="drawer-head">
     <span class="drawer-title">⚙️ SETTINGS</span>
@@ -250,6 +267,8 @@ const toastEl=document.getElementById('toast'),zoneEl=document.getElementById('z
 const hpFill=document.getElementById('hp-fill'),hpVal=document.getElementById('hp-val');
 const ashFill=document.getElementById('ash-fill'),ashVal=document.getElementById('ash-val');
 const atkStat=document.getElementById('atk-stat'),defStat=document.getElementById('def-stat');
+const drawerAtk=document.getElementById('drawer-atk'),drawerDef=document.getElementById('drawer-def');
+const drawerHp=document.getElementById('drawer-hp'),drawerAsh=document.getElementById('drawer-ash');
 
 // --- Procedural Web Audio Sound Engine ---
 const sfx=(()=>{
@@ -389,7 +408,7 @@ const BUILDING_DEFS={
   house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:44,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
 
-// --- Equipment & Inventory State ---
+// --- Equipment & 8-Slot Inventory State ---
 const ITEMS={
   iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,desc:'+3 DEF · Weathered visor helm.'},
   sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember-tempered crest.'},
@@ -408,11 +427,16 @@ const equipped={
   relic:'ember_lantern'
 };
 
-const inventory=[
+const BAG_CAPACITY=8;
+const bagSlots=[
   {itemId:'sanctum_crown',qty:1},
   {itemId:'ember_flail',qty:1},
   {itemId:'crimson_draught',qty:3},
-  {itemId:'ash_shard',qty:2}
+  {itemId:'ash_shard',qty:2},
+  null,
+  null,
+  null,
+  null
 ];
 
 let selectedSlot='weapon';
@@ -430,6 +454,20 @@ function getCombatStats(){
   return {atk,def};
 }
 
+function addItemToBagSlot(itemId,qty=1){
+  const stackIdx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
+  if(stackIdx!==-1){
+    bagSlots[stackIdx].qty+=qty;
+    return true;
+  }
+  const emptyIdx=bagSlots.findIndex(s=>s===null);
+  if(emptyIdx!==-1){
+    bagSlots[emptyIdx]={itemId,qty};
+    return true;
+  }
+  return false;
+}
+
 function drawPaperDoll(){
   const w=dollCanvas.width,h=dollCanvas.height;
   dctx.clearRect(0,0,w,h);
@@ -437,7 +475,7 @@ function drawPaperDoll(){
   dctx.fillRect(0,0,w,h);
 
   dctx.fillStyle='#2a2433';
-  dctx.beginPath();dctx.ellipse(w/2,h-20,40,11,0,0,Math.PI*2);dctx.fill();
+  dctx.beginPath();dctx.ellipse(w/2,h-20,44,11,0,0,Math.PI*2);dctx.fill();
 
   const cx=w/2,baseY=h-22;
   const hasHelm=Boolean(equipped.helm);
@@ -446,47 +484,47 @@ function drawPaperDoll(){
   const hasRelic=Boolean(equipped.relic);
 
   dctx.fillStyle='#4a3a2d';
-  dctx.fillRect(cx-11,baseY-32,8,30);
-  dctx.fillRect(cx+3,baseY-32,8,30);
+  dctx.fillRect(cx-12,baseY-35,9,33);
+  dctx.fillRect(cx+3,baseY-35,9,33);
 
   dctx.fillStyle=hasArmor?'#7a7d87':'#4a454f';
   dctx.beginPath();
-  dctx.moveTo(cx-17,baseY-72);
-  dctx.lineTo(cx+17,baseY-72);
-  dctx.lineTo(cx+13,baseY-32);
-  dctx.lineTo(cx-13,baseY-32);
+  dctx.moveTo(cx-19,baseY-82);
+  dctx.lineTo(cx+19,baseY-82);
+  dctx.lineTo(cx+14,baseY-35);
+  dctx.lineTo(cx-14,baseY-35);
   dctx.closePath();
   dctx.fill();
   dctx.strokeStyle='#c4a76b';
-  dctx.lineWidth=hasArmor?1.5:0.8;
+  dctx.lineWidth=hasArmor?1.6:0.9;
   dctx.stroke();
 
   dctx.fillStyle='#e2b48a';
-  dctx.beginPath();dctx.arc(cx,baseY-85,10.5,0,Math.PI*2);dctx.fill();
+  dctx.beginPath();dctx.arc(cx,baseY-97,11.5,0,Math.PI*2);dctx.fill();
   if(hasHelm){
     dctx.fillStyle=equipped.helm==='sanctum_crown'?'#b8863b':'#8c929c';
-    dctx.beginPath();dctx.arc(cx,baseY-87,12,Math.PI,0);dctx.lineTo(cx+12,baseY-81);dctx.lineTo(cx-12,baseY-81);dctx.closePath();
+    dctx.beginPath();dctx.arc(cx,baseY-99,13,Math.PI,0);dctx.lineTo(cx+13,baseY-93);dctx.lineTo(cx-13,baseY-93);dctx.closePath();
     dctx.fill();
-    dctx.strokeStyle='#241e29';dctx.lineWidth=1.2;dctx.stroke();
+    dctx.strokeStyle='#241e29';dctx.lineWidth=1.3;dctx.stroke();
   }
 
   if(hasWeapon){
     dctx.strokeStyle='#d6dde6';
-    dctx.lineWidth=3;
+    dctx.lineWidth=3.5;
     dctx.beginPath();
-    dctx.moveTo(cx+23,baseY-22);
-    dctx.lineTo(cx+33,baseY-84);
+    dctx.moveTo(cx+26,baseY-22);
+    dctx.lineTo(cx+37,baseY-96);
     dctx.stroke();
     dctx.strokeStyle='#c4a76b';
-    dctx.lineWidth=2.5;
-    dctx.beginPath();dctx.moveTo(cx+21,baseY-32);dctx.lineTo(cx+33,baseY-30);dctx.stroke();
+    dctx.lineWidth=3;
+    dctx.beginPath();dctx.moveTo(cx+23,baseY-34);dctx.lineTo(cx+37,baseY-32);dctx.stroke();
   }
 
   if(hasRelic){
     dctx.fillStyle='#e68a2e';
-    dctx.beginPath();dctx.arc(cx-27,baseY-44,5,0,Math.PI*2);dctx.fill();
-    dctx.strokeStyle='#c4a76b';dctx.lineWidth=1.5;
-    dctx.strokeRect(cx-31,baseY-50,8,12);
+    dctx.beginPath();dctx.arc(cx-30,baseY-48,5.5,0,Math.PI*2);dctx.fill();
+    dctx.strokeStyle='#c4a76b';dctx.lineWidth=1.6;
+    dctx.strokeRect(cx-35,baseY-55,9,13);
   }
 }
 
@@ -501,24 +539,40 @@ function renderGearAndInventory(){
   });
 
   invGrid.innerHTML='';
-  inventory.forEach((entry,idx)=>{
+  for(let idx=0;idx<BAG_CAPACITY;idx++){
+    const entry=bagSlots[idx];
+    const slotEl=document.createElement('button');
+    slotEl.type='button';
+    if(!entry||entry.qty<=0){
+      slotEl.className='inv-slot empty';
+      slotEl.innerHTML=`
+        <div class="inv-top"><span class="inv-icon">·</span><span class="inv-qty">#${idx+1}</span></div>
+        <div class="inv-name">Empty Slot</div>
+        <div class="inv-meta">OPEN</div>
+      `;
+      slotEl.addEventListener('click',()=>{
+        sfx.uiClick('click');
+        itemDetail.textContent=`Bag Slot #${idx+1} is empty.`;
+      });
+      invGrid.appendChild(slotEl);
+      continue;
+    }
+
     const it=ITEMS[entry.itemId];
-    if(!it||entry.qty<=0)return;
+    if(!it)continue;
     const isEq=it.slot&&equipped[it.slot]===it.id;
-    const card=document.createElement('button');
-    card.type='button';
-    card.className='inv-card'+(isEq?' equipped':'');
-    card.innerHTML=`
+    slotEl.className='inv-slot'+(isEq?' equipped':'');
+    slotEl.innerHTML=`
       <div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div>
       <div class="inv-name">${it.name}</div>
       <div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():'USE')}</div>
     `;
-    card.addEventListener('click',()=>{
+    slotEl.addEventListener('click',()=>{
       if(it.type==='consumable'){
         if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
         if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
         entry.qty-=1;
-        if(entry.qty<=0)inventory.splice(idx,1);
+        if(entry.qty<=0)bagSlots[idx]=null;
         syncHudBars();
         sfx.uiClick('equip');
         showToast(`Used ${it.name}`);
@@ -526,13 +580,11 @@ function renderGearAndInventory(){
       }else if(it.slot){
         const prevId=equipped[it.slot];
         equipped[it.slot]=it.id;
-        if(prevId&&prevId!==it.id){
-          const existing=inventory.find(x=>x.itemId===prevId);
-          if(existing)existing.qty+=1;
-          else inventory.push({itemId:prevId,qty:1});
-        }
         entry.qty-=1;
-        if(entry.qty<=0)inventory.splice(idx,1);
+        if(entry.qty<=0)bagSlots[idx]=null;
+        if(prevId&&prevId!==it.id){
+          addItemToBagSlot(prevId,1);
+        }
         selectedSlot=it.slot;
         syncHudBars();
         sfx.uiClick('equip');
@@ -541,21 +593,32 @@ function renderGearAndInventory(){
       }
       renderGearAndInventory();
     });
-    invGrid.appendChild(card);
-  });
+    invGrid.appendChild(slotEl);
+  }
 
   drawPaperDoll();
 }
 
 document.querySelectorAll('.eq-slot').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    selectedSlot=btn.dataset.slot;
-    const it=equipped[selectedSlot]&&ITEMS[equipped[selectedSlot]];
-    sfx.uiClick('click');
+    const slot=btn.dataset.slot;
+    selectedSlot=slot;
+    const it=equipped[slot]&&ITEMS[equipped[slot]];
     if(it){
-      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] ${it.name} — ${it.desc}`;
+      if(addItemToBagSlot(it.id,1)){
+        equipped[slot]=null;
+        syncHudBars();
+        sfx.uiClick('equip');
+        showToast(`Unequipped ${it.name}`);
+        itemDetail.textContent=`Unequipped ${it.name} from ${slot.toUpperCase()} into bag.`;
+      }else{
+        sfx.uiClick('click');
+        showToast('Bag slots full');
+        itemDetail.textContent=`Bag full — free a slot before unequipping ${it.name}.`;
+      }
     }else{
-      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] Empty slot — tap an item below to equip.`;
+      sfx.uiClick('click');
+      itemDetail.textContent=`[${slot.toUpperCase()}] Empty slot — tap an inventory slot below to equip.`;
     }
     renderGearAndInventory();
   });
@@ -650,6 +713,10 @@ function syncHudBars(){
   const stats=getCombatStats();
   atkStat.textContent=`ATK ${stats.atk}`;
   defStat.textContent=`DEF ${stats.def}`;
+  drawerAtk.textContent=`ATK ${stats.atk}`;
+  drawerDef.textContent=`DEF ${stats.def}`;
+  drawerHp.textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;
+  drawerAsh.textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
 }
 syncHudBars();
 renderGearAndInventory();
