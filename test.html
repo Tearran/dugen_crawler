@@ -1,114 +1,125 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement &amp; Crypt Test</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
 /* Top HUD */
-#hud-top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;z-index:10}
-#status-panel{background:linear-gradient(180deg,#242029e6,#151318eb);border:1px solid #8f774988;border-radius:8px;padding:8px 10px;box-shadow:0 4px 16px #000a;min-width:154px}
-.bar-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:.8px;color:#e6d5b2}
+#hud-top{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none;z-index:10}
+#hud-left{display:flex;flex-direction:column;gap:6px;max-width:158px}
+#status-panel{background:linear-gradient(180deg,#242029e8,#151318ec);border:1px solid #8f774988;border-radius:8px;padding:7px 9px;box-shadow:0 4px 14px #000a;min-width:144px}
+.bar-row{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:9px;font-weight:700;letter-spacing:.7px;color:#e6d5b2}
 .bar-row:last-child{margin-bottom:0}
-.bar-label{width:24px;color:#cbb587}
-.bar-track{flex:1;height:7px;background:#0e0c10;border:1px solid #4c412d;border-radius:4px;overflow:hidden}
+.bar-label{width:22px;color:#cbb587}
+.bar-track{flex:1;height:6px;background:#0e0c10;border:1px solid #4c412d;border-radius:3px;overflow:hidden}
 .bar-fill{height:100%;transition:width .2s ease}
 #hp-fill{width:100%;background:linear-gradient(90deg,#8d2727,#d9483b)}
 #ash-fill{width:65%;background:linear-gradient(90deg,#6e4923,#e39a3b)}
-.bar-val{width:34px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
-.stat-mini{display:flex;justify-content:space-between;margin-top:6px;padding-top:5px;border-top:1px solid #594b3455;font-size:10px;color:#cbb587;font-variant-numeric:tabular-nums}
+.bar-val{width:28px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
+.stat-mini{display:flex;justify-content:space-between;margin-top:5px;padding-top:4px;border-top:1px solid #594b3455;font-size:9px;color:#cbb587;font-variant-numeric:tabular-nums}
 
-#title-box{text-align:center;flex:1;padding-top:2px}
-#title{color:#e8d9b8;font-size:12px;letter-spacing:2px;font-weight:700;text-shadow:0 2px 5px #000}
-#zone{color:#a89b82;font-size:10px;letter-spacing:1.2px;margin-top:2px;text-shadow:0 2px 4px #000}
+/* Compact Quest Tracker */
+#quest-tracker{background:linear-gradient(180deg,#221e28e6,#141217eb);border:1px solid #8f774977;border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #0009}
+.quest-head{display:flex;align-items:center;justify-content:space-between;font-size:8.5px;font-weight:700;letter-spacing:.7px;color:#e6c67c;text-transform:uppercase;margin-bottom:3px}
+.quest-item{font-size:9.5px;color:#dfd2b5;line-height:1.2;margin-top:3px;padding-top:3px;border-top:1px solid #594b3444}
+.quest-item:first-of-type{margin-top:0;padding-top:0;border-top:none}
+.quest-item.done{color:#86efac;opacity:.9}
+.quest-prog{font-size:8.5px;color:#b8a582;font-variant-numeric:tabular-nums}
+.quest-item.done .quest-prog{color:#68d391}
+
+#title-box{text-align:center;flex:1;padding-top:2px;min-width:0}
+#title{color:#e8d9b8;font-size:11px;letter-spacing:1.6px;font-weight:700;text-shadow:0 2px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zone{color:#b5a68c;font-size:9px;letter-spacing:1px;margin-top:2px;text-shadow:0 2px 4px #000;white-space:nowrap}
 
 #hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
 .btn-row{display:flex;gap:6px}
-.hud-btn{background:linear-gradient(180deg,#2c2732eb,#17141aeb);border:1px solid #9d825099;color:#ead9b5;font-size:12px;font-weight:700;letter-spacing:.6px;padding:6px 10px;border-radius:7px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
-.hud-btn:active{transform:scale(.96);border-color:#f0d18a}
-.hud-btn.active{border-color:#f0d18a;color:#ffe6a6}
+.hud-btn{width:40px;height:38px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2732ed,#17141aed);border:1px solid #9d825099;color:#ead9b5;font-size:15px;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation;padding:0}
+.hud-btn:active{transform:scale(.95);border-color:#f0d18a}
+.hud-btn.active{border-color:#f0d18a;background:linear-gradient(180deg,#473924,#261f15)}
 
 /* Minimap */
-#minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:4px;box-shadow:0 4px 14px #000a}
-#minimap{display:block;width:76px;height:76px;border-radius:5px;background:#1c1a20}
+#minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:3px;box-shadow:0 4px 12px #000a}
+#minimap{display:block;width:72px;height:72px;border-radius:5px;background:#1c1a20}
 
-/* 78% Height Popups */
-.panel-drawer{display:none;position:fixed;left:12px;right:12px;top:11dvh;height:78dvh;background:linear-gradient(180deg,#221e28fa,#131116fc);border:1px solid #a68952bb;border-radius:12px;box-shadow:0 12px 34px #000e;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
+/* 78% Height Drawers */
+.panel-drawer{display:none;position:fixed;left:10px;right:10px;top:11dvh;height:78dvh;background:linear-gradient(180deg,#221e28fa,#131116fc);border:1px solid #a68952bb;border-radius:12px;box-shadow:0 12px 34px #000e;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
 .panel-drawer.open{display:flex}
-.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #594b3477;background:#1b1820;gap:8px;flex-shrink:0}
-.drawer-title{font-size:11px;font-weight:700;letter-spacing:.9px;color:#f3e4c3;text-transform:uppercase}
-.drawer-stats{display:flex;gap:8px;font-size:10px;font-weight:700;color:#d6c196;font-variant-numeric:tabular-nums;flex-wrap:wrap}
-.close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer}
-.drawer-body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid #594b3477;background:#1b1820;gap:6px;flex-shrink:0}
+.drawer-title{font-size:10.5px;font-weight:700;letter-spacing:.8px;color:#f3e4c3;text-transform:uppercase}
+.drawer-stats{display:flex;gap:7px;font-size:9.5px;font-weight:700;color:#d6c196;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.close-btn{min-width:34px;height:30px;background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;border-radius:6px;cursor:pointer}
+.drawer-body{flex:1;min-height:0;overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:8px}
 
-/* Combined Paper Doll + Armor Slots + Inventory Slots Popup */
-.doll-section{background:#18151d;border:1px solid #6b593b66;border-radius:10px;padding:8px;flex-shrink:0}
-.section-label{font-size:9px;font-weight:700;letter-spacing:.9px;color:#b8a582;text-transform:uppercase;margin-bottom:6px}
-.doll-grid{display:grid;grid-template-columns:86px 1fr 86px;gap:8px;align-items:center}
-.slot-col{display:flex;flex-direction:column;gap:8px}
-.eq-slot{background:#1e1a24;border:1px solid #7f6a4588;border-radius:8px;padding:6px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
-.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 12px #e68a2e44}
-.eq-slot-tag{font-size:9px;letter-spacing:.7px;color:#9d8b6a;text-transform:uppercase}
-.eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:3px;line-height:1.2}
-#doll-canvas{width:100%;height:164px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#322b3b,#141218);border:1px solid #6b593b77}
+/* Paper Doll + Gear + Bag */
+.doll-section,.bag-section{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:8px}
+.doll-section{flex-shrink:0}
+.bag-section{flex:1;min-height:120px;display:flex;flex-direction:column}
+.section-label{font-size:8.5px;font-weight:700;letter-spacing:.8px;color:#b8a582;text-transform:uppercase;margin-bottom:6px}
+.doll-grid{display:grid;grid-template-columns:82px 1fr 82px;gap:7px;align-items:center}
+.slot-col{display:flex;flex-direction:column;gap:7px}
+.eq-slot{background:#1e1a24;border:1px solid #7f6a4588;border-radius:7px;padding:5px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 10px #e68a2e44}
+.eq-slot-tag{font-size:8.5px;letter-spacing:.6px;color:#9d8b6a;text-transform:uppercase}
+.eq-slot-name{font-size:9.5px;font-weight:700;color:#f2e5c6;margin-top:2px;line-height:1.15}
+#doll-canvas{width:100%;height:152px;border-radius:7px;background:radial-gradient(circle at 50% 45%,#322b3b,#141218);border:1px solid #6b593b77}
 
-.bag-section{flex:1;min-height:130px;display:flex;flex-direction:column;background:#18151d;border:1px solid #6b593b66;border-radius:10px;padding:8px}
-.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start}
-.inv-slot{background:#1e1a24;border:1px solid #6d5b3d88;border-radius:8px;padding:6px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
-.inv-slot.empty{border-style:dashed;border-color:#4d412f77;background:#151219;opacity:.72}
-.inv-slot:active{transform:scale(.97)}
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-content:start}
+.inv-slot{background:#1e1a24;border:1px solid #6d5b3d88;border-radius:7px;padding:6px;min-height:68px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
+.inv-slot.empty{border-style:dashed;border-color:#4d412f77;background:#151219;opacity:.7}
 .inv-slot.equipped{border-color:#68d391;background:#19231e}
 .inv-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.inv-icon{font-size:15px;line-height:1}
-.inv-qty{font-size:10px;font-weight:700;color:#e6d5b2;font-variant-numeric:tabular-nums}
-.inv-name{font-size:10px;font-weight:700;color:#f2e5c6;line-height:1.15;margin-top:4px}
-.inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
-#item-detail{background:#19161e;border:1px solid #7d684488;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
+.inv-icon{font-size:14px;line-height:1}
+.inv-qty{font-size:9.5px;font-weight:700;color:#e6d5b2;font-variant-numeric:tabular-nums}
+.inv-name{font-size:9.5px;font-weight:700;color:#f2e5c6;line-height:1.15;margin-top:3px}
+.inv-meta{font-size:8.5px;color:#b8a582;margin-top:2px}
+#item-detail,#craft-detail{background:#19161e;border:1px solid #7d684488;border-radius:7px;padding:7px 9px;font-size:10px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
 
-/* Settings List & Embedded Alignment/Scale */
-.settings-list{display:flex;flex-direction:column;gap:8px}
-.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
-.setting-title{font-size:11px;font-weight:700;color:#f2e5c6}
-.setting-sub{font-size:9px;color:#b8a582;margin-top:2px}
-.toggle-btn{background:#2a2530;border:1px solid #8f774999;color:#ead9b5;font-size:10px;font-weight:700;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer;min-width:64px}
+/* Crafting Drawer */
+.craft-list{display:flex;flex-direction:column;gap:7px}
+.craft-card{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 9px}
+.craft-info{flex:1;min-width:0}
+.craft-title{font-size:10.5px;font-weight:700;color:#f3e4c3;display:flex;align-items:center;gap:5px}
+.craft-desc{font-size:9.5px;color:#cbb587;margin-top:2px}
+.craft-cost{font-size:9.5px;color:#e6c67c;margin-top:3px;font-variant-numeric:tabular-nums}
+.craft-btn{min-width:62px;height:34px;background:linear-gradient(180deg,#4a3920,#292014);border:1px solid #e6c67c;color:#fff0c4;font-size:9.5px;font-weight:700;letter-spacing:.6px;border-radius:6px;cursor:pointer;flex-shrink:0}
+.craft-btn.disabled{opacity:.42;border-color:#6b593b;color:#a89b82;cursor:not-allowed}
+
+/* Streamlined Settings */
+.settings-list{display:flex;flex-direction:column;gap:7px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
+.setting-title{font-size:10.5px;font-weight:700;color:#f2e5c6}
+.setting-sub{font-size:9px;color:#b8a582;margin-top:1px}
+.toggle-btn{height:32px;min-width:56px;background:#2a2530;border:1px solid #8f774999;color:#ead9b5;font-size:9.5px;font-weight:700;letter-spacing:.6px;border-radius:6px;cursor:pointer}
 .toggle-btn.active{background:linear-gradient(180deg,#473924,#2b2216);border-color:#f0d18a;color:#ffe6a6}
-.setting-row.upcoming{opacity:.65}
+.align-box{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:10px}
+.align-box select,.align-box button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:4px 7px;font-size:10px;cursor:pointer}
+.nudge-row{display:flex;align-items:center;gap:4px;margin-top:6px;flex-wrap:wrap}
+#align-readout{margin-top:5px;font-family:monospace;font-size:9.5px;color:#cbb587}
 
-.align-box{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:11px}
-.align-box select,.align-box button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer}
-.nudge-row{display:flex;align-items:center;gap:5px;margin-top:7px;flex-wrap:wrap}
-#align-readout{margin-top:6px;font-family:monospace;font-size:10px;color:#cbb587}
-
-/* Toast / Location Banner */
-#toast{position:fixed;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:11px;letter-spacing:.8px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 16px #000b;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none;white-space:nowrap;z-index:16}
+/* Toast, Interact, Joystick & Tip */
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:10px;letter-spacing:.7px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 14px #000b;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;white-space:nowrap;z-index:16}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-/* Interact Action Button */
-#interact-btn{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 54px);width:74px;height:74px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:11px;font-weight:700;letter-spacing:.8px;text-align:center;line-height:1.2;box-shadow:0 6px 20px #000b,0 0 14px #e68a2e44;cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transform:scale(.88);transition:opacity .18s ease,transform .18s ease;z-index:11}
+#interact-btn{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 48px);width:68px;height:68px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:10px;font-weight:700;letter-spacing:.7px;box-shadow:0 6px 18px #000b,0 0 12px #e68a2e44;cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transform:scale(.88);transition:opacity .18s ease,transform .18s ease;z-index:11}
 #interact-btn.active{opacity:1;pointer-events:auto;transform:scale(1)}
 #interact-btn:active{transform:scale(.94)}
 
-/* Joystick & Tip */
-#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);width:142px;height:142px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 22px #0009;touch-action:none;z-index:10}
-#knob{position:absolute;left:41px;top:41px;width:56px;height:56px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 12px #000b;pointer-events:none}
-#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#dfd0aa;font-size:11px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:9}
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:134px;height:134px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
+#knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
+#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 162px);left:12px;right:12px;text-align:center;color:#dfd0aa;font-size:10px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:9}
 </style></head><body>
 <canvas id="game"></canvas>
 
 <div id="hud-top">
-  <div id="status-panel">
-    <div class="bar-row">
-      <span class="bar-label">HP</span>
-      <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
-      <span id="hp-val" class="bar-val">100</span>
+  <div id="hud-left">
+    <div id="status-panel">
+      <div class="bar-row"><span class="bar-label">HP</span><div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div><span id="hp-val" class="bar-val">100</span></div>
+      <div class="bar-row"><span class="bar-label">ASH</span><div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div><span id="ash-val" class="bar-val">65</span></div>
+      <div class="stat-mini"><span id="atk-stat">ATK 14</span><span id="def-stat">DEF 10</span></div>
     </div>
-    <div class="bar-row">
-      <span class="bar-label">ASH</span>
-      <div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div>
-      <span id="ash-val" class="bar-val">65</span>
-    </div>
-    <div class="stat-mini">
-      <span id="atk-stat">ATK 14</span>
-      <span id="def-stat">DEF 10</span>
+    <div id="quest-tracker" aria-label="Quests">
+      <div class="quest-head"><span>📜 QUESTS</span><span id="quest-count">0/3</span></div>
+      <div id="quest-list"></div>
     </div>
   </div>
 
@@ -119,17 +130,17 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
-      <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag and Equipment">🎒</button>
-      <button id="opt-btn" class="hud-btn" type="button" aria-label="Open Settings">⚙️</button>
+      <button id="craft-btn" class="hud-btn" type="button" aria-label="Crafting">🔨</button>
+      <button id="bag-btn" class="hud-btn" type="button" aria-label="Inventory">🎒</button>
+      <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings">⚙️</button>
     </div>
-    <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
+    <div id="minimap-wrap"><canvas id="minimap" width="72" height="72"></canvas></div>
   </div>
 </div>
 
-<!-- Single Combined Popup: Paper Doll + Armor/Gear Slots + Inventory Slots (78dvh) -->
-<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll, Armor and Inventory">
+<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll and Inventory">
   <div class="drawer-head">
-    <span class="drawer-title">🎒 PAPER DOLL &amp; INVENTORY</span>
+    <span class="drawer-title">🎒 GEAR &amp; BAG</span>
     <div class="drawer-stats">
       <span id="drawer-atk">ATK 14</span>
       <span id="drawer-def">DEF 10</span>
@@ -140,42 +151,43 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
   <div class="drawer-body">
     <div class="doll-section">
-      <div class="section-label">Equipped Gear &amp; Paper Doll (Down-Left Pose)</div>
+      <div class="section-label">Equipped Gear &amp; Paper Doll</div>
       <div class="doll-grid">
         <div class="slot-col">
-          <button class="eq-slot" data-slot="helm" type="button">
-            <span class="eq-slot-tag">HELM</span>
-            <span class="eq-slot-name" id="slot-helm-name">—</span>
-          </button>
-          <button class="eq-slot" data-slot="weapon" type="button">
-            <span class="eq-slot-tag">WEAPON</span>
-            <span class="eq-slot-name" id="slot-weapon-name">—</span>
-          </button>
+          <button class="eq-slot" data-slot="helm" type="button"><span class="eq-slot-tag">HELM</span><span class="eq-slot-name" id="slot-helm-name">—</span></button>
+          <button class="eq-slot" data-slot="weapon" type="button"><span class="eq-slot-tag">WEAPON</span><span class="eq-slot-name" id="slot-weapon-name">—</span></button>
         </div>
-        <canvas id="doll-canvas" width="240" height="164"></canvas>
+        <canvas id="doll-canvas" width="240" height="152"></canvas>
         <div class="slot-col">
-          <button class="eq-slot" data-slot="armor" type="button">
-            <span class="eq-slot-tag">ARMOR</span>
-            <span class="eq-slot-name" id="slot-armor-name">—</span>
-          </button>
-          <button class="eq-slot" data-slot="relic" type="button">
-            <span class="eq-slot-tag">RELIC</span>
-            <span class="eq-slot-name" id="slot-relic-name">—</span>
-          </button>
+          <button class="eq-slot" data-slot="armor" type="button"><span class="eq-slot-tag">ARMOR</span><span class="eq-slot-name" id="slot-armor-name">—</span></button>
+          <button class="eq-slot" data-slot="relic" type="button"><span class="eq-slot-tag">RELIC</span><span class="eq-slot-name" id="slot-relic-name">—</span></button>
         </div>
       </div>
     </div>
-
     <div class="bag-section">
-      <div class="section-label">Inventory Slots (8 Slots)</div>
+      <div class="section-label">Inventory (8 Slots)</div>
       <div id="inv-grid" class="inv-grid"></div>
     </div>
-
-    <div id="item-detail">Tap an equipped gear slot to unequip or tap an inventory slot to equip or use.</div>
+    <div id="item-detail">Tap an equipped slot to unequip or a bag slot to equip or use.</div>
   </div>
 </div>
 
-<!-- Separate Settings Popup (78dvh) -->
+<div id="craft-drawer" class="panel-drawer" role="dialog" aria-label="Crafting">
+  <div class="drawer-head">
+    <span class="drawer-title">🔨 CINDER FORGE</span>
+    <div class="drawer-stats">
+      <span id="craft-ash">ASH 65</span>
+      <span id="craft-shard">SHARD ×2</span>
+      <span id="craft-relic">RELIC ×1</span>
+    </div>
+    <button id="close-craft" class="close-btn" type="button">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div id="craft-list" class="craft-list"></div>
+    <div id="craft-detail">Use Ember Shards, Ash, and Crypt Relics to forge upgrades and draughts.</div>
+  </div>
+</div>
+
 <div id="opt-drawer" class="panel-drawer" role="dialog" aria-label="Settings">
   <div class="drawer-head">
     <span class="drawer-title">⚙️ SETTINGS</span>
@@ -184,29 +196,17 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <div class="drawer-body">
     <div class="settings-list">
       <div class="setting-row">
-        <div>
-          <div class="setting-title">Sound Effects (SFX)</div>
-          <div class="setting-sub">Procedural footsteps, prompts, UI &amp; landmarks</div>
-        </div>
+        <div><div class="setting-title">Sound Effects</div><div class="setting-sub">Footsteps, actions &amp; UI audio</div></div>
         <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
-
       <div class="setting-row">
-        <div>
-          <div class="setting-title">Control Tip Banner</div>
-          <div class="setting-sub">Show movement &amp; interaction hint above joystick</div>
-        </div>
+        <div><div class="setting-title">Control Tip</div><div class="setting-sub">Show hint above joystick</div></div>
         <button id="tip-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
-
       <div class="setting-row">
-        <div>
-          <div class="setting-title">Collision, Bounds &amp; Rings</div>
-          <div class="setting-sub">Show solid hitboxes, sprite boxes &amp; activation rings</div>
-        </div>
+        <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
-
       <div class="align-box">
         <div>
           <label for="bldg-select">Building Tune:</label>
@@ -232,47 +232,24 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         </div>
         <div id="align-readout"></div>
       </div>
-
-      <div class="setting-row upcoming">
-        <div>
-          <div class="setting-title">More Settings</div>
-          <div class="setting-sub">Reserved for future gameplay &amp; display options</div>
-        </div>
-        <button class="toggle-btn" type="button" disabled>SOON</button>
-      </div>
     </div>
   </div>
 </div>
 
 <div id="toast"></div>
 <button id="interact-btn" type="button">INSPECT</button>
-
-<div id="tip">Drag joystick or WASD/Arrows · E/Space or tap action near hatch/landmarks · Auto-melee in ring</div>
+<div id="tip">Joystick or WASD/Arrows · Follow paths to NPCs, Forge, or Crypt</div>
 <div id="joy"><div id="knob"></div></div>
 
 <script>
 (()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const miniCanvas=document.getElementById('minimap'),mctx=miniCanvas.getContext('2d');
-const dollCanvas=document.getElementById('doll-canvas'),dctx=dollCanvas.getContext('2d');
-const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-const bagBtn=document.getElementById('bag-btn'),optBtn=document.getElementById('opt-btn');
-const bagDrawer=document.getElementById('bag-drawer'),optDrawer=document.getElementById('opt-drawer');
-const closeBagBtn=document.getElementById('close-bag'),closeOptBtn=document.getElementById('close-opt');
-const sfxToggle=document.getElementById('sfx-toggle'),tipToggle=document.getElementById('tip-toggle'),tipEl=document.getElementById('tip');
-const alignToggle=document.getElementById('align-toggle');
-const invGrid=document.getElementById('inv-grid'),itemDetail=document.getElementById('item-detail');
-const bldgSelect=document.getElementById('bldg-select'),alignReadout=document.getElementById('align-readout');
-const resetOffsetBtn=document.getElementById('reset-offset');
-const interactBtn=document.getElementById('interact-btn');
-const toastEl=document.getElementById('toast'),zoneEl=document.getElementById('zone');
-const hpFill=document.getElementById('hp-fill'),hpVal=document.getElementById('hp-val');
-const ashFill=document.getElementById('ash-fill'),ashVal=document.getElementById('ash-val');
-const atkStat=document.getElementById('atk-stat'),defStat=document.getElementById('def-stat');
-const drawerAtk=document.getElementById('drawer-atk'),drawerDef=document.getElementById('drawer-def');
-const drawerHp=document.getElementById('drawer-hp'),drawerAsh=document.getElementById('drawer-ash');
+const $=id=>document.getElementById(id);
+const canvas=$('game'),ctx=canvas.getContext('2d');
+const miniCanvas=$('minimap'),mctx=miniCanvas.getContext('2d');
+const dollCanvas=$('doll-canvas'),dctx=dollCanvas.getContext('2d');
+const joy=$('joy'),knob=$('knob'),tipEl=$('tip'),toastEl=$('toast'),zoneEl=$('zone'),interactBtn=$('interact-btn');
 
-// --- Procedural Web Audio Sound Engine ---
+// --- Procedural Web Audio ---
 const sfx=(()=>{
   let actx=null,muted=false,noiseBuf=null;
   function ensure(){
@@ -282,676 +259,383 @@ const sfx=(()=>{
         const AC=window.AudioContext||window.webkitAudioContext;
         if(!AC)return null;
         actx=new AC();
-        const len=actx.sampleRate*0.4;
-        noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
-        const data=noiseBuf.getChannelData(0);
-        for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+        noiseBuf=actx.createBuffer(1,actx.sampleRate*0.35,actx.sampleRate);
+        const d=noiseBuf.getChannelData(0);
+        for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
       }
       if(actx.state==='suspended')actx.resume().catch(()=>{});
       return actx;
-    }catch(_e){
-      return null;
-    }
+    }catch(_){return null;}
   }
-  function step(stepIndex=0){
+  function tone(type,f0,f1,dur,vol,delay=0){
     const c=ensure();if(!c)return;
-    const now=c.currentTime;
+    const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,t);
+    if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+0.01);
+  }
+  function step(idx=0){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime,shift=idx%2===0?1:0.88;
     if(noiseBuf){
-      const src=c.createBufferSource();
-      src.buffer=noiseBuf;
-      const filter=c.createBiquadFilter();
-      filter.type='bandpass';
-      const pitchShift=stepIndex%2===0?1.0:0.88;
-      filter.frequency.setValueAtTime(340*pitchShift,now);
-      filter.frequency.exponentialRampToValueAtTime(115,now+0.075);
-      filter.Q.value=2.4;
-      const g=c.createGain();
-      g.gain.setValueAtTime(0.08,now);
-      g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
-      src.connect(filter);filter.connect(g);g.connect(c.destination);
-      src.start(now);src.stop(now+0.085);
+      const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+      src.buffer=noiseBuf;f.type='bandpass';f.frequency.setValueAtTime(340*shift,now);
+      f.frequency.exponentialRampToValueAtTime(115,now+0.075);f.Q.value=2.4;
+      g.gain.setValueAtTime(0.07,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
+      src.connect(f);f.connect(g);g.connect(c.destination);src.start(now);src.stop(now+0.085);
     }
-    const osc=c.createOscillator();
-    const og=c.createGain();
-    osc.type='triangle';
-    osc.frequency.setValueAtTime((stepIndex%2===0?115:98),now);
-    osc.frequency.exponentialRampToValueAtTime(42,now+0.065);
-    og.gain.setValueAtTime(0.055,now);
-    og.gain.exponentialRampToValueAtTime(0.001,now+0.07);
-    osc.connect(og);og.connect(c.destination);
-    osc.start(now);osc.stop(now+0.075);
-  }
-  function promptShow(){
-    const c=ensure();if(!c)return;
-    const now=c.currentTime;
-    const osc=c.createOscillator();
-    const g=c.createGain();
-    osc.type='sine';
-    osc.frequency.setValueAtTime(520,now);
-    osc.frequency.exponentialRampToValueAtTime(780,now+0.09);
-    g.gain.setValueAtTime(0.05,now);
-    g.gain.exponentialRampToValueAtTime(0.001,now+0.1);
-    osc.connect(g);g.connect(c.destination);
-    osc.start(now);osc.stop(now+0.11);
-  }
-  function uiClick(kind='click'){
-    const c=ensure();if(!c)return;
-    const now=c.currentTime;
-    const osc=c.createOscillator();
-    const g=c.createGain();
-    osc.type=kind==='equip'?'triangle':'sine';
-    const f0=kind==='equip'?420:620;
-    const f1=kind==='equip'?660:480;
-    osc.frequency.setValueAtTime(f0,now);
-    osc.frequency.exponentialRampToValueAtTime(f1,now+0.07);
-    g.gain.setValueAtTime(0.055,now);
-    g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
-    osc.connect(g);g.connect(c.destination);
-    osc.start(now);osc.stop(now+0.085);
-  }
-  function swing(hit=true){
-    const c=ensure();if(!c)return;
-    const now=c.currentTime;
-    const osc=c.createOscillator();
-    const g=c.createGain();
-    osc.type=hit?'sawtooth':'triangle';
-    osc.frequency.setValueAtTime(hit?260:190,now);
-    osc.frequency.exponentialRampToValueAtTime(hit?68:85,now+0.11);
-    g.gain.setValueAtTime(hit?0.08:0.045,now);
-    g.gain.exponentialRampToValueAtTime(0.001,now+0.12);
-    osc.connect(g);g.connect(c.destination);
-    osc.start(now);osc.stop(now+0.125);
+    tone('triangle',idx%2===0?115:98,42,0.065,0.05);
   }
   function interact(kind='default'){
-    const c=ensure();if(!c)return;
-    const now=c.currentTime;
-    const notes=kind==='forge'?[220,330,440,660]
-      :kind==='blessing'?[392,493.88,587.33,783.99]
-      :kind==='well'?[587.33,440,329.63]
-      :kind==='crypt'?[196,146.83,110]
-      :[330,440,554.37];
-    notes.forEach((freq,i)=>{
-      const osc=c.createOscillator();
-      const g=c.createGain();
-      osc.type=kind==='forge'?'sawtooth':'triangle';
-      const t0=now+i*0.055;
-      osc.frequency.setValueAtTime(freq,t0);
-      g.gain.setValueAtTime(0.001,t0);
-      g.gain.linearRampToValueAtTime(0.065,t0+0.015);
-      g.gain.exponentialRampToValueAtTime(0.001,t0+0.24);
-      osc.connect(g);g.connect(c.destination);
-      osc.start(t0);osc.stop(t0+0.25);
-    });
+    const notes=kind==='forge'?[220,330,440,660]:kind==='blessing'?[392,494,587,784]:kind==='well'?[587,440,330]:kind==='crypt'?[196,147,110]:[330,440,554];
+    notes.forEach((f,i)=>tone(kind==='forge'?'sawtooth':'triangle',f,f*1.02,0.22,0.055,i*0.055));
   }
-  function setMuted(nextMuted){
-    muted=Boolean(nextMuted);
-    sfxToggle.textContent=muted?'OFF':'ON';
-    sfxToggle.classList.toggle('active',!muted);
-    if(!muted)promptShow();
-    return muted;
-  }
-  function isMuted(){return muted;}
-  return {step,promptShow,uiClick,swing,interact,setMuted,isMuted};
+  return {
+    step,
+    prompt:()=>tone('sine',520,780,0.09,0.045),
+    ui:(k='click')=>tone(k==='equip'?'triangle':'sine',k==='equip'?420:620,k==='equip'?660:480,0.07,0.05),
+    swing:(hit=true)=>tone(hit?'sawtooth':'triangle',hit?260:190,hit?68:85,0.11,hit?0.075:0.045),
+    interact,
+    setMuted(m){muted=Boolean(m);$('sfx-toggle').textContent=muted?'OFF':'ON';$('sfx-toggle').classList.toggle('active',!muted);if(!muted)tone('sine',520,780,0.09,0.045);return muted;},
+    isMuted:()=>muted
+  };
 })();
 
-sfxToggle.addEventListener('click',()=>{
-  const nowMuted=sfx.setMuted(!sfx.isMuted());
-  showToast(nowMuted?'Sound Effects: OFF':'Sound Effects: ON');
+$('sfx-toggle').addEventListener('click',()=>showToast(sfx.setMuted(!sfx.isMuted())?'SFX: OFF':'SFX: ON'));
+$('tip-toggle').addEventListener('click',()=>{
+  const show=tipEl.style.display==='none';
+  tipEl.style.display=show?'block':'none';
+  $('tip-toggle').textContent=show?'ON':'OFF';
+  $('tip-toggle').classList.toggle('active',show);
+  sfx.ui();showToast(show?'Tip: ON':'Tip: OFF');
 });
 
-tipToggle.addEventListener('click',()=>{
-  const isHidden=tipEl.style.display==='none';
-  tipEl.style.display=isHidden?'block':'none';
-  tipToggle.textContent=isHidden?'ON':'OFF';
-  tipToggle.classList.toggle('active',isHidden);
-  sfx.uiClick('click');
-  showToast(isHidden?'Control Tip: ON':'Control Tip: OFF');
-});
+// --- Constants & World Data ---
+const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
+const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
+const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
-// --- Sprites, Acceleration & World Scale / Collision Config ---
-const TOWN_BOUND=11.2;
-const CRYPT_BOUND=8.5;
-const PLAYER_COL_RAD=0.34;
-const PLAYER_TRIG_RAD=1.25;
-
-// Smooth acceleration & progressive speed scaling
-const MAX_SPEED=245;
-const ACCEL_RATE=11.5;
-const DECEL_RATE=14.0;
-let velX=0;
-let velY=0;
-
-let currentFloor='town'; // 'town' | 'crypt'
-let attackCooldown=0;
-let swingTimer=0;
-let swingDir=0;
+let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false;
+let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
+const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
+const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
-sheet.addEventListener('load',()=>{
-  if(bagDrawer.classList.contains('open'))drawPaperDoll();
-});
-
 const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.25,colHalfD:1.05,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.15,colHalfD:0.95,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.25,colHalfD:1.05,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.55,colHalfW:1.15,colHalfD:0.95,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.45,colHalfW:1.25,colHalfD:1.05,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.05,colHalfD:0.88,name:'Stone Cottage',action:'Checked quiet dwelling'}
+  inn:{col:0,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.25,colHalfD:1.05,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
+  general_store:{col:1,row:0,anchorX:0.5,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.15,colHalfD:0.95,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
+  blacksmith:{col:2,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.25,colHalfD:1.05,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
+  town_hall:{col:0,row:1,anchorX:0.5,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.55,colHalfW:1.15,colHalfD:0.95,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
+  chapel:{col:1,row:1,anchorX:0.5,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.45,colHalfW:1.25,colHalfD:1.05,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
+  house:{col:2,row:1,anchorX:0.5,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.05,colHalfD:0.88,name:'Stone Cottage',action:'Quiet dwelling'}
 };
 
-const treeLayout=[
-  {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38'},
-  {wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e'},
-  {wx: 3.5,wy:-9.6,scale:1.18,colRad:0.38,tint:'#354634'},
-  {wx: 9.2,wy:-7.8,scale:1.05,colRad:0.34,tint:'#41543b'},
-  {wx:-9.8,wy:-1.5,scale:1.22,colRad:0.40,tint:'#384b36'},
-  {wx: 9.6,wy:-1.2,scale:0.98,colRad:0.32,tint:'#45583d'},
-  {wx:-9.4,wy: 7.5,scale:1.08,colRad:0.35,tint:'#364734'},
-  {wx:-2.5,wy: 9.6,scale:1.15,colRad:0.37,tint:'#3f5239'},
-  {wx: 8.8,wy: 8.4,scale:1.20,colRad:0.38,tint:'#344533'},
-  {wx: 0.8,wy:-2.6,scale:0.82,colRad:0.28,tint:'#4a5d41'},
-  {wx:-3.8,wy: 1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
+const townLayout=[
+  {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
+  {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
+  {wx:-0.8,wy:-7.2,type:'chapel',scale:1.0},{wx:2.2,wy:7.0,type:'house',scale:1.0}
 ];
 
-// --- Crypt Layout, Pillars & Enemies ---
-const cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Crypt Stairwell',action:'Ascended to Ashen Crossing'};
-const cryptPillars=[
-  {wx:-2.5,wy:-2.5,colRad:0.52},
-  {wx: 2.8,wy:-2.5,colRad:0.52},
-  {wx:-2.5,wy: 3.0,colRad:0.52},
-  {wx: 2.8,wy: 3.0,colRad:0.52},
-  {wx: 0.0,wy: 0.2,colRad:0.48}
+const treeLayout=[
+  {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38'},{wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e'},
+  {wx:3.5,wy:-9.6,scale:1.18,colRad:0.38,tint:'#354634'},{wx:9.2,wy:-7.8,scale:1.05,colRad:0.34,tint:'#41543b'},
+  {wx:-9.8,wy:-1.5,scale:1.22,colRad:0.40,tint:'#384b36'},{wx:9.6,wy:-1.2,scale:0.98,colRad:0.32,tint:'#45583d'},
+  {wx:-9.4,wy:7.5,scale:1.08,colRad:0.35,tint:'#364734'},{wx:-2.5,wy:9.6,scale:1.15,colRad:0.37,tint:'#3f5239'},
+  {wx:8.8,wy:8.4,scale:1.20,colRad:0.38,tint:'#344533'},{wx:1.4,wy:-2.4,scale:0.82,colRad:0.28,tint:'#4a5d41'},
+  {wx:-3.8,wy:1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
 ];
+
+const townNpcs=[
+  {id:'innkeeper',name:'Maren · Innkeeper',wx:3.1,wy:-4.3,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
+  {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:3.9,col:1,accent:'#d9483b',sound:'forge',actionText:'Tempered edge (+20 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
+  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:4.1,wy:4.2,col:4,accent:'#6fa3c7',actionText:'Ash rations (+15 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
+  {id:'warden_npc',name:'Aldric · Warden',wx:-4.1,wy:-3.4,col:6,accent:'#c084fc',sound:'blessing',actionText:'Sanctum lore (+10 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
+];
+
+const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
+const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
+const cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Crypt Stairwell',action:'Ascended to Ashen Crossing'};
+const cryptPillars=[{wx:-2.5,wy:-2.5,colRad:0.52},{wx:2.8,wy:-2.5,colRad:0.52},{wx:-2.5,wy:3.0,colRad:0.52},{wx:2.8,wy:3.0,colRad:0.52},{wx:0.0,wy:0.2,colRad:0.48}];
 
 function createCryptEnemies(){
   return [
-    {id:'ash_ghoul_1',name:'Ash Stalker',wx:2.2,wy:-4.5,homeX:2.2,homeY:-4.5,hp:28,maxHp:28,atk:6,colRad:0.38,aggroRad:4.4,speed:1.75,hitFlash:0,atkCd:0,color:'#8f473a'},
-    {id:'ash_ghoul_2',name:'Cinder Thrall',wx:4.6,wy:1.6,homeX:4.6,homeY:1.6,hp:32,maxHp:32,atk:7,colRad:0.40,aggroRad:4.5,speed:1.6,hitFlash:0,atkCd:0,color:'#7b3f4e'},
-    {id:'ash_ghoul_3',name:'Barrow Shade',wx:-1.2,wy:5.4,homeX:-1.2,homeY:5.4,hp:36,maxHp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,hitFlash:0,atkCd:0,color:'#694a6e'},
-    {id:'ash_ghoul_4',name:'Sanctum Warden',wx:5.8,wy:5.6,homeX:5.8,homeY:5.6,hp:46,maxHp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,hitFlash:0,atkCd:0,color:'#9e562a'}
+    {id:'e1',name:'Ash Stalker',wx:2.2,wy:-4.5,homeX:2.2,homeY:-4.5,hp:28,maxHp:28,atk:6,colRad:0.38,aggroRad:4.4,speed:1.75,hitFlash:0,atkCd:0,color:'#8f473a'},
+    {id:'e2',name:'Cinder Thrall',wx:4.6,wy:1.6,homeX:4.6,homeY:1.6,hp:32,maxHp:32,atk:7,colRad:0.40,aggroRad:4.5,speed:1.6,hitFlash:0,atkCd:0,color:'#7b3f4e'},
+    {id:'e3',name:'Barrow Shade',wx:-1.2,wy:5.4,homeX:-1.2,homeY:5.4,hp:36,maxHp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,hitFlash:0,atkCd:0,color:'#694a6e'},
+    {id:'e4',name:'Sanctum Warden',wx:5.8,wy:5.6,homeX:5.8,homeY:5.6,hp:46,maxHp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,hitFlash:0,atkCd:0,color:'#9e562a'}
   ];
 }
-
 let cryptEnemies=createCryptEnemies();
 
-// --- Equipment & 8-Slot Inventory State ---
+// --- Gear, Inventory, Crafting & Quests ---
 const ITEMS={
   iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,desc:'+3 DEF · Weathered visor helm.'},
-  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember-tempered crest.'},
-  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,desc:'+8 ATK · Heavy crusader steel.'},
-  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,desc:'+11 ATK · Weighted forge mace.'},
-  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,desc:'+7 DEF · Layered Gothic breastplate.'},
-  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,desc:'+2 ATK, +2 DEF · Warm guiding flame.'},
+  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember crest.'},
+  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,desc:'+8 ATK · Crusader steel.'},
+  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,desc:'+11 ATK · Forge mace.'},
+  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,desc:'+7 DEF · Layered breastplate.'},
+  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,desc:'+10 DEF, +2 ATK · Relic plate.'},
+  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
-  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'consumable',icon:'🔥',ash:30,desc:'Restores +30 ASH.'}
+  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',ash:30,desc:'Crafting reagent & +30 ASH.'},
+  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'}
 };
 
-const equipped={
-  helm:'iron_bascinet',
-  weapon:'ash_greatsword',
-  armor:'paladin_plate',
-  relic:'ember_lantern'
-};
-
+const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=8;
-const bagSlots=[
-  {itemId:'sanctum_crown',qty:1},
-  {itemId:'ember_flail',qty:1},
-  {itemId:'crimson_draught',qty:3},
-  {itemId:'ash_shard',qty:2},
-  null,
-  null,
-  null,
-  null
+const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},null,null,null];
+const questState={talkedNpcs:new Set(),cryptKills:0,craftedCount:0};
+
+const RECIPES=[
+  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
+  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2}
 ];
 
-let selectedSlot='weapon';
-
+function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
+function consumeItem(id,qty){
+  let rem=qty;
+  for(let i=0;i<bagSlots.length&&rem>0;i++){
+    const s=bagSlots[i];
+    if(s&&s.itemId===id){const take=Math.min(s.qty,rem);s.qty-=take;rem-=take;if(s.qty<=0)bagSlots[i]=null;}
+  }
+  return rem===0;
+}
+function addItemToBag(itemId,qty=1){
+  const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
+  if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
+  const empty=bagSlots.findIndex(s=>s===null);
+  if(empty!==-1){bagSlots[empty]={itemId,qty};return true;}
+  return false;
+}
 function getCombatStats(){
   let atk=6,def=4;
-  for(const slot of Object.keys(equipped)){
-    const id=equipped[slot];
-    const it=id&&ITEMS[id];
-    if(it){
-      atk+=(it.atk||0);
-      def+=(it.def||0);
-    }
-  }
+  for(const k of Object.keys(equipped)){const it=equipped[k]&&ITEMS[equipped[k]];if(it){atk+=it.atk||0;def+=it.def||0;}}
   return {atk,def};
 }
+function syncHudBars(){
+  const {atk,def}=getCombatStats();
+  $('hp-fill').style.width=Math.max(0,Math.min(100,p.hp/p.maxHp*100))+'%';
+  $('hp-val').textContent=Math.round(p.hp);
+  $('ash-fill').style.width=Math.max(0,Math.min(100,p.ash/p.maxAsh*100))+'%';
+  $('ash-val').textContent=Math.round(p.ash);
+  $('atk-stat').textContent=`ATK ${atk}`;$('def-stat').textContent=`DEF ${def}`;
+  $('drawer-atk').textContent=`ATK ${atk}`;$('drawer-def').textContent=`DEF ${def}`;
+  $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
+}
 
-function addItemToBagSlot(itemId,qty=1){
-  const stackIdx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
-  if(stackIdx!==-1){
-    bagSlots[stackIdx].qty+=qty;
-    return true;
-  }
-  const emptyIdx=bagSlots.findIndex(s=>s===null);
-  if(emptyIdx!==-1){
-    bagSlots[emptyIdx]={itemId,qty};
-    return true;
-  }
-  return false;
+function renderQuests(){
+  const list=[
+    {title:'Ashen Greeting',cur:Math.min(2,questState.talkedNpcs.size),max:2,text:`Talk to NPCs (${Math.min(2,questState.talkedNpcs.size)}/2)`},
+    {title:'Cleanse Crypt',cur:Math.min(2,questState.cryptKills),max:2,text:`Defeat crypt foes (${Math.min(2,questState.cryptKills)}/2)`},
+    {title:'Ember Smithing',cur:Math.min(1,questState.craftedCount),max:1,text:`Craft at forge (${Math.min(1,questState.craftedCount)}/1)`}
+  ];
+  $('quest-count').textContent=`${list.filter(q=>q.cur>=q.max).length}/${list.length}`;
+  $('quest-list').innerHTML=list.map(q=>{
+    const done=q.cur>=q.max;
+    return `<div class="quest-item${done?' done':''}"><div>${done?'✓':'•'} ${q.title}</div><div class="quest-prog">${done?'Done':q.text}</div></div>`;
+  }).join('');
 }
 
 function drawPaperDoll(){
-  const w=dollCanvas.width,h=dollCanvas.height;
-  dctx.clearRect(0,0,w,h);
-  dctx.fillStyle='#16131a';
-  dctx.fillRect(0,0,w,h);
-
-  const cx=Math.round(w*0.5),baseY=Math.round(h*0.82);
-  dctx.fillStyle='#2a2433';
-  dctx.beginPath();dctx.ellipse(cx,baseY+4,46,12,0,0,Math.PI*2);dctx.fill();
-
+  const w=dollCanvas.width,h=dollCanvas.height,cx=w>>1,baseY=Math.round(h*0.82);
+  dctx.clearRect(0,0,w,h);dctx.fillStyle='#16131a';dctx.fillRect(0,0,w,h);
+  dctx.fillStyle='#2a2433';dctx.beginPath();dctx.ellipse(cx,baseY+4,44,11,0,0,Math.PI*2);dctx.fill();
   if(sheet.complete&&sheet.naturalWidth>0){
-    const frameW=sheet.naturalWidth/8;
-    const frameH=sheet.naturalHeight/2;
-    const downLeftCol=colForScreenDirection[3];
-    const sx=downLeftCol*frameW;
-    const sy=0;
-    const drawSize=136;
-    const dx=Math.round(cx-drawSize/2);
-    const dy=Math.round(baseY-drawSize+14);
+    const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/2,sz=128;
     dctx.imageSmoothingEnabled=false;
-    dctx.drawImage(sheet,sx,sy,frameW,frameH,dx,dy,drawSize,drawSize);
-  }else{
-    dctx.fillStyle='#e2b48a';
-    dctx.beginPath();dctx.arc(cx,baseY-86,12,0,Math.PI*2);dctx.fill();
-    dctx.fillStyle='#7a7d87';
-    dctx.fillRect(cx-16,baseY-72,32,42);
-    dctx.fillStyle='#4a3a2d';
-    dctx.fillRect(cx-12,baseY-30,9,28);
-    dctx.fillRect(cx+3,baseY-30,9,28);
-  }
-
-  if(equipped.weapon){
-    dctx.fillStyle='#f0d18a';
-    dctx.beginPath();dctx.arc(cx-34,baseY-46,4,0,Math.PI*2);dctx.fill();
-  }
-  if(equipped.relic){
-    dctx.fillStyle='#e68a2e';
-    dctx.beginPath();dctx.arc(cx+32,baseY-44,4,0,Math.PI*2);dctx.fill();
+    dctx.drawImage(sheet,colForScreenDirection[3]*fw,0,fw,fh,Math.round(cx-sz/2),Math.round(baseY-sz+12),sz,sz);
   }
 }
 
 function renderGearAndInventory(){
   for(const slot of Object.keys(equipped)){
-    const el=document.getElementById(`slot-${slot}-name`);
     const it=equipped[slot]&&ITEMS[equipped[slot]];
-    if(el)el.textContent=it?`${it.icon} ${it.name}`:'Empty';
+    $(`slot-${slot}-name`).textContent=it?`${it.icon} ${it.name}`:'Empty';
   }
-  document.querySelectorAll('.eq-slot').forEach(btn=>{
-    btn.classList.toggle('selected',btn.dataset.slot===selectedSlot);
-  });
-
-  invGrid.innerHTML='';
-  for(let idx=0;idx<BAG_CAPACITY;idx++){
-    const entry=bagSlots[idx];
-    const slotEl=document.createElement('button');
-    slotEl.type='button';
+  document.querySelectorAll('.eq-slot').forEach(b=>b.classList.toggle('selected',b.dataset.slot===selectedSlot));
+  const grid=$('inv-grid');grid.innerHTML='';
+  for(let i=0;i<BAG_CAPACITY;i++){
+    const entry=bagSlots[i],el=document.createElement('button');el.type='button';
     if(!entry||entry.qty<=0){
-      slotEl.className='inv-slot empty';
-      slotEl.innerHTML=`
-        <div class="inv-top"><span class="inv-icon">·</span><span class="inv-qty">#${idx+1}</span></div>
-        <div class="inv-name">Empty Slot</div>
-        <div class="inv-meta">OPEN</div>
-      `;
-      slotEl.addEventListener('click',()=>{
-        sfx.uiClick('click');
-        itemDetail.textContent=`Bag Slot #${idx+1} is empty.`;
-      });
-      invGrid.appendChild(slotEl);
-      continue;
+      el.className='inv-slot empty';
+      el.innerHTML=`<div class="inv-top"><span class="inv-icon">·</span><span class="inv-qty">#${i+1}</span></div><div class="inv-name">Empty</div><div class="inv-meta">OPEN</div>`;
+      el.addEventListener('click',()=>{sfx.ui();$('item-detail').textContent=`Slot #${i+1} is empty.`;});
+      grid.appendChild(el);continue;
     }
-
-    const it=ITEMS[entry.itemId];
-    if(!it)continue;
-    const isEq=it.slot&&equipped[it.slot]===it.id;
-    slotEl.className='inv-slot'+(isEq?' equipped':'');
-    slotEl.innerHTML=`
-      <div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div>
-      <div class="inv-name">${it.name}</div>
-      <div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():'USE')}</div>
-    `;
-    slotEl.addEventListener('click',()=>{
+    const it=ITEMS[entry.itemId],isEq=it.slot&&equipped[it.slot]===it.id;
+    el.className='inv-slot'+(isEq?' equipped':'');
+    el.innerHTML=`<div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div><div class="inv-name">${it.name}</div><div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():(it.type==='material'?'MAT':'USE'))}</div>`;
+    el.addEventListener('click',()=>{
       if(it.type==='consumable'){
         if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
         if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
-        entry.qty-=1;
-        if(entry.qty<=0)bagSlots[idx]=null;
-        syncHudBars();
-        sfx.uiClick('equip');
-        showToast(`Used ${it.name}`);
-        itemDetail.textContent=`${it.name}: ${it.desc}`;
+        if(--entry.qty<=0)bagSlots[i]=null;
+        syncHudBars();sfx.ui('equip');showToast(`Used ${it.name}`);$('item-detail').textContent=`${it.name}: ${it.desc}`;
       }else if(it.slot){
-        const prevId=equipped[it.slot];
-        equipped[it.slot]=it.id;
-        entry.qty-=1;
-        if(entry.qty<=0)bagSlots[idx]=null;
-        if(prevId&&prevId!==it.id){
-          addItemToBagSlot(prevId,1);
-        }
-        selectedSlot=it.slot;
-        syncHudBars();
-        sfx.uiClick('equip');
-        showToast(`Equipped ${it.name}`);
-        itemDetail.textContent=`Equipped ${it.name} in ${it.slot.toUpperCase()}. ${it.desc}`;
-      }
+        const prev=equipped[it.slot];equipped[it.slot]=it.id;
+        if(--entry.qty<=0)bagSlots[i]=null;
+        if(prev&&prev!==it.id)addItemToBag(prev,1);
+        selectedSlot=it.slot;syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);$('item-detail').textContent=`${it.name}: ${it.desc}`;
+      }else{sfx.ui();$('item-detail').textContent=`${it.name} (×${entry.qty}): ${it.desc}`;}
       renderGearAndInventory();
     });
-    invGrid.appendChild(slotEl);
+    grid.appendChild(el);
   }
-
   drawPaperDoll();
 }
 
-document.querySelectorAll('.eq-slot').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const slot=btn.dataset.slot;
-    selectedSlot=slot;
-    const it=equipped[slot]&&ITEMS[equipped[slot]];
-    if(it){
-      if(addItemToBagSlot(it.id,1)){
-        equipped[slot]=null;
-        syncHudBars();
-        sfx.uiClick('equip');
-        showToast(`Unequipped ${it.name}`);
-        itemDetail.textContent=`Unequipped ${it.name} from ${slot.toUpperCase()} into bag.`;
-      }else{
-        sfx.uiClick('click');
-        showToast('Bag slots full');
-        itemDetail.textContent=`Bag full — free a slot before unequipping ${it.name}.`;
-      }
-    }else{
-      sfx.uiClick('click');
-      itemDetail.textContent=`[${slot.toUpperCase()}] Empty slot — tap an inventory slot below to equip.`;
-    }
-    renderGearAndInventory();
-  });
-});
+document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',()=>{
+  const slot=btn.dataset.slot;selectedSlot=slot;
+  const it=equipped[slot]&&ITEMS[equipped[slot]];
+  if(it){
+    if(addItemToBag(it.id,1)){equipped[slot]=null;syncHudBars();sfx.ui('equip');showToast(`Unequipped ${it.name}`);$('item-detail').textContent=`Unequipped ${it.name}.`;}
+    else{sfx.ui();showToast('Bag full');}
+  }else{sfx.ui();$('item-detail').textContent=`[${slot.toUpperCase()}] Empty slot.`;}
+  renderGearAndInventory();
+}));
 
-function toggleDrawer(target){
-  const bagOpen=target==='bag'?!bagDrawer.classList.contains('open'):false;
-  const optOpen=target==='opt'?!optDrawer.classList.contains('open'):false;
-  bagDrawer.classList.toggle('open',bagOpen);
-  optDrawer.classList.toggle('open',optOpen);
-  bagBtn.classList.toggle('active',bagOpen);
-  optBtn.classList.toggle('active',optOpen);
-  sfx.uiClick('click');
-  if(bagOpen)renderGearAndInventory();
-  if(optOpen)updateAlignReadout();
+function canCraft(r){return p.ash>=r.ashCost&&getItemCount('ash_shard')>=r.shardCost&&getItemCount('crypt_relic')>=r.relicCost;}
+function renderCrafting(){
+  $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;
+  $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
+  $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')}`;
+  const list=$('craft-list');list.innerHTML='';
+  for(const r of RECIPES){
+    const ok=canCraft(r);
+    const costs=[r.ashCost&&`${r.ashCost} ASH`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`].filter(Boolean).join(' + ');
+    const card=document.createElement('div');card.className='craft-card';
+    card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
+    card.querySelector('button').addEventListener('click',()=>{
+      if(!canCraft(r))return;
+      if(!addItemToBag(r.outputId,r.outputQty)){sfx.ui();showToast('Bag full');return;}
+      p.ash=Math.max(0,p.ash-r.ashCost);
+      if(r.shardCost)consumeItem('ash_shard',r.shardCost);
+      if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
+      questState.craftedCount++;
+      syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
+      sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;
+    });
+    list.appendChild(card);
+  }
 }
 
-[bagBtn,optBtn,closeBagBtn,closeOptBtn,bagDrawer,optDrawer].forEach(el=>{
-  el.addEventListener('pointerdown',e=>e.stopPropagation());
-});
-bagBtn.addEventListener('click',()=>toggleDrawer('bag'));
-optBtn.addEventListener('click',()=>toggleDrawer('opt'));
-closeBagBtn.addEventListener('click',()=>{
-  bagDrawer.classList.remove('open');
-  bagBtn.classList.remove('active');
-  sfx.uiClick('click');
-});
-closeOptBtn.addEventListener('click',()=>{
-  optDrawer.classList.remove('open');
-  optBtn.classList.remove('active');
-  sfx.uiClick('click');
-});
+const drawers={craft:$('craft-drawer'),bag:$('bag-drawer'),opt:$('opt-drawer')};
+const hudBtns={craft:$('craft-btn'),bag:$('bag-btn'),opt:$('opt-btn')};
+function openDrawer(name){
+  const nextOpen=!drawers[name].classList.contains('open');
+  for(const k of Object.keys(drawers)){
+    const active=k===name&&nextOpen;
+    drawers[k].classList.toggle('open',active);
+    hudBtns[k].classList.toggle('active',active);
+  }
+  sfx.ui();
+  if(nextOpen&&name==='craft')renderCrafting();
+  if(nextOpen&&name==='bag')renderGearAndInventory();
+  if(nextOpen&&name==='opt')updateAlignReadout();
+}
+for(const k of Object.keys(drawers)){
+  hudBtns[k].addEventListener('click',()=>openDrawer(k));
+  $(`close-${k}`).addEventListener('click',()=>{drawers[k].classList.remove('open');hudBtns[k].classList.remove('active');sfx.ui();});
+  [hudBtns[k],drawers[k],$(`close-${k}`)].forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
+}
 
-let alignMode=false;
 function updateAlignReadout(){
-  const key=bldgSelect.value;
-  const d=BUILDING_DEFS[key];
-  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}, col=${d.colHalfW}x${d.colHalfD}`;
+  const d=BUILDING_DEFS[$('bldg-select').value];
+  $('align-readout').textContent=`${$('bldg-select').value}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
-updateAlignReadout();
-
-alignToggle.addEventListener('click',()=>{
-  alignMode=!alignMode;
-  alignToggle.textContent=alignMode?'ON':'OFF';
-  alignToggle.classList.toggle('active',alignMode);
-  sfx.uiClick('click');
-  showToast(alignMode?'Collision & Bounds: ON':'Collision & Bounds: OFF');
+$('align-toggle').addEventListener('click',()=>{
+  alignMode=!alignMode;$('align-toggle').textContent=alignMode?'ON':'OFF';$('align-toggle').classList.toggle('active',alignMode);
+  sfx.ui();showToast(alignMode?'Overlays: ON':'Overlays: OFF');
 });
-bldgSelect.addEventListener('change',updateAlignReadout);
-optDrawer.querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>{
-  btn.addEventListener('click',()=>{
-    const d=BUILDING_DEFS[bldgSelect.value];
-    if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
-    if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
-    if(btn.dataset.ds){
-      d.scale=Math.max(0.25,Math.min(0.85,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
-    }
-    sfx.uiClick('click');
-    updateAlignReadout();
-  });
-});
-resetOffsetBtn.addEventListener('click',()=>{
-  const d=BUILDING_DEFS[bldgSelect.value];
-  d.ox=0;d.oy=44;d.scale=d.baseScale;
-  sfx.uiClick('click');
-  updateAlignReadout();
-});
+$('bldg-select').addEventListener('change',updateAlignReadout);
+$('opt-drawer').querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>btn.addEventListener('click',()=>{
+  const d=BUILDING_DEFS[$('bldg-select').value];
+  if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
+  if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
+  if(btn.dataset.ds)d.scale=Math.max(0.25,Math.min(0.85,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
+  sfx.ui();updateAlignReadout();
+}));
+$('reset-offset').addEventListener('click',()=>{const d=BUILDING_DEFS[$('bldg-select').value];d.ox=0;d.oy=44;d.scale=d.baseScale;sfx.ui();updateAlignReadout();});
 
-// --- Game State ---
-let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0;
-const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
-const stick={x:0,y:0,down:false};
-const keys={};
-const colForScreenDirection=[2,1,0,7,6,5,4,3];
+syncHudBars();renderGearAndInventory();renderQuests();
 
-const townLayout=[
-  {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},
-  {wx: 4.4,wy:-5.2,type:'inn',scale:1.0},
-  {wx:-6.2,wy: 4.2,type:'blacksmith',scale:1.0},
-  {wx: 5.2,wy: 4.2,type:'general_store',scale:1.0},
-  {wx:-0.8,wy:-7.2,type:'chapel',scale:1.0},
-  {wx: 2.2,wy: 7.0,type:'house',scale:1.0}
-];
-
-const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
-const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
-let nearTarget=null;
-
-function syncHudBars(){
-  const hpPct=Math.max(0,Math.min(100,(p.hp/p.maxHp)*100));
-  const ashPct=Math.max(0,Math.min(100,(p.ash/p.maxAsh)*100));
-  hpFill.style.width=hpPct+'%';
-  hpVal.textContent=Math.round(p.hp);
-  ashFill.style.width=ashPct+'%';
-  ashVal.textContent=Math.round(p.ash);
-  const stats=getCombatStats();
-  atkStat.textContent=`ATK ${stats.atk}`;
-  defStat.textContent=`DEF ${stats.def}`;
-  drawerAtk.textContent=`ATK ${stats.atk}`;
-  drawerDef.textContent=`DEF ${stats.def}`;
-  drawerHp.textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;
-  drawerAsh.textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
+function showToast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2000);}
+function getWorldCoords(){const diff=p.x/48,sum=p.y/24;return {wx:(sum+diff)*0.5,wy:(sum-diff)*0.5};}
+function getTownTileType(a,b){
+  if(a>=-3&&a<=1&&b>=-2&&b<=3)return 'cobble';
+  if((a>=-1&&a<=0&&b>=-11&&b<=-2)||(a>=0&&a<=1&&b>=3&&b<=11)||(b>=0&&b<=1&&((a>=-6&&a<=-3)||(a>=1&&a<=5))))return 'cobble';
+  if((a>=-5&&a<=-4&&b>=-4&&b<=4)||(a>=3&&a<=4&&b>=-5&&b<=4)||(b>=6&&b<=7&&a>=0&&a<=2)||(a>=-4&&a<=2&&b>=-3&&b<=4))return 'dirt';
+  return (Math.abs(a)>=9||Math.abs(b)>=9)?'forest_grass':'grass';
 }
-syncHudBars();
-renderGearAndInventory();
-
-function showToast(msg){
-  toastEl.textContent=msg;
-  toastEl.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2100);
+function getPerimeterWallCells(floor){
+  const ring=floor==='crypt'?9:12,cells=[];
+  for(let i=-ring;i<=ring;i++){
+    if(!(floor==='town'&&(i===-1||i===0)))cells.push({wx:i,wy:-ring,pillar:Math.abs(i)===ring||i%4===0});
+    if(!(floor==='town'&&(i===0||i===1)))cells.push({wx:i,wy:ring,pillar:Math.abs(i)===ring||i%4===0});
+  }
+  for(let j=-ring+1;j<=ring-1;j++){cells.push({wx:-ring,wy:j,pillar:j%4===0});cells.push({wx:ring,wy:j,pillar:j%4===0});}
+  return cells;
 }
-
-function getWorldCoords(){
-  const diff=p.x/48;
-  const sum=p.y/24;
-  const wy=(sum-diff)*0.5;
-  const wx=(sum+diff)*0.5;
-  return {wx,wy};
-}
-
 function resolveCircleList(x,y,colRad,circles){
   let rx=x,ry=y;
   for(const c of circles){
-    const dx=rx-c.x;
-    const dy=ry-c.y;
-    const minDist=colRad+c.r;
-    const distSq=dx*dx+dy*dy;
-    if(distSq<minDist*minDist){
-      const dist=Math.sqrt(distSq)||0.0001;
-      const push=minDist-dist;
-      rx+=(dx/dist)*push;
-      ry+=(dy/dist)*push;
-    }
+    const dx=rx-c.x,dy=ry-c.y,minD=colRad+c.r,d2=dx*dx+dy*dy;
+    if(d2<minD*minD){const d=Math.sqrt(d2)||0.0001,push=minD-d;rx+=(dx/d)*push;ry+=(dy/d)*push;}
   }
   return {x:rx,y:ry};
 }
-
 function resolveWorldCollisions(wx,wy){
   if(currentFloor==='crypt'){
-    let x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx));
-    let y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
-    const circles=[
-      {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
-      ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
-      ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
-    ];
-    const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,circles);
-    return {
-      wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,pushed.x)),
-      wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,pushed.y))
-    };
+    const x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx)),y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
+    const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[{x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))]);
+    return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,pushed.x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,pushed.y))};
   }
-
-  let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx));
-  let y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
-
-  const circles=[
-    {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
-    {x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},
-    ...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad||0.34}))
-  ];
-  const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,circles);
-  x=pushed.x;
-  y=pushed.y;
-
+  let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
+  const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[{x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},{x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad||0.34})),...townNpcs.map(n=>({x:n.wx,y:n.wy,r:0.34}))]);
+  x=pushed.x;y=pushed.y;
   for(const b of townLayout){
-    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-    const hw=(def.colHalfW||1.15)+PLAYER_COL_RAD;
-    const hd=(def.colHalfD||0.95)+PLAYER_COL_RAD;
-    const dx=x-b.wx;
-    const dy=y-b.wy;
-    const penX=hw-Math.abs(dx);
-    const penY=hd-Math.abs(dy);
-    if(penX>0&&penY>0){
-      if(penX<penY){
-        x+=(dx>=0?1:-1)*penX;
-      }else{
-        y+=(dy>=0?1:-1)*penY;
-      }
-    }
+    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house,hw=def.colHalfW+PLAYER_COL_RAD,hd=def.colHalfD+PLAYER_COL_RAD;
+    const dx=x-b.wx,dy=y-b.wy,px=hw-Math.abs(dx),py=hd-Math.abs(dy);
+    if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}
   }
-
-  x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x));
-  y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y));
-  return {wx:x,wy:y};
+  return {wx:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x)),wy:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y))};
 }
-
-function setWorldCoords(wx,wy){
-  const resolved=resolveWorldCollisions(wx,wy);
-  p.x=(resolved.wx-resolved.wy)*48;
-  p.y=(resolved.wx+resolved.wy)*24;
-}
-
-function enterCrypt(){
-  velX=0;velY=0;
-  currentFloor='crypt';
-  if(cryptEnemies.every(e=>e.hp<=0)){
-    cryptEnemies=createCryptEnemies();
-  }
-  setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);
-  nearTarget=null;
-  sfx.interact('crypt');
-  showToast('Descended into Cinder Crypt');
-}
-
-function exitCrypt(){
-  velX=0;velY=0;
-  currentFloor='town';
-  setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);
-  nearTarget=null;
-  sfx.interact('default');
-  showToast('Returned to Ashen Crossing');
-}
+function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r.wy)*48;p.y=(r.wx+r.wy)*24;}
+function enterCrypt(){velX=velY=0;currentFloor='crypt';if(cryptEnemies.every(e=>e.hp<=0))cryptEnemies=createCryptEnemies();setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);nearTarget=null;sfx.interact('crypt');showToast('Entered Cinder Crypt');}
+function exitCrypt(){velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 
 function findNearestLandmark(){
   const {wx,wy}=getWorldCoords();
-  if(currentFloor==='crypt'){
-    const d=Math.hypot(cryptExit.wx-wx,cryptExit.wy-wy);
-    if(d<=cryptExit.radius){
-      return {id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,sound:'default',wx:cryptExit.wx,wy:cryptExit.wy,radius:cryptExit.radius};
-    }
-    return null;
-  }
-
+  if(currentFloor==='crypt')return Math.hypot(cryptExit.wx-wx,cryptExit.wy-wy)<=cryptExit.radius?{id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,btnLabel:'ASCEND'}:null;
   let best=null,bestRatio=1;
-  for(const b of townLayout){
-    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-    const rad=def.radius||2.3;
-    const d=Math.hypot(b.wx-wx,b.wy-wy);
-    const ratio=d/rad;
-    if(ratio<=1&&ratio<bestRatio){
-      bestRatio=ratio;
-      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type,radius:rad};
-    }
-  }
-
-  const hd=Math.hypot(cryptHatch.wx-wx,cryptHatch.wy-wy);
-  const hRatio=hd/cryptHatch.radius;
-  if(hRatio<=1&&hRatio<bestRatio){
-    bestRatio=hRatio;
-    best={id:'crypt_hatch',label:'Crypt Descent',action:'Descended into Cinder Crypt',sound:'crypt',wx:cryptHatch.wx,wy:cryptHatch.wy,radius:cryptHatch.radius};
-  }
-
-  const wd=Math.hypot(wellPos.wx-wx,wellPos.wy-wy);
-  const wRatio=wd/wellPos.radius;
-  if(wRatio<=1&&wRatio<bestRatio){
-    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy,radius:wellPos.radius};
-  }
+  const check=(item,rad,meta)=>{const r=Math.hypot(item.wx-wx,item.wy-wy)/rad;if(r<=1&&r<bestRatio){bestRatio=r;best={...meta,wx:item.wx,wy:item.wy,radius:rad};}};
+  for(const n of townNpcs)check(n,1.75,{id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n});
+  for(const b of townLayout){const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;check(b,def.radius,{id:b.type,label:def.name,action:def.action,btnLabel:'ENTER',sound:def.sound,type:b.type});}
+  check(cryptHatch,cryptHatch.radius,{id:'crypt_hatch',label:'Crypt Descent',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt'});
+  check(wellPos,wellPos.radius,{id:'well',label:'Ash Well',action:'Cold water (+15 HP)',btnLabel:'DRINK',sound:'well'});
   return best;
 }
 
 function triggerInteract(){
   if(!nearTarget)return;
-  if(nearTarget.id==='crypt_hatch'){
-    enterCrypt();
-    return;
+  if(nearTarget.id==='crypt_hatch')return enterCrypt();
+  if(nearTarget.id==='crypt_exit')return exitCrypt();
+  if(nearTarget.npc){nearTarget.npc.onInteract();questState.talkedNpcs.add(nearTarget.npc.id);renderQuests();}
+  else if(nearTarget.id==='well')p.hp=Math.min(p.maxHp,p.hp+15);
+  else if(nearTarget.type){
+    const d=BUILDING_DEFS[nearTarget.type];
+    if(d.fullHeal)p.hp=p.maxHp;
+    if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);
+    if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);
   }
-  if(nearTarget.id==='crypt_exit'){
-    exitCrypt();
-    return;
-  }
-  if(nearTarget.type==='chapel'){
-    p.hp=p.maxHp;
-    p.ash=Math.min(p.maxAsh,p.ash+10);
-  }else if(nearTarget.type==='inn'){
-    p.hp=Math.min(p.maxHp,p.hp+25);
-  }else if(nearTarget.id==='well'){
-    p.hp=Math.min(p.maxHp,p.hp+15);
-  }else if(nearTarget.type==='blacksmith'){
-    p.ash=Math.min(p.maxAsh,p.ash+20);
-  }else if(nearTarget.type==='general_store'){
-    p.ash=Math.min(p.maxAsh,p.ash+15);
-  }else if(nearTarget.type==='town_hall'){
-    p.ash=Math.min(p.maxAsh,p.ash+10);
-  }
-  syncHudBars();
-  sfx.interact(nearTarget.sound);
-  showToast(`${nearTarget.label} — ${nearTarget.action}`);
+  syncHudBars();sfx.interact(nearTarget.sound);showToast(`${nearTarget.label} — ${nearTarget.action}`);
 }
-
 interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
 interactBtn.addEventListener('click',triggerInteract);
 
@@ -959,611 +643,236 @@ function updateCryptCombatAndAi(dt){
   if(attackCooldown>0)attackCooldown=Math.max(0,attackCooldown-dt);
   if(swingTimer>0)swingTimer=Math.max(0,swingTimer-dt);
   if(currentFloor!=='crypt')return;
-
-  const {wx,wy}=getWorldCoords();
-  const stats=getCombatStats();
-  let nearestInRing=null;
-  let bestRingDist=Infinity;
-
+  const {wx,wy}=getWorldCoords(),stats=getCombatStats();
+  let nearest=null,bestD=Infinity;
   for(const e of cryptEnemies){
     if(e.hp<=0)continue;
     if(e.hitFlash>0)e.hitFlash=Math.max(0,e.hitFlash-dt);
     if(e.atkCd>0)e.atkCd=Math.max(0,e.atkCd-dt);
-
-    const dxToPlayer=wx-e.wx;
-    const dyToPlayer=wy-e.wy;
-    const distToPlayer=Math.hypot(dxToPlayer,dyToPlayer);
-
-    const meleeReach=PLAYER_TRIG_RAD+e.colRad;
-    if(distToPlayer<=meleeReach&&distToPlayer<bestRingDist){
-      bestRingDist=distToPlayer;
-      nearestInRing=e;
+    const d=Math.hypot(wx-e.wx,wy-e.wy);
+    if(d<=PLAYER_TRIG_RAD+e.colRad&&d<bestD){bestD=d;nearest=e;}
+    let tx=e.homeX,ty=e.homeY,move=false;
+    if(d<=e.aggroRad&&d>PLAYER_COL_RAD+e.colRad+0.12){tx=wx;ty=wy;move=true;}
+    else if(Math.hypot(e.homeX-e.wx,e.homeY-e.wy)>0.2)move=true;
+    if(move){
+      const ang=Math.atan2(ty-e.wy,tx-e.wx),stepD=e.speed*dt;
+      const nx=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,e.wx+Math.cos(ang)*stepD));
+      const ny=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,e.wy+Math.sin(ang)*stepD));
+      const res=resolveCircleList(nx,ny,e.colRad,[{x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),{x:wx,y:wy,r:PLAYER_COL_RAD}]);
+      e.wx=res.x;e.wy=res.y;
     }
-
-    let targetX=e.homeX;
-    let targetY=e.homeY;
-    let shouldMove=false;
-    if(distToPlayer<=e.aggroRad&&distToPlayer>PLAYER_COL_RAD+e.colRad+0.12){
-      targetX=wx;
-      targetY=wy;
-      shouldMove=true;
-    }else if(Math.hypot(e.homeX-e.wx,e.homeY-e.wy)>0.2){
-      shouldMove=true;
-    }
-
-    if(shouldMove){
-      const angle=Math.atan2(targetY-e.wy,targetX-e.wx);
-      const stepDist=e.speed*dt;
-      let nextX=e.wx+Math.cos(angle)*stepDist;
-      let nextY=e.wy+Math.sin(angle)*stepDist;
-      nextX=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,nextX));
-      nextY=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,nextY));
-
-      const others=[
-        {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
-        ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
-        ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
-        {x:wx,y:wy,r:PLAYER_COL_RAD}
-      ];
-      const resolved=resolveCircleList(nextX,nextY,e.colRad,others);
-      e.wx=resolved.x;
-      e.wy=resolved.y;
-    }
-
-    if(distToPlayer<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
+    if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
-      p.hp=Math.max(0,p.hp-taken);
-      syncHudBars();
-      sfx.swing(false);
-      showToast(`${e.name} hit for -${taken} HP`);
-      if(p.hp<=0){
-        p.hp=Math.round(p.maxHp*0.6);
-        syncHudBars();
-        exitCrypt();
-        showToast('Revived at Ashen Crossing');
-        return;
-      }
+      p.hp=Math.max(0,p.hp-taken);syncHudBars();sfx.swing(false);showToast(`${e.name} -${taken} HP`);
+      if(p.hp<=0){p.hp=Math.round(p.maxHp*0.6);syncHudBars();exitCrypt();showToast('Revived at Ashen Crossing');return;}
     }
   }
-
-  if(nearestInRing){
-    const ang=Math.atan2(nearestInRing.wy-wy,nearestInRing.wx-wx);
-    if(!p.moving){
-      p.dir=(Math.round(ang/(Math.PI/4))+8)%8;
-    }
+  if(nearest){
+    const ang=Math.atan2(nearest.wy-wy,nearest.wx-wx);
+    if(!p.moving)p.dir=(Math.round(ang/(Math.PI/4))+8)%8;
     if(attackCooldown<=0){
-      attackCooldown=0.55;
-      swingTimer=0.16;
-      swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
-      nearestInRing.hp=Math.max(0,nearestInRing.hp-stats.atk);
-      nearestInRing.hitFlash=0.14;
-      sfx.swing(true);
-      if(nearestInRing.hp<=0){
-        p.ash=Math.min(p.maxAsh,p.ash+12);
-        if(Math.random()<0.45)addItemToBagSlot('crimson_draught',1);
-        syncHudBars();
-        renderGearAndInventory();
-        showToast(`Vanquished ${nearestInRing.name} (+12 ASH)`);
+      attackCooldown=0.55;swingTimer=0.16;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
+      nearest.hp=Math.max(0,nearest.hp-stats.atk);nearest.hitFlash=0.14;sfx.swing(true);
+      if(nearest.hp<=0){
+        p.ash=Math.min(p.maxAsh,p.ash+12);questState.cryptKills++;
+        const drops=[];
+        if(Math.random()<0.65){addItemToBag('crypt_relic',1);drops.push('Relic');}
+        if(Math.random()<0.55){addItemToBag('ash_shard',1);drops.push('Shard');}
+        syncHudBars();renderGearAndInventory();renderQuests();
+        if(drawers.craft.classList.contains('open'))renderCrafting();
+        showToast(`Defeated ${nearest.name}${drops.length?' · +'+drops.join(', '):''}`);
       }
     }
   }
 }
 
-function resize(){
-  dpr=Math.min(devicePixelRatio||1,2);
-  W=Math.max(1,innerWidth);
-  H=Math.max(1,innerHeight);
-  canvas.width=Math.round(W*dpr);
-  canvas.height=Math.round(H*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+addEventListener('resize',resize);resize();
+
+function worldToScreen(wx,wy){return {x:W/2+(wx-wy)*48-p.x,y:H*0.42+(wx+wy)*24-p.y};}
+function ellipse(c,x,y,rx,ry,fill,stroke,lw=1){c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}}
+function drawCircleDebug(wx,wy,rad,color,dashed=false){
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.3;if(dashed)ctx.setLineDash([4,4]);ctx.beginPath();
+  for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,pt=worldToScreen(wx+Math.cos(a)*rad,wy+Math.sin(a)*rad);if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);}
+  ctx.stroke();ctx.restore();
 }
-addEventListener('resize',resize);
-resize();
+function drawBoxDebug(wx,wy,hw,hd,color='#38bdf8'){
+  const pts=[worldToScreen(wx-hw,wy-hd),worldToScreen(wx+hw,wy-hd),worldToScreen(wx+hw,wy+hd),worldToScreen(wx-hw,wy+hd)];
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();ctx.stroke();ctx.restore();
+}
 
 function drawTile(x,y,w,h,color,stroke='#242329'){
-  ctx.beginPath();
-  ctx.moveTo(x,y-h/2);
-  ctx.lineTo(x+w/2,y);
-  ctx.lineTo(x,y+h/2);
-  ctx.lineTo(x-w/2,y);
-  ctx.closePath();
-  ctx.fillStyle=color;
-  ctx.fill();
-  ctx.strokeStyle=stroke;
-  ctx.lineWidth=1;
-  ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y-h/2);ctx.lineTo(x+w/2,y);ctx.lineTo(x,y+h/2);ctx.lineTo(x-w/2,y);ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
 }
 
-function drawWorldBoxDebug(wx,wy,hw,hd,strokeColor='#38bdf8'){
-  const p0=worldToScreen(wx-hw,wy-hd);
-  const p1=worldToScreen(wx+hw,wy-hd);
-  const p2=worldToScreen(wx+hw,wy+hd);
-  const p3=worldToScreen(wx-hw,wy+hd);
-  ctx.save();
-  ctx.strokeStyle=strokeColor;
-  ctx.lineWidth=1.5;
-  ctx.beginPath();
-  ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);
-  ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawWorldCircleDebug(wx,wy,rad,strokeColor='#fb923c',dashed=false){
-  const steps=24;
-  ctx.save();
-  ctx.strokeStyle=strokeColor;
-  ctx.lineWidth=1.4;
-  if(dashed)ctx.setLineDash([4,4]);
-  ctx.beginPath();
-  for(let i=0;i<=steps;i++){
-    const a=(i/steps)*Math.PI*2;
-    const pt=worldToScreen(wx+Math.cos(a)*rad,wy+Math.sin(a)*rad);
-    if(i===0)ctx.moveTo(pt.x,pt.y);
-    else ctx.lineTo(pt.x,pt.y);
+function drawIsoWallBlock(x,y,isCrypt,isPillar){
+  const hw=48,hh=24,h=isCrypt?(isPillar?66:56):(isPillar?32:22);
+  const top=isCrypt?(isPillar?'#4f485a':'#423c4c'):(isPillar?'#787169':'#686159');
+  const left=isCrypt?(isPillar?'#312c39':'#292530'):(isPillar?'#514c46':'#47423d');
+  const right=isCrypt?(isPillar?'#231f29':'#1d1a22'):(isPillar?'#3d3934':'#35312d');
+  const stroke=isCrypt?'#141218':'#262320';
+  for(const [poly,col] of [[[x-hw,y-h,x,y+hh-h,x,y+hh,x-hw,y],left],[[x,y+hh-h,x+hw,y-h,x+hw,y,x,y+hh],right],[[x,y-hh-h,x+hw,y-h,x,y+hh-h,x-hw,y-h],top]]){
+    ctx.beginPath();ctx.moveTo(poly[0],poly[1]);ctx.lineTo(poly[2],poly[3]);ctx.lineTo(poly[4],poly[5]);ctx.lineTo(poly[6],poly[7]);ctx.closePath();
+    ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
   }
-  ctx.stroke();
-  ctx.restore();
+  if(isCrypt&&isPillar){ellipse(ctx,x,y-h+14,3.4,3.4,'#ff9d3b');ellipse(ctx,x,y-h+14,10,10,'#ff9d3b33');}
 }
 
-function drawBuildingSprite(x,y,type,extraScale=1,wx=0,wy=0){
-  const def=BUILDING_DEFS[type]||BUILDING_DEFS.house;
+function drawBuildingSprite(x,y,b){
+  const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
   if(buildingSheet.complete&&buildingSheet.naturalWidth>0){
-    const cellW=buildingSheet.naturalWidth/3;
-    const cellH=buildingSheet.naturalHeight/2;
-    const sx=def.col*cellW;
-    const sy=def.row*cellH;
-    const s=def.scale*extraScale;
-    const dw=Math.round(cellW*s);
-    const dh=Math.round(cellH*s);
-    const dx=Math.round(x-dw*def.anchorX+(def.ox||0));
-    const dy=Math.round(y-dh*def.anchorY+(def.oy||0));
-    ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(buildingSheet,sx,sy,cellW,cellH,dx,dy,dw,dh);
-    if(alignMode){
-      ctx.save();
-      ctx.strokeStyle='#49d17c88';
-      ctx.lineWidth=1;
-      ctx.strokeRect(dx,dy,dw,dh);
-      ctx.restore();
-      drawWorldBoxDebug(wx,wy,def.colHalfW||1.15,def.colHalfD||0.95,'#38bdf8');
-      drawWorldCircleDebug(wx,wy,def.radius||2.3,'#f0d18a99',true);
-      ctx.save();
-      ctx.fillStyle='#ff4d4d';
-      ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
-      ctx.restore();
-    }
-    return;
-  }
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.fillStyle='#17151a';
-  ctx.beginPath();ctx.ellipse(0,5,49,18,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#5b5550';
-  ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();
-  ctx.restore();
-}
-
-function drawTree(x,y,scale=1,tint='#3b4d38',wx=0,wy=0,colRad=0.34){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.scale(scale,scale);
-
-  ctx.fillStyle='#09080b88';
-  ctx.beginPath();ctx.ellipse(0,2,20,9,0,0,Math.PI*2);ctx.fill();
-
-  ctx.fillStyle='#4a3525';
-  ctx.fillRect(-4,-24,8,25);
-  ctx.fillStyle='#2c1e15';
-  ctx.fillRect(0,-24,4,25);
-
-  ctx.fillStyle=tint;
-  ctx.beginPath();ctx.arc(0,-34,17,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(-11,-27,12,0,Math.PI*2);ctx.fill();
-  ctx.beginPath();ctx.arc(11,-27,12,0,Math.PI*2);ctx.fill();
-
-  ctx.fillStyle='#5a704c';
-  ctx.beginPath();ctx.arc(-4,-39,10,0,Math.PI*2);ctx.fill();
-
-  ctx.restore();
-
-  if(alignMode){
-    drawWorldCircleDebug(wx,wy,colRad,'#fb923c',false);
+    const cw=buildingSheet.naturalWidth/3,ch=buildingSheet.naturalHeight/2,s=def.scale*b.scale;
+    const dw=Math.round(cw*s),dh=Math.round(ch*s),dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(buildingSheet,def.col*cw,def.row*ch,cw,ch,dx,dy,dw,dh);
+    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.colHalfW,def.colHalfD);drawCircleDebug(b.wx,b.wy,def.radius,'#f0d18a99',true);}
   }
 }
 
-function drawCryptPillar(x,y,wx,wy,colRad){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.fillStyle='#09080c99';
-  ctx.beginPath();ctx.ellipse(0,3,22,10,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#433e49';
-  ctx.fillRect(-13,-44,26,45);
-  ctx.fillStyle='#5a5362';
-  ctx.fillRect(-16,-49,32,7);
-  ctx.fillRect(-15,-5,30,7);
+function drawTree(x,y,t){
+  ctx.save();ctx.translate(x,y);ctx.scale(t.scale,t.scale);
+  ellipse(ctx,0,2,20,9,'#09080b88');
+  ctx.fillStyle='#4a3525';ctx.fillRect(-4,-24,8,25);ctx.fillStyle='#2c1e15';ctx.fillRect(0,-24,4,25);
+  ctx.fillStyle=t.tint;
+  for(const [cx,cy,r] of [[0,-34,17],[-11,-27,12],[11,-27,12]]){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#5a704c';ctx.beginPath();ctx.arc(-4,-39,10,0,Math.PI*2);ctx.fill();
   ctx.restore();
-  if(alignMode){
-    drawWorldCircleDebug(wx,wy,colRad,'#fb923c',false);
-  }
+  if(alignMode)drawCircleDebug(t.wx,t.wy,t.colRad,'#fb923c');
+}
+
+function drawNpcSprite(x,y,npc,isNear){
+  ellipse(ctx,x,y+2,18,7.5,'#08070a88');
+  if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
+  if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}
+  ellipse(ctx,x,y-72,4,4,npc.accent);
+  if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
+  if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
+}
+
+function drawCryptPillar(x,y,pt){
+  ctx.save();ctx.translate(x,y);
+  ellipse(ctx,0,3,22,10,'#09080c99');
+  ctx.fillStyle='#433e49';ctx.fillRect(-13,-44,26,45);ctx.fillStyle='#5a5362';ctx.fillRect(-16,-49,32,7);ctx.fillRect(-15,-5,30,7);
+  ctx.restore();
+  if(alignMode)drawCircleDebug(pt.wx,pt.wy,pt.colRad,'#fb923c');
 }
 
 function drawEnemy(x,y,e){
-  const {wx,wy}=getWorldCoords();
-  const inMeleeRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
-
-  ctx.save();
-  ctx.fillStyle='#09070ba8';
-  ctx.beginPath();ctx.ellipse(x,y+2,16,7,0,0,Math.PI*2);ctx.fill();
-
-  if(inMeleeRing){
-    ctx.strokeStyle='#f0d18a';
-    ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.ellipse(x,y+2,22,10,0,0,Math.PI*2);ctx.stroke();
-  }
-
-  ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;
-  ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();
-  ctx.fillRect(x-10,y-14,20,14);
-
-  ctx.fillStyle='#ffb74d';
-  ctx.fillRect(x-5,y-25,3,3);
-  ctx.fillRect(x+2,y-25,3,3);
-
-  const bw=28,bh=4;
-  const pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
-  ctx.fillStyle='#141118';
-  ctx.fillRect(x-bw/2,y-42,bw,bh);
-  ctx.fillStyle='#d9483b';
-  ctx.fillRect(x-bw/2,y-42,bw*pct,bh);
-  ctx.restore();
-
-  if(alignMode){
-    drawWorldCircleDebug(e.wx,e.wy,e.colRad,'#f87171',false);
-  }
-}
-
-function drawSwingArc(px,py){
-  if(swingTimer<=0)return;
-  const baseAngle=swingDir*(Math.PI/4);
-  ctx.save();
-  ctx.strokeStyle='#f0d18a';
-  ctx.lineWidth=3.5;
-  ctx.beginPath();
-  ctx.arc(px,py-22,38,baseAngle-0.65,baseAngle+0.65);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function worldToScreen(wx,wy){
-  return {
-    x:W/2+(wx-wy)*48-p.x,
-    y:H*0.42+(wx+wy)*24-p.y
-  };
+  const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
+  ellipse(ctx,x,y+2,16,7,'#09070ba8');
+  if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
+  ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
+  ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
+  const bw=28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
+  ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,y-42,bw,4);ctx.fillStyle='#d9483b';ctx.fillRect(x-bw/2,y-42,bw*pct,4);
+  if(alignMode)drawCircleDebug(e.wx,e.wy,e.colRad,'#f87171');
 }
 
 function drawPlayer(x,y){
-  ctx.fillStyle='#08070a88';
-  ctx.beginPath();ctx.ellipse(x,y+2,19,8,0,0,Math.PI*2);ctx.fill();
-  if(sheet.complete&&sheet.naturalWidth>0){
-    ctx.imageSmoothingEnabled=false;
-    const row=p.moving?1:0,col=colForScreenDirection[p.dir];
-    ctx.drawImage(sheet,col*64,row*64,64,64,x-42,y-76,84,84);
-  }else{
-    ctx.fillStyle='#e9bd91';ctx.beginPath();ctx.arc(x,y-45,10,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);
-    ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14);
-  }
-  drawSwingArc(x,y);
+  ellipse(ctx,x,y+2,19,8,'#08070a88');
+  if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,colForScreenDirection[p.dir]*64,(p.moving?1:0)*64,64,64,x-42,y-76,84,84);}
+  if(swingTimer>0){const a=swingDir*(Math.PI/4);ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,a-0.65,a+0.65);ctx.stroke();ctx.restore();}
   const {wx,wy}=getWorldCoords();
-  if(currentFloor==='crypt'||alignMode){
-    drawWorldCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
-  }
-  if(alignMode){
-    drawWorldCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80',false);
-  }
+  if(currentFloor==='crypt'||alignMode)drawCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
+  if(alignMode)drawCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80');
 }
 
 function drawMinimap(){
-  const mw=miniCanvas.width,mh=miniCanvas.height;
-  mctx.clearRect(0,0,mw,mh);
-  mctx.fillStyle='#19171d';
-  mctx.fillRect(0,0,mw,mh);
-
-  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
-  const scale=36/bound;
-  const mapPt=(wx,wy)=>({
-    x:mw/2+wx*scale,
-    y:mh/2+wy*scale
-  });
-
-  mctx.strokeStyle='#5e523d';
-  mctx.lineWidth=1;
-  const top=mapPt(-bound,-bound);
-  const right=mapPt(bound,-bound);
-  const bot=mapPt(bound,bound);
-  const left=mapPt(-bound,bound);
-  mctx.beginPath();
-  mctx.moveTo(top.x,top.y);mctx.lineTo(right.x,right.y);
-  mctx.lineTo(bot.x,bot.y);mctx.lineTo(left.x,left.y);
-  mctx.closePath();mctx.stroke();
-
+  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=34/bound;
+  const pt=(wx,wy)=>({x:mw/2+wx*sc,y:mh/2+wy*sc});
+  mctx.clearRect(0,0,mw,mh);mctx.fillStyle='#19171d';mctx.fillRect(0,0,mw,mh);
+  const corners=[pt(-bound,-bound),pt(bound,-bound),pt(bound,bound),pt(-bound,bound)];
+  mctx.strokeStyle='#7a6d56';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
   if(currentFloor==='crypt'){
-    const ep=mapPt(cryptExit.wx,cryptExit.wy);
-    mctx.fillStyle='#93c5fd';
-    mctx.fillRect(ep.x-2,ep.y-2,4,4);
-    for(const pt of cryptPillars){
-      const pp=mapPt(pt.wx,pt.wy);
-      mctx.fillStyle='#6b6275';
-      mctx.fillRect(pp.x-1.5,pp.y-1.5,3,3);
-    }
-    for(const e of cryptEnemies){
-      if(e.hp<=0)continue;
-      const np=mapPt(e.wx,e.wy);
-      mctx.fillStyle='#f87171';
-      mctx.fillRect(np.x-1.8,np.y-1.8,3.6,3.6);
-    }
+    const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2,ep.y-2,4,4);
+    for(const p0 of cryptPillars){const q=pt(p0.wx,p0.wy);mctx.fillStyle='#6b6275';mctx.fillRect(q.x-1.5,q.y-1.5,3,3);}
+    for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);mctx.fillStyle='#f87171';mctx.fillRect(q.x-1.8,q.y-1.8,3.6,3.6);}}
   }else{
-    for(const t of treeLayout){
-      const pt=mapPt(t.wx,t.wy);
-      mctx.fillStyle='#4b6344';
-      mctx.fillRect(pt.x-1.2,pt.y-1.2,2.4,2.4);
-    }
-    for(const b of townLayout){
-      const pt=mapPt(b.wx,b.wy);
-      mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';
-      mctx.fillRect(pt.x-2,pt.y-2,4,4);
-    }
-    const hp=mapPt(cryptHatch.wx,cryptHatch.wy);
-    mctx.fillStyle='#c084fc';
-    mctx.fillRect(hp.x-2,hp.y-2,4,4);
-    const wp=mapPt(wellPos.wx,wellPos.wy);
-    mctx.fillStyle='#6fa3c7';
-    mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
+    mctx.strokeStyle='#57514b';mctx.lineWidth=2;
+    const pN=pt(-0.5,-bound),pS=pt(0.5,bound),pW=pt(-5.5,0.5),pE=pt(5.5,0.5);
+    mctx.beginPath();mctx.moveTo(pN.x,pN.y);mctx.lineTo(pS.x,pS.y);mctx.moveTo(pW.x,pW.y);mctx.lineTo(pE.x,pE.y);mctx.stroke();
+    for(const t of treeLayout){const q=pt(t.wx,t.wy);mctx.fillStyle='#4b6344';mctx.fillRect(q.x-1.2,q.y-1.2,2.4,2.4);}
+    for(const b of townLayout){const q=pt(b.wx,b.wy);mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';mctx.fillRect(q.x-2,q.y-2,4,4);}
+    for(const n of townNpcs){const q=pt(n.wx,n.wy);ellipse(mctx,q.x,q.y,2,2,n.accent);}
+    const hp=pt(cryptHatch.wx,cryptHatch.wy);mctx.fillStyle='#c084fc';mctx.fillRect(hp.x-2,hp.y-2,4,4);
+    const wp=pt(wellPos.wx,wellPos.wy);mctx.fillStyle='#6fa3c7';mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
   }
-
-  const {wx,wy}=getWorldCoords();
-  const pp=mapPt(wx,wy);
-  mctx.fillStyle='#ff594a';
-  mctx.beginPath();mctx.arc(pp.x,pp.y,2.8,0,Math.PI*2);mctx.fill();
+  const {wx,wy}=getWorldCoords(),pp=pt(wx,wy);ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a');
 }
 
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle=currentFloor==='crypt'?'#15131a':'#28282b';
-  ctx.fillRect(0,0,W,H);
-
+  ctx.fillStyle=currentFloor==='crypt'?'#131118':'#202320';ctx.fillRect(0,0,W,H);
   const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
-
-  for(let a=-13;a<=13;a++){
-    for(let b=-15;b<=15;b++){
-      const q=worldToScreen(a,b);
-      if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
-      const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
-      if(currentFloor==='crypt'){
-        const cFloor=((a+b)&1)?'#2a2633':'#23202b';
-        const cVoid='#121016';
-        drawTile(q.x,q.y,96,48,inside?cFloor:cVoid,'#1b1822');
-      }else{
-        const baseColor=((a+b)&1)?'#514c49':'#494744';
-        const edgeColor=((a+b)&1)?'#3a393d':'#333236';
-        drawTile(q.x,q.y,96,48,inside?baseColor:edgeColor);
-        if(inside&&(a*7+b*3)%17===0){
-          ctx.fillStyle='#6c6255';
-          ctx.fillRect(q.x-3,q.y-2,7,3);
-        }
-      }
+  for(let a=-14;a<=14;a++)for(let b=-15;b<=15;b++){
+    const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
+    const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound,ch=(a+b)&1;
+    if(currentFloor==='crypt'){
+      drawTile(q.x,q.y,96,48,inside?(ch?'#2b2735':'#23202c'):'#121017','#1b1822');
+      if(inside&&((a*5+b*11)&7)===0){ctx.fillStyle='#3a3447';ctx.fillRect(q.x-5,q.y-2,10,3);}
+    }else if(!inside){drawTile(q.x,q.y,96,48,ch?'#283027':'#232a22','#1c211b');}
+    else{
+      const tt=getTownTileType(a,b);
+      if(tt==='cobble'){drawTile(q.x,q.y,96,48,ch?'#635d57':'#58524c','#3d3834');ctx.fillStyle='#787169';ctx.fillRect(q.x-7,q.y-3,6,3);ctx.fillRect(q.x+3,q.y+1,5,3);}
+      else if(tt==='dirt'){drawTile(q.x,q.y,96,48,ch?'#5c4c3c':'#524335','#3b3026');}
+      else if(tt==='forest_grass'){drawTile(q.x,q.y,96,48,ch?'#374534':'#313e2f','#263024');}
+      else{drawTile(q.x,q.y,96,48,ch?'#424f3c':'#3b4736','#2c3528');if(((a*7+b*3)%13)===0){ctx.fillStyle='#53634b';ctx.fillRect(q.x-2,q.y-2,4,3);}}
     }
   }
 
-  const renderList=[];
-
+  const list=[];
+  for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,currentFloor==='crypt',wc.pillar)});}
   if(currentFloor==='crypt'){
-    const ex=worldToScreen(cryptExit.wx,cryptExit.wy);
-    const exitNear=nearTarget&&nearTarget.id==='crypt_exit';
-    renderList.push({
-      sortY:ex.y,
-      draw:()=>{
-        if(exitNear){
-          ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;
-          ctx.beginPath();ctx.ellipse(ex.x,ex.y+1,28,13,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-        }
-        ctx.fillStyle='#191620';ctx.beginPath();ctx.ellipse(ex.x,ex.y,22,10,0,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle='#93c5fd';ctx.lineWidth=1.5;
-        ctx.beginPath();ctx.ellipse(ex.x,ex.y,17,7.5,0,0,Math.PI*2);ctx.stroke();
-        if(alignMode){
-          drawWorldCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c',false);
-          drawWorldCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);
-        }
-      }
-    });
-
-    for(const pt of cryptPillars){
-      const q=worldToScreen(pt.wx,pt.wy);
-      renderList.push({
-        sortY:q.y,
-        draw:()=>drawCryptPillar(q.x,q.y,pt.wx,pt.wy,pt.colRad)
-      });
-    }
-
-    for(const e of cryptEnemies){
-      if(e.hp<=0)continue;
-      const q=worldToScreen(e.wx,e.wy);
-      renderList.push({
-        sortY:q.y,
-        draw:()=>drawEnemy(q.x,q.y,e)
-      });
-    }
+    const ex=worldToScreen(cryptExit.wx,cryptExit.wy),near=nearTarget&&nearTarget.id==='crypt_exit';
+    list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
+    for(const pt of cryptPillars){const q=worldToScreen(pt.wx,pt.wy);list.push({sortY:q.y,draw:()=>drawCryptPillar(q.x,q.y,pt)});}
+    for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else{
-    for(const t of treeLayout){
-      const q=worldToScreen(t.wx,t.wy);
-      renderList.push({
-        sortY:q.y,
-        draw:()=>drawTree(q.x,q.y,t.scale,t.tint,t.wx,t.wy,t.colRad||0.34)
-      });
-    }
-
-    for(const b of townLayout){
-      const q=worldToScreen(b.wx,b.wy);
-      const isNear=nearTarget&&nearTarget.id===b.type;
-      renderList.push({
-        sortY:q.y,
-        draw:()=>{
-          if(isNear){
-            ctx.save();
-            ctx.strokeStyle='#f0d18a';
-            ctx.lineWidth=2;
-            ctx.beginPath();ctx.ellipse(q.x,q.y+2,44,20,0,0,Math.PI*2);ctx.stroke();
-            ctx.restore();
-          }
-          drawBuildingSprite(q.x,q.y,b.type,b.scale,b.wx,b.wy);
-        }
-      });
-    }
-
-    const h=worldToScreen(cryptHatch.wx,cryptHatch.wy);
-    const hatchNear=nearTarget&&nearTarget.id==='crypt_hatch';
-    renderList.push({
-      sortY:h.y,
-      draw:()=>{
-        if(hatchNear){
-          ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;
-          ctx.beginPath();ctx.ellipse(h.x,h.y+1,30,14,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-        }
-        ctx.fillStyle='#141118';ctx.beginPath();ctx.ellipse(h.x,h.y,24,11,0,0,Math.PI*2);ctx.fill();
-        ctx.strokeStyle='#c084fc';ctx.lineWidth=1.8;
-        ctx.beginPath();ctx.ellipse(h.x,h.y,19,8.5,0,0,Math.PI*2);ctx.stroke();
-        if(alignMode){
-          drawWorldCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c',false);
-          drawWorldCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);
-        }
-      }
-    });
-
-    const w=worldToScreen(wellPos.wx,wellPos.wy);
-    const wellNear=nearTarget&&nearTarget.id==='well';
-    renderList.push({
-      sortY:w.y,
-      draw:()=>{
-        if(wellNear){
-          ctx.save();
-          ctx.strokeStyle='#f0d18a';
-          ctx.lineWidth=2;
-          ctx.beginPath();ctx.ellipse(w.x,w.y+1,28,13,0,0,Math.PI*2);ctx.stroke();
-          ctx.restore();
-        }
-        ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
-        ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
-        if(alignMode){
-          drawWorldCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c',false);
-          drawWorldCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);
-        }
-      }
-    });
+    for(const t of treeLayout){const q=worldToScreen(t.wx,t.wy);list.push({sortY:q.y,draw:()=>drawTree(q.x,q.y,t)});}
+    for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
+    for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
+    const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
+    list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
+    const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
+    list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
   }
-
-  const px=W/2,py=H*0.42;
-  renderList.push({
-    sortY:py,
-    draw:()=>drawPlayer(px,py)
-  });
-
-  renderList.sort((a,b)=>a.sortY-b.sortY);
-  for(const item of renderList)item.draw();
-
+  const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
+  list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
   drawMinimap();
 }
 
 function frame(t){
-  const dt=Math.min((t-last)/1000||0,0.04);
-  last=t;
+  const dt=Math.min((t-last)/1000||0,0.04);last=t;
   let ax=stick.x,ay=stick.y;
-  if(keys.ArrowLeft||keys.a||keys.A)ax-=1;
-  if(keys.ArrowRight||keys.d||keys.D)ax+=1;
-  if(keys.ArrowUp||keys.w||keys.W)ay-=1;
-  if(keys.ArrowDown||keys.s||keys.S)ay+=1;
-
-  const rawMag=Math.hypot(ax,ay);
-  const normMag=Math.min(1,rawMag);
-  const nx=rawMag>0.001?ax/rawMag:0;
-  const ny=rawMag>0.001?ay/rawMag:0;
-
-  // Progressive speed curve: gentle near center, brisk ramp toward full speed
+  if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
+  if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
+  const rawMag=Math.hypot(ax,ay),normMag=Math.min(1,rawMag),nx=rawMag>0.001?ax/rawMag:0,ny=rawMag>0.001?ay/rawMag:0;
   const speedCurve=normMag>0.14?Math.pow((normMag-0.14)/0.86,0.82)*0.72+0.28:0;
-  const targetVx=nx*speedCurve*MAX_SPEED;
-  const targetVy=ny*speedCurve*MAX_SPEED;
-
-  const rate=normMag>0.14?ACCEL_RATE:DECEL_RATE;
-  const blend=Math.min(1,rate*dt);
-  velX+=(targetVx-velX)*blend;
-  velY+=(targetVy-velY)*blend;
-
-  const curSpeed=Math.hypot(velX,velY);
-  p.moving=curSpeed>14;
-
+  const blend=Math.min(1,(normMag>0.14?ACCEL_RATE:DECEL_RATE)*dt);
+  velX+=(nx*speedCurve*MAX_SPEED-velX)*blend;velY+=(ny*speedCurve*MAX_SPEED-velY)*blend;
+  const curSpeed=Math.hypot(velX,velY);p.moving=curSpeed>14;
   if(p.moving){
-    if(normMag>0.14){
-      p.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;
-    }
-    const dx=velX*dt;
-    const dy=velY*dt;
-    const cur=getWorldCoords();
-    const nextWx=cur.wx+(dx/96)+(dy*0.5)/48;
-    const nextWy=cur.wy+(dy*0.5)/48;
-    setWorldCoords(nextWx,nextWy);
-
-    const speedRatio=Math.min(1.4,curSpeed/MAX_SPEED);
-    stepTimer+=dt*(0.55+0.75*speedRatio);
-    if(stepTimer>=0.31){
-      stepTimer=0;
-      sfx.step(stepParity++);
-    }
-  }else{
-    velX=0;
-    velY=0;
-    stepTimer=0.22;
-  }
+    if(normMag>0.14)p.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;
+    const cur=getWorldCoords(),dx=velX*dt,dy=velY*dt;
+    setWorldCoords(cur.wx+(dx/96)+(dy*0.5)/48,cur.wy+(dy*0.5)/48);
+    stepTimer+=dt*(0.55+0.75*Math.min(1.4,curSpeed/MAX_SPEED));
+    if(stepTimer>=0.31){stepTimer=0;sfx.step(stepParity++);}
+  }else{velX=velY=0;stepTimer=0.22;}
 
   updateCryptCombatAndAi(dt);
-
-  const prevNear=nearTarget?nearTarget.id:null;
-  nearTarget=findNearestLandmark();
-  const curNear=nearTarget?nearTarget.id:null;
-
-  if(nearTarget){
-    zoneEl.textContent=nearTarget.label.toUpperCase();
-    interactBtn.textContent=curNear==='well'?'DRINK':(curNear==='crypt_hatch'?'DESCEND':(curNear==='crypt_exit'?'ASCEND':'ENTER'));
-    interactBtn.classList.add('active');
-    if(curNear!==prevNear)sfx.promptShow();
-  }else{
-    zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT':'ASHEN CROSSING';
-    interactBtn.classList.remove('active');
-  }
-
-  drawScene();
-  requestAnimationFrame(frame);
+  const prevNear=nearTarget?nearTarget.id:null;nearTarget=findNearestLandmark();const curNear=nearTarget?nearTarget.id:null;
+  if(nearTarget){zoneEl.textContent=nearTarget.label.toUpperCase();interactBtn.textContent=nearTarget.btnLabel||'ENTER';interactBtn.classList.add('active');if(curNear!==prevNear)sfx.prompt();}
+  else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT':'ASHEN CROSSING';interactBtn.classList.remove('active');}
+  drawScene();requestAnimationFrame(frame);
 }
 
-function updateStick(e){
-  const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=47,l=Math.hypot(dx,dy),k=l>m?m/l:1;
-  stick.x=dx*k/m;stick.y=dy*k/m;
-  knob.style.left=(43+dx*k)+'px';knob.style.top=(43+dy*k)+'px';
-}
-joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});
-joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
-function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='41px';knob.style.top='41px'}
+function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=45,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left=(41+dx*k)+'px';knob.style.top=(41+dy*k)+'px';}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e);});
+joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e);});
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='39px';knob.style.top='39px';}
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
-addEventListener('keydown',e=>{
-  keys[e.key]=true;
-  if(e.key.startsWith('Arrow'))e.preventDefault();
-  if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){
-    e.preventDefault();
-    triggerInteract();
-  }
-});
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
 addEventListener('keyup',e=>keys[e.key]=false);
 requestAnimationFrame(frame);
 })();
