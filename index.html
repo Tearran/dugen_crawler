@@ -477,7 +477,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=2;
+  const GENERATION_VERSION=3;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -1075,8 +1075,8 @@ function loadCryptDepth(depth,spawnAtDown=false){
   velX=velY=0;currentFloor='crypt';
   const savedPosition=DungeonManager.enter('crypt',depth);
   if(savedPosition)setWorldCoords(savedPosition.wx,savedPosition.wy);
-  else if(spawnAtDown)setWorldCoords(cryptDescend.wx-0.9,cryptDescend.wy-0.9);
-  else setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);
+  else if(spawnAtDown)setWorldCoords(cryptDescend.wx-1.0,cryptDescend.wy-1.0);
+  else setWorldCoords(cryptExit.wx-1.0,cryptExit.wy-1.0);
   nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
