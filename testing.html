@@ -15,16 +15,16 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #hp-fill{width:100%;background:linear-gradient(90deg,#8d2727,#d9483b)}
 #ash-fill{width:65%;background:linear-gradient(90deg,#6e4923,#e39a3b)}
 .bar-val{width:34px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
+.stat-mini{display:flex;justify-content:space-between;margin-top:6px;padding-top:5px;border-top:1px solid #594b3455;font-size:10px;color:#cbb587;font-variant-numeric:tabular-nums}
 
 #title-box{text-align:center;flex:1;padding-top:2px}
 #title{color:#e8d9b8;font-size:12px;letter-spacing:2px;font-weight:700;text-shadow:0 2px 5px #000}
 #zone{color:#a89b82;font-size:10px;letter-spacing:1.2px;margin-top:2px;text-shadow:0 2px 4px #000}
 
 #hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
-.btn-row{display:flex;gap:5px}
+.btn-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .hud-btn{background:linear-gradient(180deg,#2c2732eb,#17141aeb);border:1px solid #9d825099;color:#ead9b5;font-size:11px;font-weight:600;letter-spacing:.6px;padding:6px 9px;border-radius:7px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
 .hud-btn:active{transform:scale(.96);border-color:#f0d18a}
-.hud-btn.muted{color:#8c8272;border-color:#594e3b88}
 .hud-btn.on{border-color:#f0d18a;color:#ffe6a6}
 
 /* Minimap */
@@ -38,8 +38,48 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .nudge-row{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}
 #align-readout{margin-top:5px;font-family:monospace;font-size:10px;color:#cbb587}
 
+/* Equipment, Inventory & Settings Drawer */
+#drawer{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 92px);bottom:calc(env(safe-area-inset-bottom) + 174px);background:linear-gradient(180deg,#221e28f7,#131116fa);border:1px solid #a68952aa;border-radius:10px;box-shadow:0 10px 30px #000d;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
+#drawer.open{display:flex}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #594b3466;background:#1b1820;gap:6px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap}
+.tab-btn{background:#26222c;border:1px solid #78644188;color:#cbb587;font-size:10px;font-weight:700;letter-spacing:.7px;padding:5px 9px;border-radius:6px;cursor:pointer}
+.tab-btn.active{background:linear-gradient(180deg,#473924,#2b2216);border-color:#f0d18a;color:#fff0cb}
+.close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;cursor:pointer}
+.drawer-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+
+/* Paper Doll Layout */
+.doll-grid{display:grid;grid-template-columns:76px 1fr 76px;gap:8px;align-items:center}
+.slot-col{display:flex;flex-direction:column;gap:8px}
+.eq-slot{background:#18151d;border:1px solid #7f6a4588;border-radius:8px;padding:5px;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative}
+.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 10px #e68a2e44}
+.eq-slot-tag{font-size:9px;letter-spacing:.7px;color:#9d8b6a;text-transform:uppercase}
+.eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:2px;line-height:1.15}
+#doll-canvas{width:100%;height:152px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#2e2836,#141218);border:1px solid #6b593b66}
+
+/* Inventory Grid */
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.inv-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:6px;min-height:64px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
+.inv-card:active{transform:scale(.97)}
+.inv-card.equipped{border-color:#68d391;background:#19231e}
+.inv-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.inv-icon{font-size:14px;line-height:1}
+.inv-qty{font-size:10px;font-weight:700;color:#e6d5b2;font-variant-numeric:tabular-nums}
+.inv-name{font-size:10px;font-weight:700;color:#f2e5c6;line-height:1.15;margin-top:4px}
+.inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
+#item-detail{background:#19161e;border:1px solid #7d684477;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35}
+
+/* Settings List */
+.settings-list{display:flex;flex-direction:column;gap:8px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
+.setting-title{font-size:11px;font-weight:700;color:#f2e5c6}
+.setting-sub{font-size:9px;color:#b8a582;margin-top:2px}
+.toggle-btn{background:#2a2530;border:1px solid #8f774999;color:#ead9b5;font-size:10px;font-weight:700;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer;min-width:64px}
+.toggle-btn.active{background:linear-gradient(180deg,#473924,#2b2216);border-color:#f0d18a;color:#ffe6a6}
+.setting-row.upcoming{opacity:.65}
+
 /* Toast / Location Banner */
-#toast{position:fixed;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:11px;letter-spacing:.8px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 16px #000b;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none;white-space:nowrap;z-index:12}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:11px;letter-spacing:.8px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 16px #000b;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none;white-space:nowrap;z-index:16}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* Interact Action Button */
@@ -66,6 +106,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
       <div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div>
       <span id="ash-val" class="bar-val">65</span>
     </div>
+    <div class="stat-mini">
+      <span id="atk-stat">ATK 14</span>
+      <span id="def-stat">DEF 10</span>
+    </div>
   </div>
 
   <div id="title-box">
@@ -75,10 +119,82 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
+      <button id="gear-btn" class="hud-btn" type="button">🛡️ GEAR</button>
+      <button id="bag-btn" class="hud-btn" type="button">🎒 BAG</button>
+      <button id="opt-btn" class="hud-btn" type="button">⚙️ OPT</button>
       <button id="align-btn" class="hud-btn" type="button" aria-label="Toggle Sprite Alignment">🔧 ALIGN</button>
-      <button id="audio-btn" class="hud-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
     </div>
     <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
+  </div>
+</div>
+
+<div id="drawer" role="dialog" aria-label="Equipment, Inventory and Settings">
+  <div class="drawer-head">
+    <div class="tabs">
+      <button id="tab-gear" class="tab-btn active" type="button">PAPER DOLL</button>
+      <button id="tab-bag" class="tab-btn" type="button">INVENTORY</button>
+      <button id="tab-opt" class="tab-btn" type="button">SETTINGS</button>
+    </div>
+    <button id="close-drawer" class="close-btn" type="button">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div id="view-gear">
+      <div class="doll-grid">
+        <div class="slot-col">
+          <button class="eq-slot" data-slot="helm" type="button">
+            <span class="eq-slot-tag">HELM</span>
+            <span class="eq-slot-name" id="slot-helm-name">—</span>
+          </button>
+          <button class="eq-slot" data-slot="weapon" type="button">
+            <span class="eq-slot-tag">WEAPON</span>
+            <span class="eq-slot-name" id="slot-weapon-name">—</span>
+          </button>
+        </div>
+        <canvas id="doll-canvas" width="220" height="152"></canvas>
+        <div class="slot-col">
+          <button class="eq-slot" data-slot="armor" type="button">
+            <span class="eq-slot-tag">ARMOR</span>
+            <span class="eq-slot-name" id="slot-armor-name">—</span>
+          </button>
+          <button class="eq-slot" data-slot="relic" type="button">
+            <span class="eq-slot-tag">RELIC</span>
+            <span class="eq-slot-name" id="slot-relic-name">—</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-bag" style="display:none">
+      <div id="inv-grid" class="inv-grid"></div>
+    </div>
+
+    <div id="view-opt" style="display:none">
+      <div class="settings-list">
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Sound Effects (SFX)</div>
+            <div class="setting-sub">Procedural footsteps, prompts, UI clicks & landmarks</div>
+          </div>
+          <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-title">Control Tip Banner</div>
+            <div class="setting-sub">Show movement & interaction hint above joystick</div>
+          </div>
+          <button id="tip-toggle" class="toggle-btn active" type="button">ON</button>
+        </div>
+        <div class="setting-row upcoming">
+          <div>
+            <div class="setting-title">Camera & Controls</div>
+            <div class="setting-sub">Reserved for upcoming camera & stick options</div>
+          </div>
+          <button class="toggle-btn" type="button" disabled>SOON</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="item-detail">Tap an equipped slot or bag item to equip or consume.</div>
   </div>
 </div>
 
@@ -116,18 +232,22 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const miniCanvas=document.getElementById('minimap'),mctx=miniCanvas.getContext('2d');
+const dollCanvas=document.getElementById('doll-canvas'),dctx=dollCanvas.getContext('2d');
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-const audioBtn=document.getElementById('audio-btn');
-const alignBtn=document.getElementById('align-btn');
-const alignPanel=document.getElementById('align-panel');
-const bldgSelect=document.getElementById('bldg-select');
-const alignReadout=document.getElementById('align-readout');
+const gearBtn=document.getElementById('gear-btn'),bagBtn=document.getElementById('bag-btn'),optBtn=document.getElementById('opt-btn');
+const drawer=document.getElementById('drawer'),closeDrawerBtn=document.getElementById('close-drawer');
+const tabGear=document.getElementById('tab-gear'),tabBag=document.getElementById('tab-bag'),tabOpt=document.getElementById('tab-opt');
+const viewGear=document.getElementById('view-gear'),viewBag=document.getElementById('view-bag'),viewOpt=document.getElementById('view-opt');
+const sfxToggle=document.getElementById('sfx-toggle'),tipToggle=document.getElementById('tip-toggle'),tipEl=document.getElementById('tip');
+const invGrid=document.getElementById('inv-grid'),itemDetail=document.getElementById('item-detail');
+const alignBtn=document.getElementById('align-btn'),alignPanel=document.getElementById('align-panel');
+const bldgSelect=document.getElementById('bldg-select'),alignReadout=document.getElementById('align-readout');
 const resetOffsetBtn=document.getElementById('reset-offset');
 const interactBtn=document.getElementById('interact-btn');
-const toastEl=document.getElementById('toast');
-const zoneEl=document.getElementById('zone');
+const toastEl=document.getElementById('toast'),zoneEl=document.getElementById('zone');
 const hpFill=document.getElementById('hp-fill'),hpVal=document.getElementById('hp-val');
 const ashFill=document.getElementById('ash-fill'),ashVal=document.getElementById('ash-val');
+const atkStat=document.getElementById('atk-stat'),defStat=document.getElementById('def-stat');
 
 // --- Procedural Web Audio Sound Engine ---
 const sfx=(()=>{
@@ -191,6 +311,21 @@ const sfx=(()=>{
     osc.connect(g);g.connect(c.destination);
     osc.start(now);osc.stop(now+0.11);
   }
+  function uiClick(kind='click'){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    const osc=c.createOscillator();
+    const g=c.createGain();
+    osc.type=kind==='equip'?'triangle':'sine';
+    const f0=kind==='equip'?420:620;
+    const f1=kind==='equip'?660:480;
+    osc.frequency.setValueAtTime(f0,now);
+    osc.frequency.exponentialRampToValueAtTime(f1,now+0.07);
+    g.gain.setValueAtTime(0.055,now);
+    g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
+    osc.connect(g);g.connect(c.destination);
+    osc.start(now);osc.stop(now+0.085);
+  }
   function interact(kind='default'){
     const c=ensure();if(!c)return;
     const now=c.currentTime;
@@ -211,18 +346,30 @@ const sfx=(()=>{
       osc.start(t0);osc.stop(t0+0.25);
     });
   }
-  function toggleMute(){
-    muted=!muted;
-    audioBtn.textContent=muted?'🔇 MUTE':'🔊 SFX';
-    audioBtn.classList.toggle('muted',muted);
+  function setMuted(nextMuted){
+    muted=Boolean(nextMuted);
+    sfxToggle.textContent=muted?'OFF':'ON';
+    sfxToggle.classList.toggle('active',!muted);
     if(!muted)promptShow();
     return muted;
   }
-  return {step,promptShow,interact,toggleMute};
+  function isMuted(){return muted;}
+  return {step,promptShow,uiClick,interact,setMuted,isMuted};
 })();
 
-audioBtn.addEventListener('pointerdown',e=>e.stopPropagation());
-audioBtn.addEventListener('click',()=>sfx.toggleMute());
+sfxToggle.addEventListener('click',()=>{
+  const nowMuted=sfx.setMuted(!sfx.isMuted());
+  showToast(nowMuted?'Sound Effects: OFF':'Sound Effects: ON');
+});
+
+tipToggle.addEventListener('click',()=>{
+  const isHidden=tipEl.style.display==='none';
+  tipEl.style.display=isHidden?'block':'none';
+  tipToggle.textContent=isHidden?'ON':'OFF';
+  tipToggle.classList.toggle('active',isHidden);
+  sfx.uiClick('click');
+  showToast(isHidden?'Control Tip: ON':'Control Tip: OFF');
+});
 
 // --- Sprites ---
 const sheet=new Image();
@@ -239,6 +386,210 @@ const BUILDING_DEFS={
   chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,ox:0,oy:44,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
   house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:44,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
+
+// --- Equipment & Inventory State ---
+const ITEMS={
+  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,desc:'+3 DEF · Weathered visor helm.'},
+  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember-tempered crest.'},
+  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,desc:'+8 ATK · Heavy crusader steel.'},
+  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,desc:'+11 ATK · Weighted forge mace.'},
+  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,desc:'+7 DEF · Layered Gothic breastplate.'},
+  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,desc:'+2 ATK, +2 DEF · Warm guiding flame.'},
+  crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
+  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'consumable',icon:'🔥',ash:30,desc:'Restores +30 ASH.'}
+};
+
+const equipped={
+  helm:'iron_bascinet',
+  weapon:'ash_greatsword',
+  armor:'paladin_plate',
+  relic:'ember_lantern'
+};
+
+const inventory=[
+  {itemId:'sanctum_crown',qty:1},
+  {itemId:'ember_flail',qty:1},
+  {itemId:'crimson_draught',qty:3},
+  {itemId:'ash_shard',qty:2}
+];
+
+let selectedSlot='weapon';
+
+function getCombatStats(){
+  let atk=6,def=4;
+  for(const slot of Object.keys(equipped)){
+    const id=equipped[slot];
+    const it=id&&ITEMS[id];
+    if(it){
+      atk+=(it.atk||0);
+      def+=(it.def||0);
+    }
+  }
+  return {atk,def};
+}
+
+function drawPaperDoll(){
+  const w=dollCanvas.width,h=dollCanvas.height;
+  dctx.clearRect(0,0,w,h);
+  dctx.fillStyle='#16131a';
+  dctx.fillRect(0,0,w,h);
+
+  dctx.fillStyle='#2a2433';
+  dctx.beginPath();dctx.ellipse(w/2,h-22,42,12,0,0,Math.PI*2);dctx.fill();
+
+  const cx=w/2,baseY=h-24;
+  const hasHelm=Boolean(equipped.helm);
+  const hasArmor=Boolean(equipped.armor);
+  const hasWeapon=Boolean(equipped.weapon);
+  const hasRelic=Boolean(equipped.relic);
+
+  dctx.fillStyle='#4a3a2d';
+  dctx.fillRect(cx-12,baseY-34,9,32);
+  dctx.fillRect(cx+3,baseY-34,9,32);
+
+  dctx.fillStyle=hasArmor?'#7a7d87':'#4a454f';
+  dctx.beginPath();
+  dctx.moveTo(cx-18,baseY-76);
+  dctx.lineTo(cx+18,baseY-76);
+  dctx.lineTo(cx+14,baseY-34);
+  dctx.lineTo(cx-14,baseY-34);
+  dctx.closePath();
+  dctx.fill();
+  dctx.strokeStyle='#c4a76b';
+  dctx.lineWidth=hasArmor?1.5:0.8;
+  dctx.stroke();
+
+  dctx.fillStyle='#e2b48a';
+  dctx.beginPath();dctx.arc(cx,baseY-90,11,0,Math.PI*2);dctx.fill();
+  if(hasHelm){
+    dctx.fillStyle=equipped.helm==='sanctum_crown'?'#b8863b':'#8c929c';
+    dctx.beginPath();dctx.arc(cx,baseY-92,12.5,Math.PI,0);dctx.lineTo(cx+12.5,baseY-86);dctx.lineTo(cx-12.5,baseY-86);dctx.closePath();
+    dctx.fill();
+    dctx.strokeStyle='#241e29';dctx.lineWidth=1.2;dctx.stroke();
+  }
+
+  if(hasWeapon){
+    dctx.strokeStyle='#d6dde6';
+    dctx.lineWidth=3;
+    dctx.beginPath();
+    dctx.moveTo(cx+24,baseY-24);
+    dctx.lineTo(cx+34,baseY-88);
+    dctx.stroke();
+    dctx.strokeStyle='#c4a76b';
+    dctx.lineWidth=2.5;
+    dctx.beginPath();dctx.moveTo(cx+22,baseY-34);dctx.lineTo(cx+34,baseY-32);dctx.stroke();
+  }
+
+  if(hasRelic){
+    dctx.fillStyle='#e68a2e';
+    dctx.beginPath();dctx.arc(cx-28,baseY-46,5.5,0,Math.PI*2);dctx.fill();
+    dctx.strokeStyle='#c4a76b';dctx.lineWidth=1.5;
+    dctx.strokeRect(cx-32,baseY-52,8,12);
+  }
+}
+
+function renderGearAndInventory(){
+  for(const slot of Object.keys(equipped)){
+    const el=document.getElementById(`slot-${slot}-name`);
+    const it=equipped[slot]&&ITEMS[equipped[slot]];
+    if(el)el.textContent=it?`${it.icon} ${it.name}`:'Empty';
+  }
+  document.querySelectorAll('.eq-slot').forEach(btn=>{
+    btn.classList.toggle('selected',btn.dataset.slot===selectedSlot);
+  });
+
+  invGrid.innerHTML='';
+  inventory.forEach((entry,idx)=>{
+    const it=ITEMS[entry.itemId];
+    if(!it||entry.qty<=0)return;
+    const isEq=it.slot&&equipped[it.slot]===it.id;
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='inv-card'+(isEq?' equipped':'');
+    card.innerHTML=`
+      <div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div>
+      <div class="inv-name">${it.name}</div>
+      <div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():'USE')}</div>
+    `;
+    card.addEventListener('click',()=>{
+      if(it.type==='consumable'){
+        if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
+        if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
+        entry.qty-=1;
+        if(entry.qty<=0)inventory.splice(idx,1);
+        syncHudBars();
+        sfx.uiClick('equip');
+        showToast(`Used ${it.name}`);
+        itemDetail.textContent=`${it.name}: ${it.desc}`;
+      }else if(it.slot){
+        const prevId=equipped[it.slot];
+        equipped[it.slot]=it.id;
+        if(prevId&&prevId!==it.id){
+          const existing=inventory.find(x=>x.itemId===prevId);
+          if(existing)existing.qty+=1;
+          else inventory.push({itemId:prevId,qty:1});
+        }
+        entry.qty-=1;
+        if(entry.qty<=0)inventory.splice(idx,1);
+        selectedSlot=it.slot;
+        syncHudBars();
+        sfx.uiClick('equip');
+        showToast(`Equipped ${it.name}`);
+        itemDetail.textContent=`Equipped ${it.name} in ${it.slot.toUpperCase()}. ${it.desc}`;
+      }
+      renderGearAndInventory();
+    });
+    invGrid.appendChild(card);
+  });
+
+  drawPaperDoll();
+}
+
+document.querySelectorAll('.eq-slot').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    selectedSlot=btn.dataset.slot;
+    const it=equipped[selectedSlot]&&ITEMS[equipped[selectedSlot]];
+    sfx.uiClick('click');
+    if(it){
+      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] ${it.name} — ${it.desc}`;
+    }else{
+      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] Empty slot — open INVENTORY to equip gear.`;
+    }
+    renderGearAndInventory();
+  });
+});
+
+function setDrawerTab(tab){
+  tabGear.classList.toggle('active',tab==='gear');
+  tabBag.classList.toggle('active',tab==='bag');
+  tabOpt.classList.toggle('active',tab==='opt');
+  viewGear.style.display=tab==='gear'?'block':'none';
+  viewBag.style.display=tab==='bag'?'block':'none';
+  viewOpt.style.display=tab==='opt'?'block':'none';
+  itemDetail.style.display=tab==='opt'?'none':'block';
+  sfx.uiClick('click');
+  if(tab!=='opt')renderGearAndInventory();
+}
+
+function openDrawer(tab){
+  drawer.classList.add('open');
+  setDrawerTab(tab);
+}
+function closeDrawer(){
+  drawer.classList.remove('open');
+  sfx.uiClick('click');
+}
+
+[gearBtn,bagBtn,optBtn,closeDrawerBtn,tabGear,tabBag,tabOpt,drawer].forEach(el=>{
+  el.addEventListener('pointerdown',e=>e.stopPropagation());
+});
+gearBtn.addEventListener('click',()=>openDrawer('gear'));
+bagBtn.addEventListener('click',()=>openDrawer('bag'));
+optBtn.addEventListener('click',()=>openDrawer('opt'));
+closeDrawerBtn.addEventListener('click',closeDrawer);
+tabGear.addEventListener('click',()=>setDrawerTab('gear'));
+tabBag.addEventListener('click',()=>setDrawerTab('bag'));
+tabOpt.addEventListener('click',()=>setDrawerTab('opt'));
 
 let alignMode=false;
 function updateAlignReadout(){
@@ -297,8 +648,12 @@ function syncHudBars(){
   hpVal.textContent=Math.round(p.hp);
   ashFill.style.width=ashPct+'%';
   ashVal.textContent=Math.round(p.ash);
+  const stats=getCombatStats();
+  atkStat.textContent=`ATK ${stats.atk}`;
+  defStat.textContent=`DEF ${stats.def}`;
 }
 syncHudBars();
+renderGearAndInventory();
 
 function showToast(msg){
   toastEl.textContent=msg;
