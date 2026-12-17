@@ -477,7 +477,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=4;
+  const GENERATION_VERSION=5;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -1091,9 +1091,23 @@ function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r
 function loadCryptDepth(depth,spawnAtDown=false){
   velX=velY=0;currentFloor='crypt';
   const savedPosition=DungeonManager.enter('crypt',depth);
-  if(savedPosition)setWorldCoords(savedPosition.wx,savedPosition.wy);
-  else if(spawnAtDown)setWorldCoords(cryptDescend.wx-1.0,cryptDescend.wy-1.0);
-  else setWorldCoords(cryptExit.wx-1.0,cryptExit.wy-1.0);
+  // Reuse a saved position only when it still belongs to this generated floor.
+  if(savedPosition&&isCryptFloorAt(savedPosition.wx,savedPosition.wy)){
+    setWorldCoords(savedPosition.wx,savedPosition.wy);
+  }else{
+    // Spawn well inside the room containing the stairs, not beside its boundary.
+    const stair=spawnAtDown?cryptDescend:cryptExit;
+    const candidates=[
+      [stair.wx-1.5,stair.wy-1.5],
+      [stair.wx+1.5,stair.wy-1.5],
+      [stair.wx-1.5,stair.wy+1.5],
+      [stair.wx+1.5,stair.wy+1.5],
+      [stair.wx,stair.wy-2],
+      [stair.wx-2,stair.wy]
+    ];
+    const spawn=candidates.find(([wx,wy])=>isCryptFloorAt(wx,wy))||[stair.wx,stair.wy];
+    setWorldCoords(spawn[0],spawn[1]);
+  }
   nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
