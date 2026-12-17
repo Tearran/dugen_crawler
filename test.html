@@ -1,36 +1,204 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement Test</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif}canvas{display:block;width:100vw;height:100dvh;touch-action:none}
-#title{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:0;right:0;text-align:center;color:#e8d9b8;font-size:12px;letter-spacing:2px;text-shadow:0 2px 5px #000;pointer-events:none}
-#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);width:142px;height:142px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 22px #0009;touch-action:none}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+
+/* Top HUD */
+#hud-top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;z-index:10}
+#status-panel{background:linear-gradient(180deg,#242029e6,#151318eb);border:1px solid #8f774988;border-radius:8px;padding:8px 10px;box-shadow:0 4px 16px #000a;min-width:154px}
+.bar-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:.8px;color:#e6d5b2}
+.bar-row:last-child{margin-bottom:0}
+.bar-label{width:24px;color:#cbb587}
+.bar-track{flex:1;height:7px;background:#0e0c10;border:1px solid #4c412d;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;transition:width .2s ease}
+#hp-fill{width:100%;background:linear-gradient(90deg,#8d2727,#d9483b)}
+#ash-fill{width:65%;background:linear-gradient(90deg,#6e4923,#e39a3b)}
+.bar-val{width:34px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
+
+#title-box{text-align:center;flex:1;padding-top:2px}
+#title{color:#e8d9b8;font-size:12px;letter-spacing:2px;font-weight:700;text-shadow:0 2px 5px #000}
+#zone{color:#a89b82;font-size:10px;letter-spacing:1.2px;margin-top:2px;text-shadow:0 2px 4px #000}
+
+#hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+.hud-btn{background:linear-gradient(180deg,#2c2732eb,#17141aeb);border:1px solid #9d825099;color:#ead9b5;font-size:11px;font-weight:600;letter-spacing:.6px;padding:6px 10px;border-radius:7px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
+.hud-btn:active{transform:scale(.96);border-color:#f0d18a}
+.hud-btn.muted{color:#8c8272;border-color:#594e3b88}
+
+/* Minimap */
+#minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:4px;box-shadow:0 4px 14px #000a}
+#minimap{display:block;width:76px;height:76px;border-radius:5px;background:#1c1a20}
+
+/* Toast / Location Banner */
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:11px;letter-spacing:.8px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 16px #000b;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none;white-space:nowrap;z-index:12}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Interact Action Button (appears near buildings/well) */
+#interact-btn{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 54px);width:74px;height:74px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:11px;font-weight:700;letter-spacing:.8px;text-align:center;line-height:1.2;box-shadow:0 6px 20px #000b,0 0 14px #e68a2e44;cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transform:scale(.88);transition:opacity .18s ease,transform .18s ease;z-index:11}
+#interact-btn.active{opacity:1;pointer-events:auto;transform:scale(1)}
+#interact-btn:active{transform:scale(.94)}
+
+/* Joystick & Tip */
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);width:142px;height:142px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 22px #0009;touch-action:none;z-index:10}
 #knob{position:absolute;left:41px;top:41px;width:56px;height:56px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 12px #000b;pointer-events:none}
-#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#dfd0aa;font-size:11px;text-shadow:0 2px 4px #000;pointer-events:none}
-</style></head><body><canvas id="game"></canvas><div id="title">SANCTUM OF ASH · TOWN MOVEMENT TEST</div><div id="tip">Drag joystick to move · release to stop</div><div id="joy"><div id="knob"></div></div>
+#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#dfd0aa;font-size:11px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:9}
+</style></head><body>
+<canvas id="game"></canvas>
+
+<div id="hud-top">
+  <div id="status-panel">
+    <div class="bar-row">
+      <span class="bar-label">HP</span>
+      <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
+      <span id="hp-val" class="bar-val">100</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">ASH</span>
+      <div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div>
+      <span id="ash-val" class="bar-val">65</span>
+    </div>
+  </div>
+
+  <div id="title-box">
+    <div id="title">SANCTUM OF ASH</div>
+    <div id="zone">ASHEN CROSSING</div>
+  </div>
+
+  <div id="hud-controls">
+    <button id="audio-btn" class="hud-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
+    <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<button id="interact-btn" type="button">INSPECT</button>
+
+<div id="tip">Drag joystick or WASD/Arrows · E/Space or tap INSPECT near landmarks</div>
+<div id="joy"><div id="knob"></div></div>
+
 <script>
 (()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),joy=document.getElementById('joy'),knob=document.getElementById('knob');
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const miniCanvas=document.getElementById('minimap'),mctx=miniCanvas.getContext('2d');
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');
+const audioBtn=document.getElementById('audio-btn');
+const interactBtn=document.getElementById('interact-btn');
+const toastEl=document.getElementById('toast');
+const zoneEl=document.getElementById('zone');
+const hpFill=document.getElementById('hp-fill'),hpVal=document.getElementById('hp-val');
+const ashFill=document.getElementById('ash-fill'),ashVal=document.getElementById('ash-val');
 
-// Player sprite sheet (direct raw GitHub URL)
+// --- Procedural Web Audio Sound Engine ---
+const sfx=(()=>{
+  let actx=null,muted=false,noiseBuf=null;
+  function ensure(){
+    if(muted)return null;
+    if(!actx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      actx=new AC();
+      const len=actx.sampleRate*0.4;
+      noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
+      const data=noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+    }
+    if(actx.state==='suspended')actx.resume().catch(()=>{});
+    return actx;
+  }
+  function step(stepIndex=0){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    // Filtered noise puff for stone/ash footstep
+    if(noiseBuf){
+      const src=c.createBufferSource();
+      src.buffer=noiseBuf;
+      const filter=c.createBiquadFilter();
+      filter.type='bandpass';
+      const pitchShift=stepIndex%2===0?1.0:0.88;
+      filter.frequency.setValueAtTime(340*pitchShift,now);
+      filter.frequency.exponentialRampToValueAtTime(115,now+0.075);
+      filter.Q.value=2.4;
+      const g=c.createGain();
+      g.gain.setValueAtTime(0.08,now);
+      g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
+      src.connect(filter);filter.connect(g);g.connect(c.destination);
+      src.start(now);src.stop(now+0.085);
+    }
+    // Subtle low stone thud
+    const osc=c.createOscillator();
+    const og=c.createGain();
+    osc.type='triangle';
+    osc.frequency.setValueAtTime((stepIndex%2===0?115:98),now);
+    osc.frequency.exponentialRampToValueAtTime(42,now+0.065);
+    og.gain.setValueAtTime(0.055,now);
+    og.gain.exponentialRampToValueAtTime(0.001,now+0.07);
+    osc.connect(og);og.connect(c.destination);
+    osc.start(now);osc.stop(now+0.075);
+  }
+  function promptShow(){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    const osc=c.createOscillator();
+    const g=c.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(520,now);
+    osc.frequency.exponentialRampToValueAtTime(780,now+0.09);
+    g.gain.setValueAtTime(0.05,now);
+    g.gain.exponentialRampToValueAtTime(0.001,now+0.1);
+    osc.connect(g);g.connect(c.destination);
+    osc.start(now);osc.stop(now+0.11);
+  }
+  function interact(kind='default'){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    const notes=kind==='forge'?[220,330,440,660]
+      :kind==='blessing'?[392,493.88,587.33,783.99]
+      :kind==='well'?[587.33,440,329.63]
+      :[330,440,554.37];
+    notes.forEach((freq,i)=>{
+      const osc=c.createOscillator();
+      const g=c.createGain();
+      osc.type=kind==='forge'?'sawtooth':'triangle';
+      const t0=now+i*0.055;
+      osc.frequency.setValueAtTime(freq,t0);
+      g.gain.setValueAtTime(0.001,t0);
+      g.gain.linearRampToValueAtTime(0.065,t0+0.015);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+0.24);
+      osc.connect(g);g.connect(c.destination);
+      osc.start(t0);osc.stop(t0+0.25);
+    });
+  }
+  function toggleMute(){
+    muted=!muted;
+    audioBtn.textContent=muted?'🔇 MUTE':'🔊 SFX';
+    audioBtn.classList.toggle('muted',muted);
+    if(!muted)promptShow();
+    return muted;
+  }
+  return {step,promptShow,interact,toggleMute};
+})();
+
+audioBtn.addEventListener('pointerdown',e=>{e.stopPropagation();});
+audioBtn.addEventListener('click',()=>sfx.toggleMute());
+
+// --- Sprites ---
 const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
 
-// 3x2 Building sprite atlas (direct raw GitHub URL)
 const buildingSheet=new Image();
 buildingSheet.crossOrigin='anonymous';
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 let buildingAtlas=null;
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.93,scale:0.46},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.91,scale:0.44},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.92,scale:0.46},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.96,scale:0.52},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.94,scale:0.48},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.92,scale:0.42}
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.93,scale:0.46,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.91,scale:0.44,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.92,scale:0.46,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.96,scale:0.52,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.94,scale:0.48,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.92,scale:0.42,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
 
-// Flood-fill outer white background to transparent once loaded
 buildingSheet.onload=()=>{
   const w=buildingSheet.naturalWidth,h=buildingSheet.naturalHeight;
   const off=document.createElement('canvas');
@@ -69,13 +237,90 @@ buildingSheet.onload=()=>{
   }
 };
 
-let W=0,H=0,dpr=1,last=0;
-const p={x:0,y:0,dir:0,moving:false};
+// --- Game State ---
+let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0;
+const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false};
 const keys={};
-
-// Sprite columns are ordered: down, down-right, right, up-right, up, up-left, left, down-left.
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
+
+const townLayout=[
+  {wx:-5,wy:-4,type:'town_hall',scale:1.05},
+  {wx: 4,wy:-5,type:'inn',scale:1.0},
+  {wx:-6,wy: 4,type:'blacksmith',scale:1.0},
+  {wx: 5,wy: 4,type:'general_store',scale:1.0},
+  {wx:-1,wy:-7,type:'chapel',scale:1.0},
+  {wx: 2,wy: 7,type:'house',scale:1.0}
+];
+
+const wellPos={wx:-2,wy:1};
+let nearTarget=null;
+
+function syncHudBars(){
+  const hpPct=Math.max(0,Math.min(100,(p.hp/p.maxHp)*100));
+  const ashPct=Math.max(0,Math.min(100,(p.ash/p.maxAsh)*100));
+  hpFill.style.width=hpPct+'%';
+  hpVal.textContent=Math.round(p.hp);
+  ashFill.style.width=ashPct+'%';
+  ashVal.textContent=Math.round(p.ash);
+}
+syncHudBars();
+
+function showToast(msg){
+  toastEl.textContent=msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2100);
+}
+
+function getWorldCoords(){
+  // Invert worldToScreen: screenCenter = worldToScreen(wx, wy) when player is at (p.x, p.y)
+  const wy=p.y/48;
+  const wx=p.x/96+wy;
+  return {wx,wy};
+}
+
+function findNearestLandmark(){
+  const {wx,wy}=getWorldCoords();
+  let best=null,bestDist=2.35;
+  for(const b of townLayout){
+    const d=Math.hypot(b.wx-wx,b.wy-wy);
+    if(d<bestDist){
+      bestDist=d;
+      const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type};
+    }
+  }
+  const wd=Math.hypot(wellPos.wx-wx,wellPos.wy-wy);
+  if(wd<1.85&&wd<bestDist){
+    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy};
+  }
+  return best;
+}
+
+function triggerInteract(){
+  if(!nearTarget)return;
+  if(nearTarget.type==='chapel'){
+    p.hp=p.maxHp;
+    p.ash=Math.min(p.maxAsh,p.ash+10);
+  }else if(nearTarget.type==='inn'){
+    p.hp=Math.min(p.maxHp,p.hp+25);
+  }else if(nearTarget.id==='well'){
+    p.hp=Math.min(p.maxHp,p.hp+15);
+  }else if(nearTarget.type==='blacksmith'){
+    p.ash=Math.min(p.maxAsh,p.ash+20);
+  }else if(nearTarget.type==='general_store'){
+    p.ash=Math.min(p.maxAsh,p.ash+15);
+  }else if(nearTarget.type==='town_hall'){
+    p.ash=Math.min(p.maxAsh,p.ash+10);
+  }
+  syncHudBars();
+  sfx.interact(nearTarget.sound);
+  showToast(`${nearTarget.label} — ${nearTarget.action}`);
+}
+
+interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+interactBtn.addEventListener('click',triggerInteract);
 
 function resize(){
   dpr=Math.min(devicePixelRatio||1,2);
@@ -117,7 +362,6 @@ function drawBuildingSprite(x,y,type,extraScale=1){
     ctx.drawImage(srcImg,sx,sy,cellW,cellH,dx,dy,dw,dh);
     return;
   }
-  // Placeholder while remote image loads
   ctx.save();
   ctx.translate(x,y);
   ctx.fillStyle='#17151a';
@@ -148,6 +392,45 @@ function drawPlayer(x,y){
   }
 }
 
+function drawMinimap(){
+  const mw=miniCanvas.width,mh=miniCanvas.height;
+  mctx.clearRect(0,0,mw,mh);
+  mctx.fillStyle='#19171d';
+  mctx.fillRect(0,0,mw,mh);
+
+  const mapPt=(wx,wy)=>({
+    x:mw/2+wx*3.4,
+    y:mh/2+wy*3.4
+  });
+
+  // Town bounds diamond
+  mctx.strokeStyle='#4e4537';
+  mctx.lineWidth=1;
+  const top=mapPt(-10,-10),right=mapPt(10,-10),bot=mapPt(10,10),left=mapPt(-10,10);
+  mctx.beginPath();
+  mctx.moveTo(top.x,top.y);mctx.lineTo(right.x,right.y);
+  mctx.lineTo(bot.x,bot.y);mctx.lineTo(left.x,left.y);
+  mctx.closePath();mctx.stroke();
+
+  // Buildings
+  for(const b of townLayout){
+    const pt=mapPt(b.wx,b.wy);
+    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#b8a682';
+    mctx.fillRect(pt.x-2,pt.y-2,4,4);
+  }
+
+  // Well
+  const wp=mapPt(wellPos.wx,wellPos.wy);
+  mctx.fillStyle='#6fa3c7';
+  mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
+
+  // Player dot
+  const {wx,wy}=getWorldCoords();
+  const pp=mapPt(wx,wy);
+  mctx.fillStyle='#ff594a';
+  mctx.beginPath();mctx.arc(pp.x,pp.y,2.8,0,Math.PI*2);mctx.fill();
+}
+
 function drawScene(){
   ctx.fillStyle='#28282b';
   ctx.fillRect(0,0,W,H);
@@ -165,67 +448,97 @@ function drawScene(){
     }
   }
 
-  // Town layout using all 6 buildings from the sprite sheet
-  const townLayout=[
-    {wx:-5,wy:-4,type:'town_hall',scale:1.05},
-    {wx: 4,wy:-5,type:'inn',scale:1.0},
-    {wx:-6,wy: 4,type:'blacksmith',scale:1.0},
-    {wx: 5,wy: 4,type:'general_store',scale:1.0},
-    {wx:-1,wy:-7,type:'chapel',scale:1.0},
-    {wx: 2,wy: 7,type:'house',scale:1.0}
-  ];
-
-  // Build depth-sorted render list (buildings + well + player)
   const renderList=[];
 
   for(const b of townLayout){
     const q=worldToScreen(b.wx,b.wy);
+    const isNear=nearTarget&&nearTarget.id===b.type;
     renderList.push({
       sortY:q.y,
-      draw:()=>drawBuildingSprite(q.x,q.y,b.type,b.scale)
+      draw:()=>{
+        if(isNear){
+          ctx.save();
+          ctx.strokeStyle='#f0d18a';
+          ctx.lineWidth=2;
+          ctx.beginPath();ctx.ellipse(q.x,q.y+2,44,20,0,0,Math.PI*2);ctx.stroke();
+          ctx.restore();
+        }
+        drawBuildingSprite(q.x,q.y,b.type,b.scale);
+      }
     });
   }
 
   // Town well
-  const w=worldToScreen(-2,1);
+  const w=worldToScreen(wellPos.wx,wellPos.wy);
+  const wellNear=nearTarget&&nearTarget.id==='well';
   renderList.push({
     sortY:w.y,
     draw:()=>{
+      if(wellNear){
+        ctx.save();
+        ctx.strokeStyle='#f0d18a';
+        ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(w.x,w.y+1,28,13,0,0,Math.PI*2);ctx.stroke();
+        ctx.restore();
+      }
       ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
       ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
     }
   });
 
-  // Player (always drawn at screen center, sorted against world objects by foot Y)
   const px=W/2,py=H*0.42;
   renderList.push({
     sortY:py,
     draw:()=>drawPlayer(px,py)
   });
 
-  // Painter's algorithm sort by screen-space ground Y
   renderList.sort((a,b)=>a.sortY-b.sortY);
   for(const item of renderList)item.draw();
+
+  drawMinimap();
 }
 
 function frame(t){
   const dt=Math.min((t-last)/1000||0,0.04);
   last=t;
   let ax=stick.x,ay=stick.y;
-  if(keys.ArrowLeft||keys.a)ax-=1;
-  if(keys.ArrowRight||keys.d)ax+=1;
-  if(keys.ArrowUp||keys.w)ay-=1;
-  if(keys.ArrowDown||keys.s)ay+=1;
+  if(keys.ArrowLeft||keys.a||keys.A)ax-=1;
+  if(keys.ArrowRight||keys.d||keys.D)ax+=1;
+  if(keys.ArrowUp||keys.w||keys.W)ay-=1;
+  if(keys.ArrowDown||keys.s||keys.S)ay+=1;
   const l=Math.hypot(ax,ay);
   if(l>1){ax/=l;ay/=l;}
   p.moving=Math.hypot(ax,ay)>0.14;
+
   if(p.moving){
     p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
     const vx=ax*dt*155,vy=ay*dt*155;
     p.x+=vx;
     p.y+=vy*0.5;
+    stepTimer+=dt*(0.7+0.3*Math.min(1,l));
+    if(stepTimer>=0.31){
+      stepTimer=0;
+      sfx.step(stepParity++);
+    }
+  }else{
+    stepTimer=0.22;
   }
+
+  const prevNear=nearTarget?nearTarget.id:null;
+  nearTarget=findNearestLandmark();
+  const curNear=nearTarget?nearTarget.id:null;
+
+  if(nearTarget){
+    zoneEl.textContent=nearTarget.label.toUpperCase();
+    interactBtn.textContent=curNear==='well'?'DRINK':'ENTER';
+    interactBtn.classList.add('active');
+    if(curNear!==prevNear)sfx.promptShow();
+  }else{
+    zoneEl.textContent='ASHEN CROSSING';
+    interactBtn.classList.remove('active');
+  }
+
   drawScene();
   requestAnimationFrame(frame);
 }
@@ -239,7 +552,14 @@ joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(
 joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
 function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='41px';knob.style.top='41px'}
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key.startsWith('Arrow'))e.preventDefault();
+  if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){
+    e.preventDefault();
+    triggerInteract();
+  }
+});
 addEventListener('keyup',e=>keys[e.key]=false);
 requestAnimationFrame(frame);
 })();
