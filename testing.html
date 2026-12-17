@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Quests, Crafting &amp; Town NPCs</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Paths, Walls &amp; Town NPCs</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
@@ -296,7 +296,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <div id="toast"></div>
 <button id="interact-btn" type="button">INSPECT</button>
 
-<div id="tip">Drag joystick or WASD/Arrows · Talk to town NPCs, craft with 🔨, or descend hatch</div>
+<div id="tip">Drag joystick or WASD/Arrows · Follow cobblestone paths to NPCs, Forge, or Crypt</div>
 <div id="joy"><div id="knob"></div></div>
 
 <script>
@@ -506,7 +506,7 @@ const treeLayout=[
   {wx:-9.4,wy: 7.5,scale:1.08,colRad:0.35,tint:'#364734'},
   {wx:-2.5,wy: 9.6,scale:1.15,colRad:0.37,tint:'#3f5239'},
   {wx: 8.8,wy: 8.4,scale:1.20,colRad:0.38,tint:'#344533'},
-  {wx: 0.8,wy:-2.6,scale:0.82,colRad:0.28,tint:'#4a5d41'},
+  {wx: 1.4,wy:-2.4,scale:0.82,colRad:0.28,tint:'#4a5d41'},
   {wx:-3.8,wy: 1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
 ];
 
@@ -1091,6 +1091,45 @@ function getWorldCoords(){
   return {wx,wy};
 }
 
+// --- Ground Path & Perimeter Wall Topology ---
+function getTownTileType(a,b){
+  // Central cobblestone town square around the Ash Well
+  if(a>=-3&&a<=1&&b>=-2&&b<=3)return 'cobble';
+  // North avenue to Saint's Chapel & North Gate
+  if(a>=-1&&a<=0&&b>=-11&&b<=-2)return 'cobble';
+  // South avenue to Crypt Descent & South Gate
+  if(a>=0&&a<=1&&b>=3&&b<=11)return 'cobble';
+  // West lane toward Warden Hall & Cinder Forge
+  if(b>=0&&b<=1&&a>=-6&&a<=-3)return 'cobble';
+  if(a>=-5&&a<=-4&&b>=-4&&b<=4)return 'dirt';
+  // East lane toward Ashfall Inn & Relic & Sundries
+  if(b>=0&&b<=1&&a>=1&&a<=5)return 'cobble';
+  if(a>=3&&a<=4&&b>=-5&&b<=4)return 'dirt';
+  // Spur to Stone Cottage
+  if(b>=6&&b<=7&&a>=0&&a<=2)return 'dirt';
+  // Border trim around cobblestone plaza
+  if(a>=-4&&a<=2&&b>=-3&&b<=4)return 'dirt';
+  // Outer forest edge vs inner town meadow
+  if(Math.abs(a)>=9||Math.abs(b)>=9)return 'forest_grass';
+  return 'grass';
+}
+
+function getPerimeterWallCells(floor){
+  const ring=floor==='crypt'?9:12;
+  const cells=[];
+  for(let i=-ring;i<=ring;i++){
+    const isTownNorthGate=floor==='town'&&(i===-1||i===0);
+    const isTownSouthGate=floor==='town'&&(i===0||i===1);
+    if(!isTownNorthGate)cells.push({wx:i,wy:-ring,pillar:Math.abs(i)===ring||i%4===0});
+    if(!isTownSouthGate)cells.push({wx:i,wy:ring,pillar:Math.abs(i)===ring||i%4===0});
+  }
+  for(let j=-ring+1;j<=ring-1;j++){
+    cells.push({wx:-ring,wy:j,pillar:j%4===0});
+    cells.push({wx:ring,wy:j,pillar:j%4===0});
+  }
+  return cells;
+}
+
 function resolveCircleList(x,y,colRad,circles){
   let rx=x,ry=y;
   for(const c of circles){
@@ -1401,6 +1440,66 @@ function drawTile(x,y,w,h,color,stroke='#242329'){
   ctx.stroke();
 }
 
+function drawIsoWallBlock(x,y,isCrypt,isPillar){
+  const hw=48,hh=24;
+  const h=isCrypt?(isPillar?66:56):(isPillar?32:22);
+  const topFill=isCrypt?(isPillar?'#4f485a':'#423c4c'):(isPillar?'#787169':'#686159');
+  const leftFill=isCrypt?(isPillar?'#312c39':'#292530'):(isPillar?'#514c46':'#47423d');
+  const rightFill=isCrypt?(isPillar?'#231f29':'#1d1a22'):(isPillar?'#3d3934':'#35312d');
+  const stroke=isCrypt?'#141218':'#262320';
+
+  // Left vertical face
+  ctx.beginPath();
+  ctx.moveTo(x-hw,y-h);
+  ctx.lineTo(x,y+hh-h);
+  ctx.lineTo(x,y+hh);
+  ctx.lineTo(x-hw,y);
+  ctx.closePath();
+  ctx.fillStyle=leftFill;
+  ctx.fill();
+  ctx.strokeStyle=stroke;
+  ctx.lineWidth=1;
+  ctx.stroke();
+
+  // Right vertical face
+  ctx.beginPath();
+  ctx.moveTo(x,y+hh-h);
+  ctx.lineTo(x+hw,y-h);
+  ctx.lineTo(x+hw,y);
+  ctx.lineTo(x,y+hh);
+  ctx.closePath();
+  ctx.fillStyle=rightFill;
+  ctx.fill();
+  ctx.strokeStyle=stroke;
+  ctx.lineWidth=1;
+  ctx.stroke();
+
+  // Top cap diamond
+  ctx.beginPath();
+  ctx.moveTo(x,y-hh-h);
+  ctx.lineTo(x+hw,y-h);
+  ctx.lineTo(x,y+hh-h);
+  ctx.lineTo(x-hw,y-h);
+  ctx.closePath();
+  ctx.fillStyle=topFill;
+  ctx.fill();
+  ctx.strokeStyle=stroke;
+  ctx.lineWidth=1;
+  ctx.stroke();
+
+  // Crypt wall sconce ember on pillars
+  if(isCrypt&&isPillar){
+    ctx.fillStyle='#ff9d3b';
+    ctx.beginPath();
+    ctx.arc(x,y-h+14,3.4,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle='#ff9d3b33';
+    ctx.beginPath();
+    ctx.arc(x,y-h+14,10,0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
 function drawWorldBoxDebug(wx,wy,hw,hd,strokeColor='#38bdf8'){
   const p0=worldToScreen(wx-hw,wy-hd);
   const p1=worldToScreen(wx+hw,wy-hd);
@@ -1641,8 +1740,8 @@ function drawMinimap(){
     y:mh/2+wy*scale
   });
 
-  mctx.strokeStyle='#5e523d';
-  mctx.lineWidth=1;
+  mctx.strokeStyle='#7a6d56';
+  mctx.lineWidth=1.5;
   const top=mapPt(-bound,-bound);
   const right=mapPt(bound,-bound);
   const bot=mapPt(bound,bound);
@@ -1668,6 +1767,16 @@ function drawMinimap(){
       mctx.fillRect(np.x-1.8,np.y-1.8,3.6,3.6);
     }
   }else{
+    // Draw main cobblestone cross paths on minimap
+    mctx.strokeStyle='#57514b';
+    mctx.lineWidth=2.5;
+    const pN=mapPt(-0.5,-bound),pS=mapPt(0.5,bound);
+    const pW=mapPt(-5.5,0.5),pE=mapPt(5.5,0.5);
+    mctx.beginPath();
+    mctx.moveTo(pN.x,pN.y);mctx.lineTo(pS.x,pS.y);
+    mctx.moveTo(pW.x,pW.y);mctx.lineTo(pE.x,pE.y);
+    mctx.stroke();
+
     for(const t of treeLayout){
       const pt=mapPt(t.wx,t.wy);
       mctx.fillStyle='#4b6344';
@@ -1699,33 +1808,67 @@ function drawMinimap(){
 
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle=currentFloor==='crypt'?'#15131a':'#28282b';
+  ctx.fillStyle=currentFloor==='crypt'?'#131118':'#202320';
   ctx.fillRect(0,0,W,H);
 
   const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
 
-  for(let a=-13;a<=13;a++){
+  for(let a=-14;a<=14;a++){
     for(let b=-15;b<=15;b++){
       const q=worldToScreen(a,b);
       if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
       const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
+      const checker=(a+b)&1;
       if(currentFloor==='crypt'){
-        const cFloor=((a+b)&1)?'#2a2633':'#23202b';
-        const cVoid='#121016';
+        const cFloor=checker?'#2b2735':'#23202c';
+        const cVoid='#121017';
         drawTile(q.x,q.y,96,48,inside?cFloor:cVoid,'#1b1822');
+        if(inside&&((a*5+b*11)&7)===0){
+          ctx.fillStyle='#3a3447';
+          ctx.fillRect(q.x-5,q.y-2,10,3);
+        }
       }else{
-        const baseColor=((a+b)&1)?'#514c49':'#494744';
-        const edgeColor=((a+b)&1)?'#3a393d':'#333236';
-        drawTile(q.x,q.y,96,48,inside?baseColor:edgeColor);
-        if(inside&&(a*7+b*3)%17===0){
-          ctx.fillStyle='#6c6255';
-          ctx.fillRect(q.x-3,q.y-2,7,3);
+        if(!inside){
+          drawTile(q.x,q.y,96,48,checker?'#283027':'#232a22','#1c211b');
+          continue;
+        }
+        const tType=getTownTileType(a,b);
+        if(tType==='cobble'){
+          drawTile(q.x,q.y,96,48,checker?'#635d57':'#58524c','#3d3834');
+          ctx.fillStyle='#787169';
+          ctx.fillRect(q.x-7,q.y-3,6,3);
+          ctx.fillRect(q.x+3,q.y+1,5,3);
+        }else if(tType==='dirt'){
+          drawTile(q.x,q.y,96,48,checker?'#5c4c3c':'#524335','#3b3026');
+          if(((a*3+b*7)&3)===0){
+            ctx.fillStyle='#6e5c49';
+            ctx.fillRect(q.x-3,q.y-1,5,2);
+          }
+        }else if(tType==='forest_grass'){
+          drawTile(q.x,q.y,96,48,checker?'#374534':'#313e2f','#263024');
+        }else{
+          drawTile(q.x,q.y,96,48,checker?'#424f3c':'#3b4736','#2c3528');
+          if(((a*7+b*3)%13)===0){
+            ctx.fillStyle='#53634b';
+            ctx.fillRect(q.x-2,q.y-2,4,3);
+          }
         }
       }
     }
   }
 
   const renderList=[];
+
+  // Depth-sorted perimeter stone walls for both Town & Crypt
+  const wallCells=getPerimeterWallCells(currentFloor);
+  for(const wc of wallCells){
+    const q=worldToScreen(wc.wx,wc.wy);
+    if(q.x<-90||q.x>W+90||q.y<-90||q.y>H+110)continue;
+    renderList.push({
+      sortY:q.y+14,
+      draw:()=>drawIsoWallBlock(q.x,q.y,currentFloor==='crypt',wc.pillar)
+    });
+  }
 
   if(currentFloor==='crypt'){
     const ex=worldToScreen(cryptExit.wx,cryptExit.wy);
