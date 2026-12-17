@@ -64,7 +64,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
 #item-detail{background:#19161e;border:1px solid #7d684488;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
 
-/* Settings List & Embedded Alignment */
+/* Settings List & Embedded Alignment/Scale */
 .settings-list{display:flex;flex-direction:column;gap:8px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
 .setting-title{font-size:11px;font-weight:700;color:#f2e5c6}
@@ -201,22 +201,22 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
       <div class="setting-row">
         <div>
-          <div class="setting-title">Sprite Alignment Bounds</div>
-          <div class="setting-sub">Show anchor markers &amp; offsets on buildings</div>
+          <div class="setting-title">Sprite &amp; Activation Bounds</div>
+          <div class="setting-sub">Show building anchor boxes &amp; activation rings</div>
         </div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
 
       <div class="align-box">
         <div>
-          <label for="bldg-select">Building Offset:</label>
+          <label for="bldg-select">Building Tune:</label>
           <select id="bldg-select">
-            <option value="inn">Inn (0,0)</option>
-            <option value="general_store">General Store (1,0)</option>
-            <option value="blacksmith">Blacksmith (2,0)</option>
-            <option value="town_hall">Town Hall (0,1)</option>
-            <option value="chapel">Chapel (1,1)</option>
-            <option value="house">Residential House (2,1)</option>
+            <option value="inn">Ashfall Inn</option>
+            <option value="general_store">Relic &amp; Sundries</option>
+            <option value="blacksmith">Cinder Forge</option>
+            <option value="town_hall">Warden Hall</option>
+            <option value="chapel">Saint’s Chapel</option>
+            <option value="house">Stone Cottage</option>
           </select>
         </div>
         <div class="nudge-row">
@@ -226,6 +226,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
           <button type="button" data-dy="4">↓ +4</button>
           <button type="button" data-dx="1">+1 →</button>
           <button type="button" data-dx="4">+4 →</button>
+          <button type="button" data-ds="-0.03">Scale -</button>
+          <button type="button" data-ds="0.03">Scale +</button>
           <button type="button" id="reset-offset">Reset</button>
         </div>
         <div id="align-readout"></div>
@@ -392,7 +394,9 @@ tipToggle.addEventListener('click',()=>{
   showToast(isHidden?'Control Tip: ON':'Control Tip: OFF');
 });
 
-// --- Sprites ---
+// --- Sprites & World Scale Config ---
+const TOWN_BOUND=11.2;
+
 const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
 
@@ -400,13 +404,27 @@ const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:44,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,ox:0,oy:44,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:44,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,ox:0,oy:44,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,ox:0,oy:44,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:44,name:'Stone Cottage',action:'Checked quiet dwelling'}
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.75,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.5,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
+
+const treeLayout=[
+  {wx:-9.5,wy:-8.5,scale:1.12,tint:'#3b4d38'},
+  {wx:-4.0,wy:-9.8,scale:0.96,tint:'#46593e'},
+  {wx: 3.5,wy:-9.6,scale:1.18,tint:'#354634'},
+  {wx: 9.2,wy:-7.8,scale:1.05,tint:'#41543b'},
+  {wx:-9.8,wy:-1.5,scale:1.22,tint:'#384b36'},
+  {wx: 9.6,wy:-1.2,scale:0.98,tint:'#45583d'},
+  {wx:-9.4,wy: 7.5,scale:1.08,tint:'#364734'},
+  {wx:-2.5,wy: 9.6,scale:1.15,tint:'#3f5239'},
+  {wx: 8.8,wy: 8.4,scale:1.20,tint:'#344533'},
+  {wx: 0.8,wy:-2.6,scale:0.82,tint:'#4a5d41'},
+  {wx:-3.8,wy: 1.4,scale:0.88,tint:'#43563c'}
+];
 
 // --- Equipment & 8-Slot Inventory State ---
 const ITEMS={
@@ -656,7 +674,7 @@ let alignMode=false;
 function updateAlignReadout(){
   const key=bldgSelect.value;
   const d=BUILDING_DEFS[key];
-  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, anchorY=${d.anchorY}`;
+  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}, rad=${d.radius}`;
 }
 updateAlignReadout();
 
@@ -665,21 +683,24 @@ alignToggle.addEventListener('click',()=>{
   alignToggle.textContent=alignMode?'ON':'OFF';
   alignToggle.classList.toggle('active',alignMode);
   sfx.uiClick('click');
-  showToast(alignMode?'Alignment Bounds: ON':'Alignment Bounds: OFF');
+  showToast(alignMode?'Bounds & Rings: ON':'Bounds & Rings: OFF');
 });
 bldgSelect.addEventListener('change',updateAlignReadout);
-optDrawer.querySelectorAll('button[data-dx],button[data-dy]').forEach(btn=>{
+optDrawer.querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const d=BUILDING_DEFS[bldgSelect.value];
     if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
     if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
+    if(btn.dataset.ds){
+      d.scale=Math.max(0.25,Math.min(0.85,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
+    }
     sfx.uiClick('click');
     updateAlignReadout();
   });
 });
 resetOffsetBtn.addEventListener('click',()=>{
   const d=BUILDING_DEFS[bldgSelect.value];
-  d.ox=0;d.oy=44;
+  d.ox=0;d.oy=44;d.scale=d.baseScale;
   sfx.uiClick('click');
   updateAlignReadout();
 });
@@ -692,15 +713,15 @@ const keys={};
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
 const townLayout=[
-  {wx:-5,wy:-4,type:'town_hall',scale:1.05},
-  {wx: 4,wy:-5,type:'inn',scale:1.0},
-  {wx:-6,wy: 4,type:'blacksmith',scale:1.0},
-  {wx: 5,wy: 4,type:'general_store',scale:1.0},
-  {wx:-1,wy:-7,type:'chapel',scale:1.0},
-  {wx: 2,wy: 7,type:'house',scale:1.0}
+  {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},
+  {wx: 4.4,wy:-5.2,type:'inn',scale:1.0},
+  {wx:-6.2,wy: 4.2,type:'blacksmith',scale:1.0},
+  {wx: 5.2,wy: 4.2,type:'general_store',scale:1.0},
+  {wx:-0.8,wy:-7.2,type:'chapel',scale:1.0},
+  {wx: 2.2,wy: 7.0,type:'house',scale:1.0}
 ];
 
-const wellPos={wx:-2,wy:1};
+const wellPos={wx:-1.8,wy:0.8,radius:1.65};
 let nearTarget=null;
 
 function syncHudBars(){
@@ -734,20 +755,30 @@ function getWorldCoords(){
   return {wx,wy};
 }
 
+function setWorldCoords(wx,wy){
+  const clampedWx=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx));
+  const clampedWy=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
+  p.y=clampedWy*48;
+  p.x=(clampedWx-clampedWy)*96;
+}
+
 function findNearestLandmark(){
   const {wx,wy}=getWorldCoords();
-  let best=null,bestDist=2.35;
+  let best=null,bestRatio=1;
   for(const b of townLayout){
+    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+    const rad=def.radius||2.3;
     const d=Math.hypot(b.wx-wx,b.wy-wy);
-    if(d<bestDist){
-      bestDist=d;
-      const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type};
+    const ratio=d/rad;
+    if(ratio<=1&&ratio<bestRatio){
+      bestRatio=ratio;
+      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type,radius:rad};
     }
   }
   const wd=Math.hypot(wellPos.wx-wx,wellPos.wy-wy);
-  if(wd<1.85&&wd<bestDist){
-    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy};
+  const wRatio=wd/wellPos.radius;
+  if(wRatio<=1&&wRatio<bestRatio){
+    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy,radius:wellPos.radius};
   }
   return best;
 }
@@ -820,6 +851,12 @@ function drawBuildingSprite(x,y,type,extraScale=1){
       ctx.strokeStyle='#49d17c88';
       ctx.lineWidth=1;
       ctx.strokeRect(dx,dy,dw,dh);
+      ctx.strokeStyle='#f0d18a66';
+      ctx.setLineDash([4,4]);
+      ctx.beginPath();
+      ctx.ellipse(x,y+2,(def.radius||2.3)*42,(def.radius||2.3)*20,0,0,Math.PI*2);
+      ctx.stroke();
+      ctx.setLineDash([]);
       ctx.fillStyle='#ff4d4d';
       ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
       ctx.restore();
@@ -832,6 +869,30 @@ function drawBuildingSprite(x,y,type,extraScale=1){
   ctx.beginPath();ctx.ellipse(0,5,49,18,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#5b5550';
   ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+function drawTree(x,y,scale=1,tint='#3b4d38'){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  ctx.fillStyle='#09080b88';
+  ctx.beginPath();ctx.ellipse(0,2,20,9,0,0,Math.PI*2);ctx.fill();
+
+  ctx.fillStyle='#4a3525';
+  ctx.fillRect(-4,-24,8,25);
+  ctx.fillStyle='#2c1e15';
+  ctx.fillRect(0,-24,4,25);
+
+  ctx.fillStyle=tint;
+  ctx.beginPath();ctx.arc(0,-34,17,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(-11,-27,12,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(11,-27,12,0,Math.PI*2);ctx.fill();
+
+  ctx.fillStyle='#5a704c';
+  ctx.beginPath();ctx.arc(-4,-39,10,0,Math.PI*2);ctx.fill();
+
   ctx.restore();
 }
 
@@ -862,22 +923,32 @@ function drawMinimap(){
   mctx.fillStyle='#19171d';
   mctx.fillRect(0,0,mw,mh);
 
+  const scale=2.95;
   const mapPt=(wx,wy)=>({
-    x:mw/2+wx*3.4,
-    y:mh/2+wy*3.4
+    x:mw/2+wx*scale,
+    y:mh/2+wy*scale
   });
 
-  mctx.strokeStyle='#4e4537';
+  mctx.strokeStyle='#5e523d';
   mctx.lineWidth=1;
-  const top=mapPt(-10,-10),right=mapPt(10,-10),bot=mapPt(10,10),left=mapPt(-10,10);
+  const top=mapPt(-TOWN_BOUND,-TOWN_BOUND);
+  const right=mapPt(TOWN_BOUND,-TOWN_BOUND);
+  const bot=mapPt(TOWN_BOUND,TOWN_BOUND);
+  const left=mapPt(-TOWN_BOUND,TOWN_BOUND);
   mctx.beginPath();
   mctx.moveTo(top.x,top.y);mctx.lineTo(right.x,right.y);
   mctx.lineTo(bot.x,bot.y);mctx.lineTo(left.x,left.y);
   mctx.closePath();mctx.stroke();
 
+  for(const t of treeLayout){
+    const pt=mapPt(t.wx,t.wy);
+    mctx.fillStyle='#4b6344';
+    mctx.fillRect(pt.x-1.2,pt.y-1.2,2.4,2.4);
+  }
+
   for(const b of townLayout){
     const pt=mapPt(b.wx,b.wy);
-    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#b8a682';
+    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';
     mctx.fillRect(pt.x-2,pt.y-2,4,4);
   }
 
@@ -896,12 +967,15 @@ function drawScene(){
   ctx.fillStyle='#28282b';
   ctx.fillRect(0,0,W,H);
 
-  for(let a=-12;a<=12;a++){
-    for(let b=-14;b<=14;b++){
+  for(let a=-13;a<=13;a++){
+    for(let b=-15;b<=15;b++){
       const q=worldToScreen(a,b);
       if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
-      drawTile(q.x,q.y,96,48,((a+b)&1)?'#514c49':'#494744');
-      if((a*7+b*3)%17===0){
+      const insideTown=Math.abs(a)<=TOWN_BOUND&&Math.abs(b)<=TOWN_BOUND;
+      const baseColor=((a+b)&1)?'#514c49':'#494744';
+      const edgeColor=((a+b)&1)?'#3a393d':'#333236';
+      drawTile(q.x,q.y,96,48,insideTown?baseColor:edgeColor);
+      if(insideTown&&(a*7+b*3)%17===0){
         ctx.fillStyle='#6c6255';
         ctx.fillRect(q.x-3,q.y-2,7,3);
       }
@@ -909,6 +983,14 @@ function drawScene(){
   }
 
   const renderList=[];
+
+  for(const t of treeLayout){
+    const q=worldToScreen(t.wx,t.wy);
+    renderList.push({
+      sortY:q.y,
+      draw:()=>drawTree(q.x,q.y,t.scale,t.tint)
+    });
+  }
 
   for(const b of townLayout){
     const q=worldToScreen(b.wx,b.wy);
@@ -973,8 +1055,10 @@ function frame(t){
   if(p.moving){
     p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
     const vx=ax*dt*155,vy=ay*dt*155;
-    p.x+=vx;
-    p.y+=vy*0.5;
+    const cur=getWorldCoords();
+    const nextWx=cur.wx+(vx/96)+(vy*0.5)/48;
+    const nextWy=cur.wy+(vy*0.5)/48;
+    setWorldCoords(nextWx,nextWy);
     stepTimer+=dt*(0.7+0.3*Math.min(1,l));
     if(stepTimer>=0.31){
       stepTimer=0;
