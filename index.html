@@ -477,7 +477,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=3;
+  const GENERATION_VERSION=4;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -501,23 +501,43 @@ const DungeonManager=(()=>{
       if(horizontalFirst){horizontal();vertical();}else{vertical();horizontal();}
       carve(x,y);
     }
-    carveRoom({x:-8,y:-8,w:4,h:4,cx:-6,cy:-6});
+    carveRoom({x:-9,y:-9,w:6,h:6,cx:-6,cy:-6});
     for(let i=0;i<4;i++){
-      const w=3+Math.floor(rand()*3),h=3+Math.floor(rand()*3);let room=null;
+      const w=4+Math.floor(rand()*3),h=4+Math.floor(rand()*3);let room=null;
       for(let attempt=0;attempt<40&&!room;attempt++){
-        const x=-6+Math.floor(rand()*10),y=-6+Math.floor(rand()*10);
+        const x=-7+Math.floor(rand()*10),y=-7+Math.floor(rand()*10);
         const candidate={x,y,w,h,cx:x+Math.floor(w/2),cy:y+Math.floor(h/2)};
         const overlaps=rooms.some(o=>candidate.x<o.x+o.w+1&&candidate.x+candidate.w+1>o.x&&candidate.y<o.y+o.h+1&&candidate.y+candidate.h+1>o.y)||candidate.x<9&&candidate.x+candidate.w+1>4&&candidate.y<9&&candidate.y+candidate.h+1>4;
-        if(!overlaps&&x+w<=8&&y+h<=8)room=candidate;
+        if(!overlaps&&x+w<=9&&y+h<=9)room=candidate;
       }
       if(room)carveRoom(room);
     }
-    carveRoom({x:4,y:4,w:4,h:4,cx:6,cy:6});
+    carveRoom({x:4,y:4,w:6,h:6,cx:7,cy:7});
     for(let i=1;i<rooms.length;i++)carveCorridor(rooms[i-1],rooms[i]);
     cryptExit={wx:rooms[0].cx,wy:rooms[0].cy,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
     const lastRoom=rooms[rooms.length-1];
     cryptDescend={wx:lastRoom.cx,wy:lastRoom.cy,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
-    for(let x=-8;x<=8;x++)for(let y=-8;y<=8;y++)if(!cryptFloorCells.has(cryptCellKey(x,y)))cryptWalls.push({wx:x,wy:y});
+    // Build thin boundary segments only where walkable floor meets empty space.
+    const wallEdges=new Set();
+    for(const key of cryptFloorCells){
+      const [cx,cy]=key.split(',').map(Number);
+      const edges=[
+        {ax:cx-0.5,ay:cy-0.5,bx:cx-0.5,by:cy+0.5},
+        {ax:cx+0.5,ay:cy-0.5,bx:cx+0.5,by:cy+0.5},
+        {ax:cx-0.5,ay:cy-0.5,bx:cx+0.5,by:cy-0.5},
+        {ax:cx-0.5,ay:cy+0.5,bx:cx+0.5,by:cy+0.5}
+      ];
+      for(const edge of edges){
+        const mx=(edge.ax+edge.bx)/2,my=(edge.ay+edge.by)/2;
+        const nx=Math.round(mx+(edge.ax===edge.bx?(edge.ax<cx?-1:1):0));
+        const ny=Math.round(my+(edge.ay===edge.by?(edge.ay<cy?-1:1):0));
+        if(cryptFloorCells.has(cryptCellKey(nx,ny)))continue;
+        const key=edge.ax+','+edge.ay+':'+edge.bx+','+edge.by;
+        if(wallEdges.has(key))continue;
+        wallEdges.add(key);
+        cryptWalls.push({...edge,wx:mx,wy:my});
+      }
+    }
     cryptPillars=[];cryptRocks=[];
     for(let i=0;i<5+Math.min(depth,4);i++){
       let wx=0,wy=0,tries=0;
@@ -1020,15 +1040,16 @@ function resolveCircleList(x,y,colRad,circles){
 function resolveCircleWalls(x,y,r,walls){
   let rx=x,ry=y;
   for(const wall of walls){
-    const cx=Math.max(wall.wx-0.5,Math.min(wall.wx+0.5,rx));
-    const cy=Math.max(wall.wy-0.5,Math.min(wall.wy+0.5,ry));
-    const dx=rx-cx,dy=ry-cy,d2=dx*dx+dy*dy;
+    const vx=wall.bx-wall.ax,vy=wall.by-wall.ay,len2=vx*vx+vy*vy||1;
+    const t=Math.max(0,Math.min(1,((rx-wall.ax)*vx+(ry-wall.ay)*vy)/len2));
+    const cx=wall.ax+t*vx,cy=wall.ay+t*vy,dx=rx-cx,dy=ry-cy,d2=dx*dx+dy*dy;
     if(d2<r*r){
-      if(d2>0.000001){const d=Math.sqrt(d2),push=r-d;rx+=(dx/d)*push;ry+=(dy/d)*push;}
+      const d=Math.sqrt(d2)||0.0001,push=r-d;
+      if(d>0.0001){rx+=(dx/d)*push;ry+=(dy/d)*push;}
       else{
-        const left=Math.abs(rx-(wall.wx-0.5)),right=Math.abs((wall.wx+0.5)-rx),top=Math.abs(ry-(wall.wy-0.5)),bottom=Math.abs((wall.wy+0.5)-ry);
-        const m=Math.min(left,right,top,bottom);
-        if(m===left)rx=wall.wx-0.5-r;else if(m===right)rx=wall.wx+0.5+r;else if(m===top)ry=wall.wy-0.5-r;else ry=wall.wy+0.5+r;
+        const nx=-vy/Math.sqrt(len2),ny=vx/Math.sqrt(len2);
+        const side=(rx-(wall.ax+wall.bx)/2)*nx+(ry-(wall.ay+wall.by)/2)*ny;
+        rx+=(side>=0?1:-1)*nx*r;ry+=(side>=0?1:-1)*ny*r;
       }
     }
   }
@@ -1046,10 +1067,8 @@ function resolveWorldCollisions(wx,wy){
       ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
     ]);
     x=pushed.x;y=pushed.y;
-    for(const wall of cryptWalls){
-      const dx=x-wall.wx,dy=y-wall.wy,px=0.5+PLAYER_COL_RAD-Math.abs(dx),py=0.5+PLAYER_COL_RAD-Math.abs(dy);
-      if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}
-    }
+    const wallSafe=resolveCircleWalls(x,y,PLAYER_COL_RAD,cryptWalls);
+    x=wallSafe.x;y=wallSafe.y;
     return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,y))};
   }
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
@@ -1360,6 +1379,19 @@ function drawNpcSprite(x,y,npc,isNear){
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
 }
 
+function drawCryptWall(wall,playerScreenY){
+  const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
+  const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;
+  const nearSide=midY>playerScreenY+3&&midY<playerScreenY+86&&Math.abs(midX-W/2)<145;
+  ctx.save();
+  if(nearSide)ctx.globalAlpha=0.12;
+  ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();
+  ctx.fillStyle='#292531';ctx.fill();ctx.strokeStyle='#17141d';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y-15);ctx.lineTo(a.x,a.y-15);ctx.closePath();
+  ctx.fillStyle='#514a5c';ctx.fill();ctx.strokeStyle='#777083';ctx.lineWidth=1;ctx.stroke();
+  ctx.restore();
+}
+
 function drawCryptPillar(x,y,pt){
   ctx.save();ctx.translate(x,y);
   ellipse(ctx,0,3,22,10,'#09080c99');
@@ -1458,7 +1490,7 @@ function drawScene(){
   }
 
   const list=[];
-  for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,currentFloor==='crypt',wc.pillar)});}
+  if(currentFloor==='town')for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,false,wc.pillar)});}
 
   for(const af of ambientFauna){
     if(af.floor!==currentFloor)continue;
@@ -1471,7 +1503,11 @@ function drawScene(){
     list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
     const dn=worldToScreen(cryptDescend.wx,cryptDescend.wy),nearDown=nearTarget&&nearTarget.id==='crypt_descend';
     list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
-    for(const wall of cryptWalls){const q=worldToScreen(wall.wx,wall.wy);list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,true,false)});}
+    const playerScreenY=H*0.42;
+    for(const wall of cryptWalls){
+      const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
+      list.push({sortY:Math.max(a.y,b.y)+8,draw:()=>drawCryptWall(wall,playerScreenY)});
+    }
     for(const rk of cryptRocks){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
     for(const pt of cryptPillars){const q=worldToScreen(pt.wx,pt.wy);list.push({sortY:q.y,draw:()=>drawCryptPillar(q.x,q.y,pt)});}
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
