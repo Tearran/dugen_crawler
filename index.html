@@ -371,12 +371,12 @@ const buildingSheet=new Image();
 buildingSheet.src='assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:{col:0,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.25,colHalfD:1.05,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
-  general_store:{col:1,row:0,anchorX:0.5,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.15,colHalfD:0.95,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
-  blacksmith:{col:2,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.25,colHalfD:1.05,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
-  town_hall:{col:0,row:1,anchorX:0.5,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.55,colHalfW:1.15,colHalfD:0.95,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
-  chapel:{col:1,row:1,anchorX:0.5,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.45,colHalfW:1.25,colHalfD:1.05,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
-  house:{col:2,row:1,anchorX:0.5,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.05,colHalfD:0.88,name:'Stone Cottage',action:'Quiet dwelling'}
+  inn:{col:0,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:0,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
+  general_store:{col:1,row:0,anchorX:0.5,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:0,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
+  blacksmith:{col:2,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:0,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
+  town_hall:{col:0,row:1,anchorX:0.5,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:0,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
+  chapel:{col:1,row:1,anchorX:0.5,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:0,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
+  house:{col:2,row:1,anchorX:0.5,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:0,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'}
 };
 
 const townLayout=[
@@ -760,7 +760,7 @@ $('opt-drawer').querySelectorAll('button[data-dx],button[data-dy],button[data-ds
   if(btn.dataset.ds)d.scale=Math.max(0.25,Math.min(0.85,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
   sfx.ui();updateAlignReadout();
 }));
-$('reset-offset').addEventListener('click',()=>{const d=BUILDING_DEFS[$('bldg-select').value];d.ox=0;d.oy=44;d.scale=d.baseScale;sfx.ui();updateAlignReadout();});
+$('reset-offset').addEventListener('click',()=>{const d=BUILDING_DEFS[$('bldg-select').value];d.ox=0;d.oy=0;d.scale=d.baseScale;sfx.ui();updateAlignReadout();});
 
 syncHudBars();renderGearAndInventory();renderQuests();
 
@@ -901,7 +901,7 @@ function resolveWorldCollisions(wx,wy){
   ]);
   x=pushed.x;y=pushed.y;
   for(const b of townLayout){
-    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house,hw=def.colHalfW+PLAYER_COL_RAD,hd=def.colHalfD+PLAYER_COL_RAD;
+    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house,hw=def.footprintHalfW+PLAYER_COL_RAD,hd=def.footprintHalfD+PLAYER_COL_RAD;
     const dx=x-b.wx,dy=y-b.wy,px=hw-Math.abs(dx),py=hd-Math.abs(dy);
     if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}
   }
@@ -927,8 +927,8 @@ const WorldTriggers=(()=>{
           const radius=typeof def.range==='function'?def.range(item):def.range;
           if(!radius||radius<=0)continue;
           const distance=Math.hypot(item.wx-wx,item.wy-wy);
-          const ratio=distance/radius;
-          if(ratio<=1&&ratio<bestRatio){
+          const ratio=typeof def.score==='function'?def.score(item,wx,wy):distance/radius;
+          if(Number.isFinite(ratio)&&ratio<=1&&ratio<bestRatio){
             bestRatio=ratio;
             const details=def.describe(item);
             best={...details,id:details.id||item.id||def.id,wx:item.wx,wy:item.wy,radius,
@@ -948,7 +948,13 @@ WorldTriggers.register({
 });
 WorldTriggers.register({
   id:'town-building',floor:'town',targets:()=>townLayout,
-  range:b=>(BUILDING_DEFS[b.type]||BUILDING_DEFS.house).radius,
+  range:b=>(BUILDING_DEFS[b.type]||BUILDING_DEFS.house).triggerPadding,
+  score:(b,wx,wy)=>{
+    const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+    const dx=Math.max(0,Math.abs(wx-b.wx)-d.footprintHalfW);
+    const dy=Math.max(0,Math.abs(wy-b.wy)-d.footprintHalfD);
+    return Math.hypot(dx,dy)/d.triggerPadding;
+  },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:'ENTER',sound:d.sound,type:b.type};},
   activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
 });
@@ -1097,7 +1103,7 @@ function drawBuildingSprite(x,y,b){
     const cw=buildingSheet.naturalWidth/3,ch=buildingSheet.naturalHeight/2,s=def.scale*b.scale;
     const dw=Math.round(cw*s),dh=Math.round(ch*s),dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(buildingSheet,def.col*cw,def.row*ch,cw,ch,dx,dy,dw,dh);
-    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.colHalfW,def.colHalfD);drawCircleDebug(b.wx,b.wy,def.radius,'#f0d18a99',true);}
+    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.footprintHalfW,def.footprintHalfD,'#38bdf8');drawBoxDebug(b.wx,b.wy,def.footprintHalfW+def.triggerPadding,def.footprintHalfD+def.triggerPadding,'#f0d18a99');}
   }
 }
 
