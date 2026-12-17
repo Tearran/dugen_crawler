@@ -1058,8 +1058,6 @@ function resolveWorldCollisions(wx,wy){
   if(currentFloor==='crypt'){
     const x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx)),y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
-      {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
-      {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
       ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
       ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
       ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
@@ -1090,24 +1088,11 @@ function resolveWorldCollisions(wx,wy){
 function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r.wy)*48;p.y=(r.wx+r.wy)*24;}
 function loadCryptDepth(depth,spawnAtDown=false){
   velX=velY=0;currentFloor='crypt';
-  const savedPosition=DungeonManager.enter('crypt',depth);
-  // Reuse a saved position only when it still belongs to this generated floor.
-  if(savedPosition&&isCryptFloorAt(savedPosition.wx,savedPosition.wy)){
-    setWorldCoords(savedPosition.wx,savedPosition.wy);
-  }else{
-    // Spawn well inside the room containing the stairs, not beside its boundary.
-    const stair=spawnAtDown?cryptDescend:cryptExit;
-    const candidates=[
-      [stair.wx-1.5,stair.wy-1.5],
-      [stair.wx+1.5,stair.wy-1.5],
-      [stair.wx-1.5,stair.wy+1.5],
-      [stair.wx+1.5,stair.wy+1.5],
-      [stair.wx,stair.wy-2],
-      [stair.wx-2,stair.wy]
-    ];
-    const spawn=candidates.find(([wx,wy])=>isCryptFloorAt(wx,wy))||[stair.wx,stair.wy];
-    setWorldCoords(spawn[0],spawn[1]);
-  }
+  // Load the generated layout and saved enemy progress, but always arrive at
+  // the stairs. The player position is deliberately not restored on transitions.
+  DungeonManager.enter('crypt',depth);
+  const stair=spawnAtDown?cryptDescend:cryptExit;
+  setWorldCoords(stair.wx,stair.wy);
   nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
