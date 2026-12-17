@@ -461,7 +461,7 @@ function createCryptEnemies(seed=1,depth=1){
     const type=types[i%types.length],scale=1+(depth-1)*0.12;
     let wx=0,wy=0,tries=0;
     do{wx=-6.2+rand()*12.4;wy=-6.2+rand()*12.4;tries++;}
-    while(tries<40&&(Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.2||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<1.5)));
+    while(tries<60&&(Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.2||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<1.5)));
     enemies.push({id:'e'+(i+1),name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*scale),maxHp:Math.round(type.hp*scale),atk:Math.round(type.atk*scale),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,color:type.color});
   }
   return enemies;
@@ -1103,7 +1103,7 @@ function triggerInteract(){
   const target=nearTarget;
   GameEvents.emit('world:interact',{target,floor:currentFloor,triggerId:target.triggerId});
   target.activate();
-  if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit')return;
+  if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit'||target.triggerId==='crypt-descend')return;
   syncHudBars();sfx.interact(target.sound);showToast(`${target.label} — ${target.action}`);
 }
 interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
