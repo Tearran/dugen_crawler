@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Crypt &amp; Movement Test</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement &amp; Crypt Test</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
@@ -408,11 +408,18 @@ tipToggle.addEventListener('click',()=>{
   showToast(isHidden?'Control Tip: ON':'Control Tip: OFF');
 });
 
-// --- Sprites & World Scale / Collision Config ---
+// --- Sprites, Acceleration & World Scale / Collision Config ---
 const TOWN_BOUND=11.2;
 const CRYPT_BOUND=8.5;
 const PLAYER_COL_RAD=0.34;
 const PLAYER_TRIG_RAD=1.25;
+
+// Smooth acceleration & progressive speed scaling
+const MAX_SPEED=245;
+const ACCEL_RATE=11.5;
+const DECEL_RATE=14.0;
+let velX=0;
+let velY=0;
 
 let currentFloor='town'; // 'town' | 'crypt'
 let attackCooldown=0;
@@ -859,6 +866,7 @@ function setWorldCoords(wx,wy){
 }
 
 function enterCrypt(){
+  velX=0;velY=0;
   currentFloor='crypt';
   if(cryptEnemies.every(e=>e.hp<=0)){
     cryptEnemies=createCryptEnemies();
@@ -870,6 +878,7 @@ function enterCrypt(){
 }
 
 function exitCrypt(){
+  velX=0;velY=0;
   currentFloor='town';
   setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);
   nearTarget=null;
@@ -965,14 +974,12 @@ function updateCryptCombatAndAi(dt){
     const dyToPlayer=wy-e.wy;
     const distToPlayer=Math.hypot(dxToPlayer,dyToPlayer);
 
-    // Check if inside player's dashed auto-melee trigger ring
     const meleeReach=PLAYER_TRIG_RAD+e.colRad;
     if(distToPlayer<=meleeReach&&distToPlayer<bestRingDist){
       bestRingDist=distToPlayer;
       nearestInRing=e;
     }
 
-    // Enemy pursuit or return toward home anchor
     let targetX=e.homeX;
     let targetY=e.homeY;
     let shouldMove=false;
@@ -1003,7 +1010,6 @@ function updateCryptCombatAndAi(dt){
       e.wy=resolved.y;
     }
 
-    // Enemy melee strike when adjacent
     if(distToPlayer<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
@@ -1021,7 +1027,6 @@ function updateCryptCombatAndAi(dt){
     }
   }
 
-  // Trigger auto-melee when a target is inside the dashed ring
   if(nearestInRing){
     const ang=Math.atan2(nearestInRing.wy-wy,nearestInRing.wx-wx);
     if(!p.moving){
@@ -1203,12 +1208,10 @@ function drawEnemy(x,y,e){
   ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();
   ctx.fillRect(x-10,y-14,20,14);
 
-  // Glowing eyes
   ctx.fillStyle='#ffb74d';
   ctx.fillRect(x-5,y-25,3,3);
   ctx.fillRect(x+2,y-25,3,3);
 
-  // Health bar above enemy
   const bw=28,bh=4;
   const pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
   ctx.fillStyle='#141118';
@@ -1255,7 +1258,6 @@ function drawPlayer(x,y){
   }
   drawSwingArc(x,y);
   const {wx,wy}=getWorldCoords();
-  // Always show dashed auto-melee range ring in crypt; show when debug outline is ON in town
   if(currentFloor==='crypt'||alignMode){
     drawWorldCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
   }
@@ -1421,7 +1423,6 @@ function drawScene(){
       });
     }
 
-    // Crypt descent hatch in town
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy);
     const hatchNear=nearTarget&&nearTarget.id==='crypt_hatch';
     renderList.push({
@@ -1484,23 +1485,45 @@ function frame(t){
   if(keys.ArrowRight||keys.d||keys.D)ax+=1;
   if(keys.ArrowUp||keys.w||keys.W)ay-=1;
   if(keys.ArrowDown||keys.s||keys.S)ay+=1;
-  const l=Math.hypot(ax,ay);
-  if(l>1){ax/=l;ay/=l;}
-  p.moving=Math.hypot(ax,ay)>0.14;
+
+  const rawMag=Math.hypot(ax,ay);
+  const normMag=Math.min(1,rawMag);
+  const nx=rawMag>0.001?ax/rawMag:0;
+  const ny=rawMag>0.001?ay/rawMag:0;
+
+  // Progressive speed curve: gentle near center, brisk ramp toward full speed
+  const speedCurve=normMag>0.14?Math.pow((normMag-0.14)/0.86,0.82)*0.72+0.28:0;
+  const targetVx=nx*speedCurve*MAX_SPEED;
+  const targetVy=ny*speedCurve*MAX_SPEED;
+
+  const rate=normMag>0.14?ACCEL_RATE:DECEL_RATE;
+  const blend=Math.min(1,rate*dt);
+  velX+=(targetVx-velX)*blend;
+  velY+=(targetVy-velY)*blend;
+
+  const curSpeed=Math.hypot(velX,velY);
+  p.moving=curSpeed>14;
 
   if(p.moving){
-    p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
-    const vx=ax*dt*155,vy=ay*dt*155;
+    if(normMag>0.14){
+      p.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;
+    }
+    const dx=velX*dt;
+    const dy=velY*dt;
     const cur=getWorldCoords();
-    const nextWx=cur.wx+(vx/96)+(vy*0.5)/48;
-    const nextWy=cur.wy+(vy*0.5)/48;
+    const nextWx=cur.wx+(dx/96)+(dy*0.5)/48;
+    const nextWy=cur.wy+(dy*0.5)/48;
     setWorldCoords(nextWx,nextWy);
-    stepTimer+=dt*(0.7+0.3*Math.min(1,l));
+
+    const speedRatio=Math.min(1.4,curSpeed/MAX_SPEED);
+    stepTimer+=dt*(0.55+0.75*speedRatio);
     if(stepTimer>=0.31){
       stepTimer=0;
       sfx.step(stepParity++);
     }
   }else{
+    velX=0;
+    velY=0;
     stepTimer=0.22;
   }
 
