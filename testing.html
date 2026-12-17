@@ -22,44 +22,35 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #zone{color:#a89b82;font-size:10px;letter-spacing:1.2px;margin-top:2px;text-shadow:0 2px 4px #000}
 
 #hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
-.btn-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-.hud-btn{background:linear-gradient(180deg,#2c2732eb,#17141aeb);border:1px solid #9d825099;color:#ead9b5;font-size:11px;font-weight:600;letter-spacing:.6px;padding:6px 9px;border-radius:7px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
+.btn-row{display:flex;gap:6px}
+.hud-btn{background:linear-gradient(180deg,#2c2732eb,#17141aeb);border:1px solid #9d825099;color:#ead9b5;font-size:12px;font-weight:700;letter-spacing:.6px;padding:6px 10px;border-radius:7px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
 .hud-btn:active{transform:scale(.96);border-color:#f0d18a}
-.hud-btn.on{border-color:#f0d18a;color:#ffe6a6}
+.hud-btn.active{border-color:#f0d18a;color:#ffe6a6}
 
 /* Minimap */
 #minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:4px;box-shadow:0 4px 14px #000a}
 #minimap{display:block;width:76px;height:76px;border-radius:5px;background:#1c1a20}
 
-/* Alignment Tuner Panel */
-#align-panel{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 176px);background:linear-gradient(180deg,#231f28f5,#141217f7);border:1px solid #9d8250aa;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:11px;z-index:13;box-shadow:0 6px 20px #000c;pointer-events:auto}
-#align-panel.open{display:block}
-#align-panel select,#align-panel button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer}
-.nudge-row{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}
-#align-readout{margin-top:5px;font-family:monospace;font-size:10px;color:#cbb587}
-
-/* Equipment, Inventory & Settings Drawer */
-#drawer{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 92px);bottom:calc(env(safe-area-inset-bottom) + 174px);background:linear-gradient(180deg,#221e28f7,#131116fa);border:1px solid #a68952aa;border-radius:10px;box-shadow:0 10px 30px #000d;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
-#drawer.open{display:flex}
-.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #594b3466;background:#1b1820;gap:6px}
-.tabs{display:flex;gap:5px;flex-wrap:wrap}
-.tab-btn{background:#26222c;border:1px solid #78644188;color:#cbb587;font-size:10px;font-weight:700;letter-spacing:.7px;padding:5px 9px;border-radius:6px;cursor:pointer}
-.tab-btn.active{background:linear-gradient(180deg,#473924,#2b2216);border-color:#f0d18a;color:#fff0cb}
+/* Separate Panels: Bag Drawer & Settings Drawer */
+.panel-drawer{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 92px);bottom:calc(env(safe-area-inset-bottom) + 174px);background:linear-gradient(180deg,#221e28f7,#131116fa);border:1px solid #a68952aa;border-radius:10px;box-shadow:0 10px 30px #000d;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
+.panel-drawer.open{display:flex}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #594b3466;background:#1b1820;gap:8px}
+.drawer-title{font-size:11px;font-weight:700;letter-spacing:.9px;color:#f3e4c3;text-transform:uppercase}
 .close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;cursor:pointer}
 .drawer-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
 
-/* Paper Doll Layout */
+/* Paper Doll inside Bag Drawer */
 .doll-grid{display:grid;grid-template-columns:76px 1fr 76px;gap:8px;align-items:center}
 .slot-col{display:flex;flex-direction:column;gap:8px}
-.eq-slot{background:#18151d;border:1px solid #7f6a4588;border-radius:8px;padding:5px;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative}
+.eq-slot{background:#18151d;border:1px solid #7f6a4588;border-radius:8px;padding:5px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 .eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 10px #e68a2e44}
 .eq-slot-tag{font-size:9px;letter-spacing:.7px;color:#9d8b6a;text-transform:uppercase}
 .eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:2px;line-height:1.15}
-#doll-canvas{width:100%;height:152px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#2e2836,#141218);border:1px solid #6b593b66}
+#doll-canvas{width:100%;height:142px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#2e2836,#141218);border:1px solid #6b593b66}
 
 /* Inventory Grid */
 .inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.inv-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:6px;min-height:64px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
+.inv-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:6px;min-height:62px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
 .inv-card:active{transform:scale(.97)}
 .inv-card.equipped{border-color:#68d391;background:#19231e}
 .inv-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
@@ -69,7 +60,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
 #item-detail{background:#19161e;border:1px solid #7d684477;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35}
 
-/* Settings List */
+/* Settings List & Embedded Alignment */
 .settings-list{display:flex;flex-direction:column;gap:8px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
 .setting-title{font-size:11px;font-weight:700;color:#f2e5c6}
@@ -77,6 +68,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .toggle-btn{background:#2a2530;border:1px solid #8f774999;color:#ead9b5;font-size:10px;font-weight:700;letter-spacing:.6px;padding:5px 10px;border-radius:6px;cursor:pointer;min-width:64px}
 .toggle-btn.active{background:linear-gradient(180deg,#473924,#2b2216);border-color:#f0d18a;color:#ffe6a6}
 .setting-row.upcoming{opacity:.65}
+
+.align-box{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:11px}
+.align-box select,.align-box button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer}
+.nudge-row{display:flex;align-items:center;gap:5px;margin-top:7px;flex-wrap:wrap}
+#align-readout{margin-top:6px;font-family:monospace;font-size:10px;color:#cbb587}
 
 /* Toast / Location Banner */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:11px;letter-spacing:.8px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 16px #000b;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none;white-space:nowrap;z-index:16}
@@ -119,107 +115,114 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
-      <button id="gear-btn" class="hud-btn" type="button">🛡️ GEAR</button>
-      <button id="bag-btn" class="hud-btn" type="button">🎒 BAG</button>
-      <button id="opt-btn" class="hud-btn" type="button">⚙️ OPT</button>
-      <button id="align-btn" class="hud-btn" type="button" aria-label="Toggle Sprite Alignment">🔧 ALIGN</button>
+      <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag">🎒</button>
+      <button id="opt-btn" class="hud-btn" type="button" aria-label="Open Settings">⚙️</button>
     </div>
     <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
   </div>
 </div>
 
-<div id="drawer" role="dialog" aria-label="Equipment, Inventory and Settings">
+<!-- Separate Bag & Paper Doll Drawer -->
+<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Bag and Equipment">
   <div class="drawer-head">
-    <div class="tabs">
-      <button id="tab-gear" class="tab-btn active" type="button">PAPER DOLL</button>
-      <button id="tab-bag" class="tab-btn" type="button">INVENTORY</button>
-      <button id="tab-opt" class="tab-btn" type="button">SETTINGS</button>
-    </div>
-    <button id="close-drawer" class="close-btn" type="button">✕</button>
+    <span class="drawer-title">🎒 BAG &amp; PAPER DOLL</span>
+    <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
-    <div id="view-gear">
-      <div class="doll-grid">
-        <div class="slot-col">
-          <button class="eq-slot" data-slot="helm" type="button">
-            <span class="eq-slot-tag">HELM</span>
-            <span class="eq-slot-name" id="slot-helm-name">—</span>
-          </button>
-          <button class="eq-slot" data-slot="weapon" type="button">
-            <span class="eq-slot-tag">WEAPON</span>
-            <span class="eq-slot-name" id="slot-weapon-name">—</span>
-          </button>
-        </div>
-        <canvas id="doll-canvas" width="220" height="152"></canvas>
-        <div class="slot-col">
-          <button class="eq-slot" data-slot="armor" type="button">
-            <span class="eq-slot-tag">ARMOR</span>
-            <span class="eq-slot-name" id="slot-armor-name">—</span>
-          </button>
-          <button class="eq-slot" data-slot="relic" type="button">
-            <span class="eq-slot-tag">RELIC</span>
-            <span class="eq-slot-name" id="slot-relic-name">—</span>
-          </button>
-        </div>
+    <div class="doll-grid">
+      <div class="slot-col">
+        <button class="eq-slot" data-slot="helm" type="button">
+          <span class="eq-slot-tag">HELM</span>
+          <span class="eq-slot-name" id="slot-helm-name">—</span>
+        </button>
+        <button class="eq-slot" data-slot="weapon" type="button">
+          <span class="eq-slot-tag">WEAPON</span>
+          <span class="eq-slot-name" id="slot-weapon-name">—</span>
+        </button>
+      </div>
+      <canvas id="doll-canvas" width="220" height="142"></canvas>
+      <div class="slot-col">
+        <button class="eq-slot" data-slot="armor" type="button">
+          <span class="eq-slot-tag">ARMOR</span>
+          <span class="eq-slot-name" id="slot-armor-name">—</span>
+        </button>
+        <button class="eq-slot" data-slot="relic" type="button">
+          <span class="eq-slot-tag">RELIC</span>
+          <span class="eq-slot-name" id="slot-relic-name">—</span>
+        </button>
       </div>
     </div>
 
-    <div id="view-bag" style="display:none">
-      <div id="inv-grid" class="inv-grid"></div>
-    </div>
-
-    <div id="view-opt" style="display:none">
-      <div class="settings-list">
-        <div class="setting-row">
-          <div>
-            <div class="setting-title">Sound Effects (SFX)</div>
-            <div class="setting-sub">Procedural footsteps, prompts, UI clicks & landmarks</div>
-          </div>
-          <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
-        </div>
-        <div class="setting-row">
-          <div>
-            <div class="setting-title">Control Tip Banner</div>
-            <div class="setting-sub">Show movement & interaction hint above joystick</div>
-          </div>
-          <button id="tip-toggle" class="toggle-btn active" type="button">ON</button>
-        </div>
-        <div class="setting-row upcoming">
-          <div>
-            <div class="setting-title">Camera & Controls</div>
-            <div class="setting-sub">Reserved for upcoming camera & stick options</div>
-          </div>
-          <button class="toggle-btn" type="button" disabled>SOON</button>
-        </div>
-      </div>
-    </div>
-
+    <div id="inv-grid" class="inv-grid"></div>
     <div id="item-detail">Tap an equipped slot or bag item to equip or consume.</div>
   </div>
 </div>
 
-<div id="align-panel">
-  <div>
-    <label for="bldg-select">Sprite:</label>
-    <select id="bldg-select">
-      <option value="inn">Inn (0,0)</option>
-      <option value="general_store">General Store (1,0)</option>
-      <option value="blacksmith">Blacksmith (2,0)</option>
-      <option value="town_hall">Town Hall (0,1)</option>
-      <option value="chapel">Chapel (1,1)</option>
-      <option value="house">Residential House (2,1)</option>
-    </select>
+<!-- Separate Settings Drawer (Sound, Tip, Sprite Alignment & Future Options) -->
+<div id="opt-drawer" class="panel-drawer" role="dialog" aria-label="Settings">
+  <div class="drawer-head">
+    <span class="drawer-title">⚙️ SETTINGS</span>
+    <button id="close-opt" class="close-btn" type="button">✕</button>
   </div>
-  <div class="nudge-row">
-    <button type="button" data-dx="-4">← -4</button>
-    <button type="button" data-dx="-1">← -1</button>
-    <button type="button" data-dy="-4">↑ -4</button>
-    <button type="button" data-dy="4">↓ +4</button>
-    <button type="button" data-dx="1">+1 →</button>
-    <button type="button" data-dx="4">+4 →</button>
-    <button type="button" id="reset-offset">Reset</button>
+  <div class="drawer-body">
+    <div class="settings-list">
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Sound Effects (SFX)</div>
+          <div class="setting-sub">Procedural footsteps, prompts, UI &amp; landmarks</div>
+        </div>
+        <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Control Tip Banner</div>
+          <div class="setting-sub">Show movement &amp; interaction hint above joystick</div>
+        </div>
+        <button id="tip-toggle" class="toggle-btn active" type="button">ON</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-title">Sprite Alignment Bounds</div>
+          <div class="setting-sub">Show anchor markers &amp; offsets on buildings</div>
+        </div>
+        <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
+      </div>
+
+      <div class="align-box">
+        <div>
+          <label for="bldg-select">Building Offset:</label>
+          <select id="bldg-select">
+            <option value="inn">Inn (0,0)</option>
+            <option value="general_store">General Store (1,0)</option>
+            <option value="blacksmith">Blacksmith (2,0)</option>
+            <option value="town_hall">Town Hall (0,1)</option>
+            <option value="chapel">Chapel (1,1)</option>
+            <option value="house">Residential House (2,1)</option>
+          </select>
+        </div>
+        <div class="nudge-row">
+          <button type="button" data-dx="-4">← -4</button>
+          <button type="button" data-dx="-1">← -1</button>
+          <button type="button" data-dy="-4">↑ -4</button>
+          <button type="button" data-dy="4">↓ +4</button>
+          <button type="button" data-dx="1">+1 →</button>
+          <button type="button" data-dx="4">+4 →</button>
+          <button type="button" id="reset-offset">Reset</button>
+        </div>
+        <div id="align-readout"></div>
+      </div>
+
+      <div class="setting-row upcoming">
+        <div>
+          <div class="setting-title">More Settings</div>
+          <div class="setting-sub">Reserved for future gameplay &amp; display options</div>
+        </div>
+        <button class="toggle-btn" type="button" disabled>SOON</button>
+      </div>
+    </div>
   </div>
-  <div id="align-readout"></div>
 </div>
 
 <div id="toast"></div>
@@ -234,13 +237,12 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const miniCanvas=document.getElementById('minimap'),mctx=miniCanvas.getContext('2d');
 const dollCanvas=document.getElementById('doll-canvas'),dctx=dollCanvas.getContext('2d');
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-const gearBtn=document.getElementById('gear-btn'),bagBtn=document.getElementById('bag-btn'),optBtn=document.getElementById('opt-btn');
-const drawer=document.getElementById('drawer'),closeDrawerBtn=document.getElementById('close-drawer');
-const tabGear=document.getElementById('tab-gear'),tabBag=document.getElementById('tab-bag'),tabOpt=document.getElementById('tab-opt');
-const viewGear=document.getElementById('view-gear'),viewBag=document.getElementById('view-bag'),viewOpt=document.getElementById('view-opt');
+const bagBtn=document.getElementById('bag-btn'),optBtn=document.getElementById('opt-btn');
+const bagDrawer=document.getElementById('bag-drawer'),optDrawer=document.getElementById('opt-drawer');
+const closeBagBtn=document.getElementById('close-bag'),closeOptBtn=document.getElementById('close-opt');
 const sfxToggle=document.getElementById('sfx-toggle'),tipToggle=document.getElementById('tip-toggle'),tipEl=document.getElementById('tip');
+const alignToggle=document.getElementById('align-toggle');
 const invGrid=document.getElementById('inv-grid'),itemDetail=document.getElementById('item-detail');
-const alignBtn=document.getElementById('align-btn'),alignPanel=document.getElementById('align-panel');
 const bldgSelect=document.getElementById('bldg-select'),alignReadout=document.getElementById('align-readout');
 const resetOffsetBtn=document.getElementById('reset-offset');
 const interactBtn=document.getElementById('interact-btn');
@@ -435,24 +437,24 @@ function drawPaperDoll(){
   dctx.fillRect(0,0,w,h);
 
   dctx.fillStyle='#2a2433';
-  dctx.beginPath();dctx.ellipse(w/2,h-22,42,12,0,0,Math.PI*2);dctx.fill();
+  dctx.beginPath();dctx.ellipse(w/2,h-20,40,11,0,0,Math.PI*2);dctx.fill();
 
-  const cx=w/2,baseY=h-24;
+  const cx=w/2,baseY=h-22;
   const hasHelm=Boolean(equipped.helm);
   const hasArmor=Boolean(equipped.armor);
   const hasWeapon=Boolean(equipped.weapon);
   const hasRelic=Boolean(equipped.relic);
 
   dctx.fillStyle='#4a3a2d';
-  dctx.fillRect(cx-12,baseY-34,9,32);
-  dctx.fillRect(cx+3,baseY-34,9,32);
+  dctx.fillRect(cx-11,baseY-32,8,30);
+  dctx.fillRect(cx+3,baseY-32,8,30);
 
   dctx.fillStyle=hasArmor?'#7a7d87':'#4a454f';
   dctx.beginPath();
-  dctx.moveTo(cx-18,baseY-76);
-  dctx.lineTo(cx+18,baseY-76);
-  dctx.lineTo(cx+14,baseY-34);
-  dctx.lineTo(cx-14,baseY-34);
+  dctx.moveTo(cx-17,baseY-72);
+  dctx.lineTo(cx+17,baseY-72);
+  dctx.lineTo(cx+13,baseY-32);
+  dctx.lineTo(cx-13,baseY-32);
   dctx.closePath();
   dctx.fill();
   dctx.strokeStyle='#c4a76b';
@@ -460,10 +462,10 @@ function drawPaperDoll(){
   dctx.stroke();
 
   dctx.fillStyle='#e2b48a';
-  dctx.beginPath();dctx.arc(cx,baseY-90,11,0,Math.PI*2);dctx.fill();
+  dctx.beginPath();dctx.arc(cx,baseY-85,10.5,0,Math.PI*2);dctx.fill();
   if(hasHelm){
     dctx.fillStyle=equipped.helm==='sanctum_crown'?'#b8863b':'#8c929c';
-    dctx.beginPath();dctx.arc(cx,baseY-92,12.5,Math.PI,0);dctx.lineTo(cx+12.5,baseY-86);dctx.lineTo(cx-12.5,baseY-86);dctx.closePath();
+    dctx.beginPath();dctx.arc(cx,baseY-87,12,Math.PI,0);dctx.lineTo(cx+12,baseY-81);dctx.lineTo(cx-12,baseY-81);dctx.closePath();
     dctx.fill();
     dctx.strokeStyle='#241e29';dctx.lineWidth=1.2;dctx.stroke();
   }
@@ -472,19 +474,19 @@ function drawPaperDoll(){
     dctx.strokeStyle='#d6dde6';
     dctx.lineWidth=3;
     dctx.beginPath();
-    dctx.moveTo(cx+24,baseY-24);
-    dctx.lineTo(cx+34,baseY-88);
+    dctx.moveTo(cx+23,baseY-22);
+    dctx.lineTo(cx+33,baseY-84);
     dctx.stroke();
     dctx.strokeStyle='#c4a76b';
     dctx.lineWidth=2.5;
-    dctx.beginPath();dctx.moveTo(cx+22,baseY-34);dctx.lineTo(cx+34,baseY-32);dctx.stroke();
+    dctx.beginPath();dctx.moveTo(cx+21,baseY-32);dctx.lineTo(cx+33,baseY-30);dctx.stroke();
   }
 
   if(hasRelic){
     dctx.fillStyle='#e68a2e';
-    dctx.beginPath();dctx.arc(cx-28,baseY-46,5.5,0,Math.PI*2);dctx.fill();
+    dctx.beginPath();dctx.arc(cx-27,baseY-44,5,0,Math.PI*2);dctx.fill();
     dctx.strokeStyle='#c4a76b';dctx.lineWidth=1.5;
-    dctx.strokeRect(cx-32,baseY-52,8,12);
+    dctx.strokeRect(cx-31,baseY-50,8,12);
   }
 }
 
@@ -553,43 +555,39 @@ document.querySelectorAll('.eq-slot').forEach(btn=>{
     if(it){
       itemDetail.textContent=`[${selectedSlot.toUpperCase()}] ${it.name} — ${it.desc}`;
     }else{
-      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] Empty slot — open INVENTORY to equip gear.`;
+      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] Empty slot — tap an item below to equip.`;
     }
     renderGearAndInventory();
   });
 });
 
-function setDrawerTab(tab){
-  tabGear.classList.toggle('active',tab==='gear');
-  tabBag.classList.toggle('active',tab==='bag');
-  tabOpt.classList.toggle('active',tab==='opt');
-  viewGear.style.display=tab==='gear'?'block':'none';
-  viewBag.style.display=tab==='bag'?'block':'none';
-  viewOpt.style.display=tab==='opt'?'block':'none';
-  itemDetail.style.display=tab==='opt'?'none':'block';
+function toggleDrawer(target){
+  const bagOpen=target==='bag'?!bagDrawer.classList.contains('open'):false;
+  const optOpen=target==='opt'?!optDrawer.classList.contains('open'):false;
+  bagDrawer.classList.toggle('open',bagOpen);
+  optDrawer.classList.toggle('open',optOpen);
+  bagBtn.classList.toggle('active',bagOpen);
+  optBtn.classList.toggle('active',optOpen);
   sfx.uiClick('click');
-  if(tab!=='opt')renderGearAndInventory();
+  if(bagOpen)renderGearAndInventory();
+  if(optOpen)updateAlignReadout();
 }
 
-function openDrawer(tab){
-  drawer.classList.add('open');
-  setDrawerTab(tab);
-}
-function closeDrawer(){
-  drawer.classList.remove('open');
-  sfx.uiClick('click');
-}
-
-[gearBtn,bagBtn,optBtn,closeDrawerBtn,tabGear,tabBag,tabOpt,drawer].forEach(el=>{
+[bagBtn,optBtn,closeBagBtn,closeOptBtn,bagDrawer,optDrawer].forEach(el=>{
   el.addEventListener('pointerdown',e=>e.stopPropagation());
 });
-gearBtn.addEventListener('click',()=>openDrawer('gear'));
-bagBtn.addEventListener('click',()=>openDrawer('bag'));
-optBtn.addEventListener('click',()=>openDrawer('opt'));
-closeDrawerBtn.addEventListener('click',closeDrawer);
-tabGear.addEventListener('click',()=>setDrawerTab('gear'));
-tabBag.addEventListener('click',()=>setDrawerTab('bag'));
-tabOpt.addEventListener('click',()=>setDrawerTab('opt'));
+bagBtn.addEventListener('click',()=>toggleDrawer('bag'));
+optBtn.addEventListener('click',()=>toggleDrawer('opt'));
+closeBagBtn.addEventListener('click',()=>{
+  bagDrawer.classList.remove('open');
+  bagBtn.classList.remove('active');
+  sfx.uiClick('click');
+});
+closeOptBtn.addEventListener('click',()=>{
+  optDrawer.classList.remove('open');
+  optBtn.classList.remove('active');
+  sfx.uiClick('click');
+});
 
 let alignMode=false;
 function updateAlignReadout(){
@@ -599,26 +597,27 @@ function updateAlignReadout(){
 }
 updateAlignReadout();
 
-alignBtn.addEventListener('pointerdown',e=>e.stopPropagation());
-alignBtn.addEventListener('click',()=>{
+alignToggle.addEventListener('click',()=>{
   alignMode=!alignMode;
-  alignBtn.classList.toggle('on',alignMode);
-  alignPanel.classList.toggle('open',alignMode);
-  updateAlignReadout();
+  alignToggle.textContent=alignMode?'ON':'OFF';
+  alignToggle.classList.toggle('active',alignMode);
+  sfx.uiClick('click');
+  showToast(alignMode?'Alignment Bounds: ON':'Alignment Bounds: OFF');
 });
-alignPanel.addEventListener('pointerdown',e=>e.stopPropagation());
 bldgSelect.addEventListener('change',updateAlignReadout);
-alignPanel.querySelectorAll('button[data-dx],button[data-dy]').forEach(btn=>{
+optDrawer.querySelectorAll('button[data-dx],button[data-dy]').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const d=BUILDING_DEFS[bldgSelect.value];
     if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
     if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
+    sfx.uiClick('click');
     updateAlignReadout();
   });
 });
 resetOffsetBtn.addEventListener('click',()=>{
   const d=BUILDING_DEFS[bldgSelect.value];
   d.ox=0;d.oy=44;
+  sfx.uiClick('click');
   updateAlignReadout();
 });
 
