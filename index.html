@@ -453,6 +453,72 @@ function createCryptEnemies(){
 }
 let cryptEnemies=createCryptEnemies();
 
+// Reusable seeded dungeon identity and local level-state persistence.
+// Layout generation is versioned independently from saved progress.
+const DungeonManager=(()=>{
+  const STORAGE_KEY='sanctum-dungeon-save-v1';
+  const GENERATION_VERSION=1;
+  const WORLD_SEED_KEY='sanctum-world-seed-v1';
+  let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
+  let saved={worldSeed:0,levels:{}};
+  function hashSeed(value){
+    let h=2166136261;
+    for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
+    return h>>>0;
+  }
+  function depthSeed(dungeonId,depth){
+    return hashSeed(worldSeed+':'+dungeonId+':'+depth+':'+GENERATION_VERSION);
+  }
+  function readStorage(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.levels)saved=parsed;}
+    }catch(err){console.warn('Dungeon save could not be read.',err);}
+    try{
+      const storedSeed=localStorage.getItem(WORLD_SEED_KEY);
+      worldSeed=storedSeed?Number(storedSeed)>>>0:Math.floor(Math.random()*4294967295)>>>0;
+      if(!storedSeed)localStorage.setItem(WORLD_SEED_KEY,String(worldSeed));
+    }catch(err){worldSeed=hashSeed(Date.now());}
+    if(saved.worldSeed&&saved.worldSeed!==worldSeed)saved={worldSeed,levels:{}};
+    saved.worldSeed=worldSeed;
+  }
+  function levelKey(dungeonId,depth){return dungeonId+':'+depth;}
+  function snapshot(){
+    if(activeDungeon!=='crypt'||!activeDepth)return;
+    const pos=getWorldCoords();
+    saved.levels[levelKey(activeDungeon,activeDepth)]={
+      seed:depthSeed(activeDungeon,activeDepth),generationVersion:GENERATION_VERSION,
+      player:{wx:pos.wx,wy:pos.wy},
+      enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd}))
+    };
+    saved.worldSeed=worldSeed;
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));}catch(err){console.warn('Dungeon save could not be written.',err);}
+  }
+  function enter(dungeonId,depth){
+    activeDungeon=dungeonId;activeDepth=depth;
+    const state=saved.levels[levelKey(dungeonId,depth)];
+    if(state&&state.generationVersion===GENERATION_VERSION){
+      cryptEnemies=createCryptEnemies();
+      for(const stored of state.enemies||[]){
+        const enemy=cryptEnemies.find(e=>e.id===stored.id);
+        if(enemy)Object.assign(enemy,stored);
+      }
+      return state.player||null;
+    }
+    cryptEnemies=createCryptEnemies();
+    return null;
+  }
+  readStorage();
+  return {
+    get worldSeed(){return worldSeed;},
+    get depth(){return activeDepth;},
+    get seed(){return activeDungeon?depthSeed(activeDungeon,activeDepth):null;},
+    enter,snapshot,
+    update(dt){if(activeDungeon){autosaveClock+=dt;if(autosaveClock>=5){autosaveClock=0;snapshot();}}},
+    leave(){snapshot();activeDungeon=null;activeDepth=0;autosaveClock=0;}
+  };
+})();
+
 // --- Gear, Inventory, Crafting & Quests ---
 const ITEMS={
   iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
@@ -909,8 +975,8 @@ function resolveWorldCollisions(wx,wy){
 }
 
 function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r.wy)*48;p.y=(r.wx+r.wy)*24;}
-function enterCrypt(){velX=velY=0;currentFloor='crypt';if(cryptEnemies.every(e=>e.hp<=0))cryptEnemies=createCryptEnemies();setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);nearTarget=null;sfx.interact('crypt');showToast('Entered Cinder Crypt');}
-function exitCrypt(){velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
+function enterCrypt(){velX=velY=0;currentFloor='crypt';const savedPosition=DungeonManager.enter('crypt',1);if(savedPosition)setWorldCoords(savedPosition.wx,savedPosition.wy);else setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);nearTarget=null;sfx.interact('crypt');showToast('Entered Cinder Crypt · Depth 1');}
+function exitCrypt(){DungeonManager.leave();velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 
 // Reusable world-trigger registry. New interactable objects register a
 // target source, range, display information, and activation callback.
@@ -1306,7 +1372,7 @@ function drawScene(){
 
 function frame(t){
   try{
-    const dt=Math.min((t-last)/1000||0,0.04);last=t;
+    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);
     let ax=stick.x,ay=stick.y;
     if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
     if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
