@@ -477,7 +477,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=5;
+  const GENERATION_VERSION=6;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -1056,15 +1056,30 @@ function resolveCircleWalls(x,y,r,walls){
 
 function resolveWorldCollisions(wx,wy){
   if(currentFloor==='crypt'){
-    const x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx)),y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
+    const current=getWorldCoords();
+    let x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx));
+    let y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
+    // The carved floor grid is the authority for crypt movement. If a step
+    // leaves the floor, slide along the valid axis instead of pushing against
+    // boundary segments (which could eject or trap the player).
+    if(!isCryptFloorAt(x,y)){
+      const canX=isCryptFloorAt(x,current.wy);
+      const canY=isCryptFloorAt(current.wx,y);
+      if(canX&&canY){
+        if(Math.abs(x-current.wx)>=Math.abs(y-current.wy))y=current.wy;
+        else x=current.wx;
+      }else if(canX)y=current.wy;
+      else if(canY)x=current.wx;
+      else{x=current.wx;y=current.wy;}
+    }
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
       ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
       ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
       ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
     ]);
     x=pushed.x;y=pushed.y;
-    const wallSafe=resolveCircleWalls(x,y,PLAYER_COL_RAD,cryptWalls);
-    x=wallSafe.x;y=wallSafe.y;
+    // Never allow obstacle resolution to push the player off the carved floor.
+    if(!isCryptFloorAt(x,y)){x=current.wx;y=current.wy;}
     return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,y))};
   }
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
@@ -1092,7 +1107,10 @@ function loadCryptDepth(depth,spawnAtDown=false){
   // the stairs. The player position is deliberately not restored on transitions.
   DungeonManager.enter('crypt',depth);
   const stair=spawnAtDown?cryptDescend:cryptExit;
-  setWorldCoords(stair.wx,stair.wy);
+  // Place the player directly on the portal; normal movement collision takes
+  // over on the next frame.
+  p.x=(stair.wx-stair.wy)*48;
+  p.y=(stair.wx+stair.wy)*24;
   nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
