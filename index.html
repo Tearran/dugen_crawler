@@ -1435,7 +1435,7 @@ function drawPlayer(x,y){
 
 function drawMinimap(){
   const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=35/bound;
-  const pt=(wx,wy)=>({x:mw/2+wx*sc,y:mh/2+wy*sc});
+  const pt=(wx,wy)=>({x:mw/2+(wx-wy)*sc,y:mh/2+(wx+wy)*sc*0.5});
   mctx.clearRect(0,0,mw,mh);
   mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
   mctx.fillRect(0,0,mw,mh);
