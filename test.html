@@ -6,8 +6,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
 /* Top HUD */
 #hud-top{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none;z-index:10}
-#hud-left{display:flex;flex-direction:column;gap:6px;max-width:158px}
-#status-panel{background:linear-gradient(180deg,#242029e8,#151318ec);border:1px solid #8f774988;border-radius:8px;padding:7px 9px;box-shadow:0 4px 14px #000a;min-width:144px}
+#hud-left{display:flex;flex-direction:column;gap:6px;max-width:154px}
+#status-panel{background:linear-gradient(180deg,#242029e8,#151318ec);border:1px solid #8f774988;border-radius:8px;padding:7px 9px;box-shadow:0 4px 14px #000a;min-width:142px}
 .bar-row{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:9px;font-weight:700;letter-spacing:.7px;color:#e6d5b2}
 .bar-row:last-child{margin-bottom:0}
 .bar-label{width:22px;color:#cbb587}
@@ -18,28 +18,26 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .bar-val{width:28px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
 .stat-mini{display:flex;justify-content:space-between;margin-top:5px;padding-top:4px;border-top:1px solid #594b3455;font-size:9px;color:#cbb587;font-variant-numeric:tabular-nums}
 
-/* Compact Quest Tracker */
-#quest-tracker{background:linear-gradient(180deg,#221e28e6,#141217eb);border:1px solid #8f774977;border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #0009}
-.quest-head{display:flex;align-items:center;justify-content:space-between;font-size:8.5px;font-weight:700;letter-spacing:.7px;color:#e6c67c;text-transform:uppercase;margin-bottom:3px}
-.quest-item{font-size:9.5px;color:#dfd2b5;line-height:1.2;margin-top:3px;padding-top:3px;border-top:1px solid #594b3444}
-.quest-item:first-of-type{margin-top:0;padding-top:0;border-top:none}
-.quest-item.done{color:#86efac;opacity:.9}
-.quest-prog{font-size:8.5px;color:#b8a582;font-variant-numeric:tabular-nums}
-.quest-item.done .quest-prog{color:#68d391}
+/* Compact HUD Quest Preview (Tap 📜 for Full Popup) */
+#quest-mini{background:linear-gradient(180deg,#221e28e6,#141217eb);border:1px solid #8f774977;border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #0009;pointer-events:auto;cursor:pointer}
+#quest-mini:active{border-color:#f0d18a}
+.quest-mini-top{display:flex;align-items:center;justify-content:space-between;font-size:8.5px;font-weight:700;letter-spacing:.7px;color:#e6c67c;text-transform:uppercase}
+.quest-mini-line{font-size:9.5px;color:#e8d9b8;margin-top:3px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quest-mini-sub{font-size:8.5px;color:#b8a582;margin-top:1px;font-variant-numeric:tabular-nums}
 
 #title-box{text-align:center;flex:1;padding-top:2px;min-width:0}
 #title{color:#e8d9b8;font-size:11px;letter-spacing:1.6px;font-weight:700;text-shadow:0 2px 5px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #zone{color:#b5a68c;font-size:9px;letter-spacing:1px;margin-top:2px;text-shadow:0 2px 4px #000;white-space:nowrap}
 
 #hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
-.btn-row{display:flex;gap:6px}
-.hud-btn{width:40px;height:38px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2732ed,#17141aed);border:1px solid #9d825099;color:#ead9b5;font-size:15px;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation;padding:0}
+.btn-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.hud-btn{width:38px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2732ed,#17141aed);border:1px solid #9d825099;color:#ead9b5;font-size:14px;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation;padding:0}
 .hud-btn:active{transform:scale(.95);border-color:#f0d18a}
 .hud-btn.active{border-color:#f0d18a;background:linear-gradient(180deg,#473924,#261f15)}
 
 /* Minimap */
-#minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:3px;box-shadow:0 4px 12px #000a}
-#minimap{display:block;width:72px;height:72px;border-radius:5px;background:#1c1a20}
+#minimap-wrap{background:linear-gradient(180deg,#211d26e8,#121015f0);border:1px solid #8f774988;border-radius:8px;padding:3px;box-shadow:0 4px 12px #000a}
+#minimap{display:block;width:78px;height:78px;border-radius:5px;background:#17151c}
 
 /* 78% Height Drawers */
 .panel-drawer{display:none;position:fixed;left:10px;right:10px;top:11dvh;height:78dvh;background:linear-gradient(180deg,#221e28fa,#131116fc);border:1px solid #a68952bb;border-radius:12px;box-shadow:0 12px 34px #000e;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
@@ -49,6 +47,19 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .drawer-stats{display:flex;gap:7px;font-size:9.5px;font-weight:700;color:#d6c196;font-variant-numeric:tabular-nums;flex-wrap:wrap}
 .close-btn{min-width:34px;height:30px;background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;border-radius:6px;cursor:pointer}
 .drawer-body{flex:1;min-height:0;overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:8px}
+
+/* Full Quest Log Cards */
+.qlog-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:9px;padding:9px 10px}
+.qlog-card.done{border-color:#4ade8077;background:#17211b}
+.qlog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;color:#f3e4c3}
+.qlog-card.done .qlog-top{color:#86efac}
+.qlog-badge{font-size:9px;padding:2px 6px;border-radius:999px;background:#2a2433;border:1px solid #7f6a4588;color:#e6c67c;font-variant-numeric:tabular-nums}
+.qlog-card.done .qlog-badge{background:#1c3325;border-color:#4ade8088;color:#86efac}
+.qlog-desc{font-size:10px;color:#cbb587;margin-top:4px;line-height:1.3}
+.qlog-bar{height:6px;background:#0e0c10;border:1px solid #4c412d;border-radius:3px;overflow:hidden;margin-top:6px}
+.qlog-fill{height:100%;background:linear-gradient(90deg,#9c7432,#e6c67c);transition:width .2s ease}
+.qlog-card.done .qlog-fill{background:linear-gradient(90deg,#2f855a,#68d391)}
+.qlog-reward{font-size:9.5px;color:#b8a582;margin-top:5px}
 
 /* Paper Doll + Gear + Bag */
 .doll-section,.bag-section{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:8px}
@@ -117,9 +128,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
       <div class="bar-row"><span class="bar-label">ASH</span><div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div><span id="ash-val" class="bar-val">65</span></div>
       <div class="stat-mini"><span id="atk-stat">ATK 14</span><span id="def-stat">DEF 10</span></div>
     </div>
-    <div id="quest-tracker" aria-label="Quests">
-      <div class="quest-head"><span>📜 QUESTS</span><span id="quest-count">0/3</span></div>
-      <div id="quest-list"></div>
+    <div id="quest-mini" role="button" tabindex="0" aria-label="Expand Quest Log">
+      <div class="quest-mini-top"><span>📜 QUESTS</span><span id="quest-mini-count">0/3</span></div>
+      <div id="quest-mini-active" class="quest-mini-line">Ashen Greeting</div>
+      <div id="quest-mini-sub" class="quest-mini-sub">0/2 · Tap to expand</div>
     </div>
   </div>
 
@@ -130,11 +142,24 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
+      <button id="quest-btn" class="hud-btn" type="button" aria-label="Quest Log">📜</button>
       <button id="craft-btn" class="hud-btn" type="button" aria-label="Crafting">🔨</button>
       <button id="bag-btn" class="hud-btn" type="button" aria-label="Inventory">🎒</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings">⚙️</button>
     </div>
-    <div id="minimap-wrap"><canvas id="minimap" width="72" height="72"></canvas></div>
+    <div id="minimap-wrap"><canvas id="minimap" width="78" height="78"></canvas></div>
+  </div>
+</div>
+
+<!-- Expanded Quest Log Popup (78dvh) -->
+<div id="quest-drawer" class="panel-drawer" role="dialog" aria-label="Quest Log">
+  <div class="drawer-head">
+    <span class="drawer-title">📜 SANCTUM QUESTS</span>
+    <div class="drawer-stats"><span id="qlog-summary">0 / 3 Complete</span></div>
+    <button id="close-quest" class="close-btn" type="button">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div id="qlog-list"></div>
   </div>
 </div>
 
@@ -429,16 +454,33 @@ function syncHudBars(){
   $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
 }
 
-function renderQuests(){
-  const list=[
-    {title:'Ashen Greeting',cur:Math.min(2,questState.talkedNpcs.size),max:2,text:`Talk to NPCs (${Math.min(2,questState.talkedNpcs.size)}/2)`},
-    {title:'Cleanse Crypt',cur:Math.min(2,questState.cryptKills),max:2,text:`Defeat crypt foes (${Math.min(2,questState.cryptKills)}/2)`},
-    {title:'Ember Smithing',cur:Math.min(1,questState.craftedCount),max:1,text:`Craft at forge (${Math.min(1,questState.craftedCount)}/1)`}
+function getQuestEntries(){
+  return [
+    {id:'q1',title:'Ashen Greeting',desc:'Speak with town NPCs around Ashen Crossing (Maren, Torin, Bram, Aldric).',reward:'Builds town ties & ASH',cur:Math.min(2,questState.talkedNpcs.size),max:2,prog:`${Math.min(2,questState.talkedNpcs.size)}/2 NPCs`},
+    {id:'q2',title:'Cleanse the Crypt',desc:'Descend the Crypt Hatch and defeat foes for Ember Shards & Crypt Relics.',reward:'Crypt Relics & Ember Shards',cur:Math.min(2,questState.cryptKills),max:2,prog:`${Math.min(2,questState.cryptKills)}/2 Foes`},
+    {id:'q3',title:'Ember Smithing',desc:'Open Cinder Forge crafting (🔨) and forge gear or draughts from reagents.',reward:'Forged Gear & Draughts',cur:Math.min(1,questState.craftedCount),max:1,prog:`${Math.min(1,questState.craftedCount)}/1 Crafted`}
   ];
-  $('quest-count').textContent=`${list.filter(q=>q.cur>=q.max).length}/${list.length}`;
-  $('quest-list').innerHTML=list.map(q=>{
+}
+
+function renderQuests(){
+  const entries=getQuestEntries();
+  const doneCount=entries.filter(q=>q.cur>=q.max).length;
+  const active=entries.find(q=>q.cur<q.max)||entries[entries.length-1];
+
+  $('quest-mini-count').textContent=`${doneCount}/${entries.length}`;
+  $('quest-mini-active').textContent=(active.cur>=active.max?'✓ ':'')+active.title;
+  $('quest-mini-sub').textContent=active.cur>=active.max?'All quests complete · Tap':`${active.prog} · Tap log`;
+
+  $('qlog-summary').textContent=`${doneCount} / ${entries.length} Complete`;
+  $('qlog-list').innerHTML=entries.map(q=>{
     const done=q.cur>=q.max;
-    return `<div class="quest-item${done?' done':''}"><div>${done?'✓':'•'} ${q.title}</div><div class="quest-prog">${done?'Done':q.text}</div></div>`;
+    const pct=Math.max(0,Math.min(100,Math.round(q.cur/q.max*100)));
+    return `<div class="qlog-card${done?' done':''}">
+      <div class="qlog-top"><span>${done?'✓':'•'} ${q.title}</span><span class="qlog-badge">${done?'DONE':q.prog}</span></div>
+      <div class="qlog-desc">${q.desc}</div>
+      <div class="qlog-bar"><div class="qlog-fill" style="width:${pct}%"></div></div>
+      <div class="qlog-reward">Loot / Goal: ${q.reward}</div>
+    </div>`;
   }).join('');
 }
 
@@ -525,8 +567,8 @@ function renderCrafting(){
   }
 }
 
-const drawers={craft:$('craft-drawer'),bag:$('bag-drawer'),opt:$('opt-drawer')};
-const hudBtns={craft:$('craft-btn'),bag:$('bag-btn'),opt:$('opt-btn')};
+const drawers={quest:$('quest-drawer'),craft:$('craft-drawer'),bag:$('bag-drawer'),opt:$('opt-drawer')};
+const hudBtns={quest:$('quest-btn'),craft:$('craft-btn'),bag:$('bag-btn'),opt:$('opt-btn')};
 function openDrawer(name){
   const nextOpen=!drawers[name].classList.contains('open');
   for(const k of Object.keys(drawers)){
@@ -535,10 +577,13 @@ function openDrawer(name){
     hudBtns[k].classList.toggle('active',active);
   }
   sfx.ui();
+  if(nextOpen&&name==='quest')renderQuests();
   if(nextOpen&&name==='craft')renderCrafting();
   if(nextOpen&&name==='bag')renderGearAndInventory();
   if(nextOpen&&name==='opt')updateAlignReadout();
 }
+$('quest-mini').addEventListener('click',()=>openDrawer('quest'));
+$('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 for(const k of Object.keys(drawers)){
   hudBtns[k].addEventListener('click',()=>openDrawer(k));
   $(`close-${k}`).addEventListener('click',()=>{drawers[k].classList.remove('open');hudBtns[k].classList.remove('active');sfx.ui();});
@@ -567,12 +612,113 @@ syncHudBars();renderGearAndInventory();renderQuests();
 
 function showToast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2000);}
 function getWorldCoords(){const diff=p.x/48,sum=p.y/24;return {wx:(sum+diff)*0.5,wy:(sum-diff)*0.5};}
+
 function getTownTileType(a,b){
   if(a>=-3&&a<=1&&b>=-2&&b<=3)return 'cobble';
   if((a>=-1&&a<=0&&b>=-11&&b<=-2)||(a>=0&&a<=1&&b>=3&&b<=11)||(b>=0&&b<=1&&((a>=-6&&a<=-3)||(a>=1&&a<=5))))return 'cobble';
   if((a>=-5&&a<=-4&&b>=-4&&b<=4)||(a>=3&&a<=4&&b>=-5&&b<=4)||(b>=6&&b<=7&&a>=0&&a<=2)||(a>=-4&&a<=2&&b>=-3&&b<=4))return 'dirt';
   return (Math.abs(a)>=9||Math.abs(b)>=9)?'forest_grass':'grass';
 }
+
+// --- Seamless Ground & Path Sprite Bank (96x48 diamond sprites with neighbor blend & continuous grain) ---
+const groundSprites=(()=>{
+  const cache=new Map();
+  function hash2(x,y){
+    const n=Math.sin(x*127.1+y*311.7)*43758.5453123;
+    return n-Math.floor(n);
+  }
+  function makeDiamondClip(g,w,h){
+    g.beginPath();
+    g.moveTo(w/2,0);g.lineTo(w,h/2);g.lineTo(w/2,h);g.lineTo(0,h/2);
+    g.closePath();g.clip();
+  }
+  function getSprite(kind,a,b,maskKey=''){
+    const key=`${kind}|${a&3}|${b&3}|${maskKey}`;
+    if(cache.has(key))return cache.get(key);
+    const w=96,h=48,c=document.createElement('canvas');
+    c.width=w;c.height=h;
+    const g=c.getContext('2d');
+    makeDiamondClip(g,w,h);
+
+    const palette={
+      grass:{base:'#3f4c39',hi:'#4c5b44',lo:'#34402f',speck:'#596a50'},
+      forest_grass:{base:'#344231',hi:'#3e4e3b',lo:'#2a3628',speck:'#485a44'},
+      outer_grass:{base:'#252d24',hi:'#2d372c',lo:'#1d241c',speck:'#364235'},
+      dirt:{base:'#574738',hi:'#665442',lo:'#46382b',speck:'#73604c'},
+      cobble:{base:'#5c5650',hi:'#6d665f',lo:'#49443e',speck:'#7b746c'},
+      crypt:{base:'#26222f',hi:'#312c3c',lo:'#1c1923',speck:'#3d374a'},
+      void_tile:{base:'#131118',hi:'#17141d',lo:'#0e0c12',speck:'#1e1b26'}
+    };
+    const pal=palette[kind]||palette.grass;
+
+    const grad=g.createLinearGradient(0,0,w,h);
+    grad.addColorStop(0,pal.hi);
+    grad.addColorStop(0.55,pal.base);
+    grad.addColorStop(1,pal.lo);
+    g.fillStyle=grad;
+    g.fillRect(0,0,w,h);
+
+    // Subtle organic patches spanning across tile boundary
+    for(let i=0;i<7;i++){
+      const rx=((a*19+i*37)%84)+6;
+      const ry=((b*23+i*29)%36)+6;
+      const rad=5+((a+b+i*3)%6);
+      g.fillStyle=i%2===0?pal.speck:pal.lo;
+      g.globalAlpha=0.22;
+      g.beginPath();g.ellipse(rx,ry,rad*1.4,rad*0.7,0,0,Math.PI*2);g.fill();
+    }
+    g.globalAlpha=1;
+
+    if(kind==='cobble'){
+      // Fitted smooth flagstones with soft mortar seams (no harsh outer grid lines)
+      const stones=[
+        [24,14,18,8],[50,12,20,8],[72,18,16,7],
+        [18,24,18,8],[42,23,22,9],[66,26,18,8],
+        [32,33,20,8],[56,34,18,7]
+      ];
+      for(let s=0;s<stones.length;s++){
+        const [sx,sy,sw,sh]=stones[s];
+        const n=hash2(a*13+s,b*17+s);
+        g.fillStyle=n>0.62?pal.hi:n<0.28?pal.lo:pal.base;
+        g.beginPath();
+        g.roundRect(sx-sw/2,sy-sh/2,sw,sh,4);
+        g.fill();
+        g.strokeStyle='#38332f88';
+        g.lineWidth=1;
+        g.stroke();
+      }
+    }else if(kind==='dirt'){
+      for(let s=0;s<10;s++){
+        const px=8+hash2(a*31+s,b*11)*80;
+        const py=6+hash2(a*7,b*29+s)*36;
+        g.fillStyle=s%2===0?pal.hi:pal.lo;
+        g.globalAlpha=0.35;
+        g.fillRect(px,py,4,2);
+      }
+      g.globalAlpha=1;
+    }else if(kind==='crypt'){
+      g.strokeStyle='#3b354966';
+      g.lineWidth=1;
+      g.beginPath();g.moveTo(w*0.25,h*0.5);g.lineTo(w*0.5,h*0.25);g.lineTo(w*0.75,h*0.5);g.lineTo(w*0.5,h*0.75);g.closePath();g.stroke();
+    }
+
+    // Soft feathered edge transitions where path meets grass/dirt
+    if(maskKey){
+      const edgeCol=kind==='cobble'?'#57473866':kind==='dirt'?'#3f4c3955':'#2d372c44';
+      g.strokeStyle=edgeCol;
+      g.lineWidth=4;
+      if(maskKey[0]==='1'){g.beginPath();g.moveTo(w/2,0);g.lineTo(w,h/2);g.stroke();}
+      if(maskKey[1]==='1'){g.beginPath();g.moveTo(w,h/2);g.lineTo(w/2,h);g.stroke();}
+      if(maskKey[2]==='1'){g.beginPath();g.moveTo(w/2,h);g.lineTo(0,h/2);g.stroke();}
+      if(maskKey[3]==='1'){g.beginPath();g.moveTo(0,h/2);g.lineTo(w/2,0);g.stroke();}
+    }
+
+    cache.set(key,c);
+    return c;
+  }
+  return {getSprite};
+})();
+
 function getPerimeterWallCells(floor){
   const ring=floor==='crypt'?9:12,cells=[];
   for(let i=-ring;i<=ring;i++){
@@ -582,6 +728,7 @@ function getPerimeterWallCells(floor){
   for(let j=-ring+1;j<=ring-1;j++){cells.push({wx:-ring,wy:j,pillar:j%4===0});cells.push({wx:ring,wy:j,pillar:j%4===0});}
   return cells;
 }
+
 function resolveCircleList(x,y,colRad,circles){
   let rx=x,ry=y;
   for(const c of circles){
@@ -590,6 +737,7 @@ function resolveCircleList(x,y,colRad,circles){
   }
   return {x:rx,y:ry};
 }
+
 function resolveWorldCollisions(wx,wy){
   if(currentFloor==='crypt'){
     const x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx)),y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
@@ -606,6 +754,7 @@ function resolveWorldCollisions(wx,wy){
   }
   return {wx:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x)),wy:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y))};
 }
+
 function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r.wy)*48;p.y=(r.wx+r.wy)*24;}
 function enterCrypt(){velX=velY=0;currentFloor='crypt';if(cryptEnemies.every(e=>e.hp<=0))cryptEnemies=createCryptEnemies();setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);nearTarget=null;sfx.interact('crypt');showToast('Entered Cinder Crypt');}
 function exitCrypt(){velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
@@ -702,11 +851,6 @@ function drawBoxDebug(wx,wy,hw,hd,color='#38bdf8'){
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();ctx.stroke();ctx.restore();
 }
 
-function drawTile(x,y,w,h,color,stroke='#242329'){
-  ctx.beginPath();ctx.moveTo(x,y-h/2);ctx.lineTo(x+w/2,y);ctx.lineTo(x,y+h/2);ctx.lineTo(x-w/2,y);ctx.closePath();
-  ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
-}
-
 function drawIsoWallBlock(x,y,isCrypt,isPillar){
   const hw=48,hh=24,h=isCrypt?(isPillar?66:56):(isPillar?32:22);
   const top=isCrypt?(isPillar?'#4f485a':'#423c4c'):(isPillar?'#787169':'#686159');
@@ -778,46 +922,74 @@ function drawPlayer(x,y){
   if(alignMode)drawCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80');
 }
 
+// --- Upgraded Minimap ---
 function drawMinimap(){
-  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=34/bound;
+  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=35/bound;
   const pt=(wx,wy)=>({x:mw/2+wx*sc,y:mh/2+wy*sc});
-  mctx.clearRect(0,0,mw,mh);mctx.fillStyle='#19171d';mctx.fillRect(0,0,mw,mh);
+  mctx.clearRect(0,0,mw,mh);
+  mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
+  mctx.fillRect(0,0,mw,mh);
+
+  // Subtle radar crosshairs
+  mctx.strokeStyle='#ffffff14';mctx.lineWidth=1;
+  mctx.beginPath();mctx.moveTo(mw/2,4);mctx.lineTo(mw/2,mh-4);mctx.moveTo(4,mh/2);mctx.lineTo(mw-4,mh/2);mctx.stroke();
+
   const corners=[pt(-bound,-bound),pt(bound,-bound),pt(bound,bound),pt(-bound,bound)];
-  mctx.strokeStyle='#7a6d56';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
+  mctx.strokeStyle='#8e7b58';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
+
   if(currentFloor==='crypt'){
-    const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2,ep.y-2,4,4);
-    for(const p0 of cryptPillars){const q=pt(p0.wx,p0.wy);mctx.fillStyle='#6b6275';mctx.fillRect(q.x-1.5,q.y-1.5,3,3);}
-    for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);mctx.fillStyle='#f87171';mctx.fillRect(q.x-1.8,q.y-1.8,3.6,3.6);}}
+    const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2.2,ep.y-2.2,4.4,4.4);
+    for(const p0 of cryptPillars){const q=pt(p0.wx,p0.wy);mctx.fillStyle='#786e85';mctx.fillRect(q.x-1.6,q.y-1.6,3.2,3.2);}
+    for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
   }else{
-    mctx.strokeStyle='#57514b';mctx.lineWidth=2;
+    // Cobblestone road network & plaza on minimap
+    mctx.fillStyle='#5c565099';
+    const pl0=pt(-3,-2),pl1=pt(1,-2),pl2=pt(1,3),pl3=pt(-3,3);
+    mctx.beginPath();mctx.moveTo(pl0.x,pl0.y);mctx.lineTo(pl1.x,pl1.y);mctx.lineTo(pl2.x,pl2.y);mctx.lineTo(pl3.x,pl3.y);mctx.closePath();mctx.fill();
+
+    mctx.strokeStyle='#6e675f';mctx.lineWidth=2.4;
     const pN=pt(-0.5,-bound),pS=pt(0.5,bound),pW=pt(-5.5,0.5),pE=pt(5.5,0.5);
     mctx.beginPath();mctx.moveTo(pN.x,pN.y);mctx.lineTo(pS.x,pS.y);mctx.moveTo(pW.x,pW.y);mctx.lineTo(pE.x,pE.y);mctx.stroke();
-    for(const t of treeLayout){const q=pt(t.wx,t.wy);mctx.fillStyle='#4b6344';mctx.fillRect(q.x-1.2,q.y-1.2,2.4,2.4);}
-    for(const b of townLayout){const q=pt(b.wx,b.wy);mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';mctx.fillRect(q.x-2,q.y-2,4,4);}
-    for(const n of townNpcs){const q=pt(n.wx,n.wy);ellipse(mctx,q.x,q.y,2,2,n.accent);}
-    const hp=pt(cryptHatch.wx,cryptHatch.wy);mctx.fillStyle='#c084fc';mctx.fillRect(hp.x-2,hp.y-2,4,4);
-    const wp=pt(wellPos.wx,wellPos.wy);mctx.fillStyle='#6fa3c7';mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
+
+    for(const t of treeLayout){const q=pt(t.wx,t.wy);ellipse(mctx,q.x,q.y,1.5,1.5,'#4c6943');}
+    for(const b of townLayout){const q=pt(b.wx,b.wy);mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#d4be90';mctx.fillRect(q.x-2.2,q.y-2.2,4.4,4.4);}
+    for(const n of townNpcs){const q=pt(n.wx,n.wy);ellipse(mctx,q.x,q.y,2.2,2.2,n.accent,'#141218',0.8);}
+    const hp=pt(cryptHatch.wx,cryptHatch.wy);mctx.fillStyle='#c084fc';mctx.fillRect(hp.x-2.2,hp.y-2.2,4.4,4.4);
+    const wp=pt(wellPos.wx,wellPos.wy);ellipse(mctx,wp.x,wp.y,2.2,2.2,'#6fa3c7');
   }
-  const {wx,wy}=getWorldCoords(),pp=pt(wx,wy);ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a');
+
+  const {wx,wy}=getWorldCoords(),pp=pt(wx,wy);
+  const ang=p.dir*(Math.PI/4);
+  mctx.save();mctx.translate(pp.x,pp.y);mctx.rotate(ang);
+  mctx.fillStyle='#ff695c66';mctx.beginPath();mctx.moveTo(0,0);mctx.arc(0,0,7.5,-0.55,0.55);mctx.closePath();mctx.fill();
+  mctx.restore();
+  ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a','#fff3d1',0.9);
 }
 
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle=currentFloor==='crypt'?'#131118':'#202320';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=currentFloor==='crypt'?'#131118':'#1d241c';ctx.fillRect(0,0,W,H);
   const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
+
   for(let a=-14;a<=14;a++)for(let b=-15;b<=15;b++){
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
-    const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound,ch=(a+b)&1;
+    const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
     if(currentFloor==='crypt'){
-      drawTile(q.x,q.y,96,48,inside?(ch?'#2b2735':'#23202c'):'#121017','#1b1822');
-      if(inside&&((a*5+b*11)&7)===0){ctx.fillStyle='#3a3447';ctx.fillRect(q.x-5,q.y-2,10,3);}
-    }else if(!inside){drawTile(q.x,q.y,96,48,ch?'#283027':'#232a22','#1c211b');}
-    else{
+      const sp=groundSprites.getSprite(inside?'crypt':'void_tile',a,b);
+      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
+    }else if(!inside){
+      const sp=groundSprites.getSprite('outer_grass',a,b);
+      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
+    }else{
       const tt=getTownTileType(a,b);
-      if(tt==='cobble'){drawTile(q.x,q.y,96,48,ch?'#635d57':'#58524c','#3d3834');ctx.fillStyle='#787169';ctx.fillRect(q.x-7,q.y-3,6,3);ctx.fillRect(q.x+3,q.y+1,5,3);}
-      else if(tt==='dirt'){drawTile(q.x,q.y,96,48,ch?'#5c4c3c':'#524335','#3b3026');}
-      else if(tt==='forest_grass'){drawTile(q.x,q.y,96,48,ch?'#374534':'#313e2f','#263024');}
-      else{drawTile(q.x,q.y,96,48,ch?'#424f3c':'#3b4736','#2c3528');if(((a*7+b*3)%13)===0){ctx.fillStyle='#53634b';ctx.fillRect(q.x-2,q.y-2,4,3);}}
+      const mask=[
+        getTownTileType(a+1,b)!==tt?'1':'0',
+        getTownTileType(a,b+1)!==tt?'1':'0',
+        getTownTileType(a-1,b)!==tt?'1':'0',
+        getTownTileType(a,b-1)!==tt?'1':'0'
+      ].join('');
+      const sp=groundSprites.getSprite(tt,a,b,mask);
+      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
     }
   }
 
