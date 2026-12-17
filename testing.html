@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement Test</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+
+/* Top HUD */
+#hud-top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;z-index:10}
+#status-panel{background:linear-gradient(180deg,#242029e6,#151318eb);border:1px solid #8f774988;border-radius:8px;padding:8px 10px;box-shadow:0 4px 16px #000a;min-width:154px}
+.bar-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:.8px;color:#e6d5b2}
+.bar-row:last-child{margin-bottom:0}
+.bar-label{width:24px;color:#cbb587}
+.bar-track{flex:1;height:7px;background:#0e0c10;border:1px solid #4c412d;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;transition:width .2s ease}
+#hp-fill{width:100%;background:linear-gradient(90deg,#8d2727,#d9483b)}
+#ash-fill{width:65%;background:linear-gradient(90deg,#6e4923,#e39a3b)}
+.bar-val{width:34px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
+
+#title-box{text-align:center;flex:1;padding-top:2px}
+#title{color:#e8d9b8;font-size:12px;letter-spacing:2px;font-weight:700;text-shadow:0 2px 5px #000}
+#zone{color:#a89b82;font-size:10px;letter-spacing:1.2px;margin-top:2px;text-shadow:0 2px 4px #000}
+
+#hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+.btn-row{display:flex;gap:5px}
+.hud-btn{background:linear-gradient(180deg,#2c2732eb,#17141aeb);border:1px solid #9d825099;color:#ead9b5;font-size:11px;font-weight:600;letter-spacing:.6px;padding:6px 9px;border-radius:7px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
+.hud-btn:active{transform:scale(.96);border-color:#f0d18a}
+.hud-btn.muted{color:#8c8272;border-color:#594e3b88}
+.hud-btn.on{border-color:#f0d18a;color:#ffe6a6}
+
+/* Minimap */
+#minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:4px;box-shadow:0 4px 14px #000a}
+#minimap{display:block;width:76px;height:76px;border-radius:5px;background:#1c1a20}
+
+/* Alignment Tuner Panel */
+#align-panel{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 176px);background:linear-gradient(180deg,#231f28f5,#141217f7);border:1px solid #9d8250aa;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:11px;z-index:13;box-shadow:0 6px 20px #000c;pointer-events:auto}
+#align-panel.open{display:block}
+#align-panel select,#align-panel button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer}
+.nudge-row{display:flex;align-items:center;gap:5px;margin-top:6px}
+#align-readout{margin-top:5px;font-family:monospace;font-size:10px;color:#cbb587}
+
+/* Toast / Location Banner */
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 92px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:11px;letter-spacing:.8px;padding:6px 14px;border-radius:999px;box-shadow:0 4px 16px #000b;opacity:0;transition:opacity .22s ease,transform .22s ease;pointer-events:none;white-space:nowrap;z-index:12}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Interact Action Button */
+#interact-btn{position:fixed;right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 54px);width:74px;height:74px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:11px;font-weight:700;letter-spacing:.8px;text-align:center;line-height:1.2;box-shadow:0 6px 20px #000b,0 0 14px #e68a2e44;cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transform:scale(.88);transition:opacity .18s ease,transform .18s ease;z-index:11}
+#interact-btn.active{opacity:1;pointer-events:auto;transform:scale(1)}
+#interact-btn:active{transform:scale(.94)}
+
+/* Joystick & Tip */
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);width:142px;height:142px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 22px #0009;touch-action:none;z-index:10}
+#knob{position:absolute;left:41px;top:41px;width:56px;height:56px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 12px #000b;pointer-events:none}
+#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#dfd0aa;font-size:11px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:9}
+</style></head><body>
+<canvas id="game"></canvas>
+
+<div id="hud-top">
+  <div id="status-panel">
+    <div class="bar-row">
+      <span class="bar-label">HP</span>
+      <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
+      <span id="hp-val" class="bar-val">100</span>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label">ASH</span>
+      <div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div>
+      <span id="ash-val" class="bar-val">65</span>
+    </div>
+  </div>
+
+  <div id="title-box">
+    <div id="title">SANCTUM OF ASH</div>
+    <div id="zone">ASHEN CROSSING</div>
+  </div>
+
+  <div id="hud-controls">
+    <div class="btn-row">
+      <button id="align-btn" class="hud-btn" type="button" aria-label="Toggle Sprite Alignment">🔧 ALIGN</button>
+      <button id="audio-btn" class="hud-btn" type="button" aria-label="Toggle Sound">🔊 SFX</button>
+    </div>
+    <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
+  </div>
+</div>
+
+<div id="align-panel">
+  <div>
+    <label for="bldg-select">Sprite:</label>
+    <select id="bldg-select">
+      <option value="inn">Inn (0,0)</option>
+      <option value="general_store">General Store (1,0)</option>
+      <option value="blacksmith">Blacksmith (2,0)</option>
+      <option value="town_hall">Town Hall (0,1)</option>
+      <option value="chapel">Chapel (1,1)</option>
+      <option value="house">Residential House (2,1)</option>
+    </select>
+  </div>
+  <div class="nudge-row">
+    <button type="button" data-dx="-4">← -4</button>
+    <button type="button" data-dx="-1">← -1</button>
+    <button type="button" data-dy="-4">↑ -4</button>
+    <button type="button" data-dy="4">↓ +4</button>
+    <button type="button" data-dx="1">+1 →</button>
+    <button type="button" data-dx="4">+4 →</button>
+    <button type="button" id="reset-offset">Reset</button>
+  </div>
+  <div id="align-readout"></div>
+</div>
+
+<div id="toast"></div>
+<button id="interact-btn" type="button">INSPECT</button>
+
+<div id="tip">Drag joystick or WASD/Arrows · E/Space or tap INSPECT near landmarks</div>
+<div id="joy"><div id="knob"></div></div>
+
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const miniCanvas=document.getElementById('minimap'),mctx=miniCanvas.getContext('2d');
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');
+const audioBtn=document.getElementById('audio-btn');
+const alignBtn=document.getElementById('align-btn');
+const alignPanel=document.getElementById('align-panel');
+const bldgSelect=document.getElementById('bldg-select');
+const alignReadout=document.getElementById('align-readout');
+const resetOffsetBtn=document.getElementById('reset-offset');
+const interactBtn=document.getElementById('interact-btn');
+const toastEl=document.getElementById('toast');
+const zoneEl=document.getElementById('zone');
+const hpFill=document.getElementById('hp-fill'),hpVal=document.getElementById('hp-val');
+const ashFill=document.getElementById('ash-fill'),ashVal=document.getElementById('ash-val');
+
+// --- Procedural Web Audio Sound Engine ---
+const sfx=(()=>{
+  let actx=null,muted=false,noiseBuf=null;
+  function ensure(){
+    if(muted)return null;
+    if(!actx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      actx=new AC();
+      const len=actx.sampleRate*0.4;
+      noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
+      const data=noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+    }
+    if(actx.state==='suspended')actx.resume().catch(()=>{});
+    return actx;
+  }
+  function step(stepIndex=0){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    if(noiseBuf){
+      const src=c.createBufferSource();
+      src.buffer=noiseBuf;
+      const filter=c.createBiquadFilter();
+      filter.type='bandpass';
+      const pitchShift=stepIndex%2===0?1.0:0.88;
+      filter.frequency.setValueAtTime(340*pitchShift,now);
+      filter.frequency.exponentialRampToValueAtTime(115,now+0.075);
+      filter.Q.value=2.4;
+      const g=c.createGain();
+      g.gain.setValueAtTime(0.08,now);
+      g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
+      src.connect(filter);filter.connect(g);g.connect(c.destination);
+      src.start(now);src.stop(now+0.085);
+    }
+    const osc=c.createOscillator();
+    const og=c.createGain();
+    osc.type='triangle';
+    osc.frequency.setValueAtTime((stepIndex%2===0?115:98),now);
+    osc.frequency.exponentialRampToValueAtTime(42,now+0.065);
+    og.gain.setValueAtTime(0.055,now);
+    og.gain.exponentialRampToValueAtTime(0.001,now+0.07);
+    osc.connect(og);og.connect(c.destination);
+    osc.start(now);osc.stop(now+0.075);
+  }
+  function promptShow(){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    const osc=c.createOscillator();
+    const g=c.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(520,now);
+    osc.frequency.exponentialRampToValueAtTime(780,now+0.09);
+    g.gain.setValueAtTime(0.05,now);
+    g.gain.exponentialRampToValueAtTime(0.001,now+0.1);
+    osc.connect(g);g.connect(c.destination);
+    osc.start(now);osc.stop(now+0.11);
+  }
+  function interact(kind='default'){
+    const c=ensure();if(!c)return;
+    const now=c.currentTime;
+    const notes=kind==='forge'?[220,330,440,660]
+      :kind==='blessing'?[392,493.88,587.33,783.99]
+      :kind==='well'?[587.33,440,329.63]
+      :[330,440,554.37];
+    notes.forEach((freq,i)=>{
+      const osc=c.createOscillator();
+      const g=c.createGain();
+      osc.type=kind==='forge'?'sawtooth':'triangle';
+      const t0=now+i*0.055;
+      osc.frequency.setValueAtTime(freq,t0);
+      g.gain.setValueAtTime(0.001,t0);
+      g.gain.linearRampToValueAtTime(0.065,t0+0.015);
+      g.gain.exponentialRampToValueAtTime(0.001,t0+0.24);
+      osc.connect(g);g.connect(c.destination);
+      osc.start(t0);osc.stop(t0+0.25);
+    });
+  }
+  function toggleMute(){
+    muted=!muted;
+    audioBtn.textContent=muted?'🔇 MUTE':'🔊 SFX';
+    audioBtn.classList.toggle('muted',muted);
+    if(!muted)promptShow();
+    return muted;
+  }
+  return {step,promptShow,interact,toggleMute};
+})();
+
+audioBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+audioBtn.addEventListener('click',()=>sfx.toggleMute());
+
+// --- Sprites ---
+const sheet=new Image();
+sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
+
+const buildingSheet=new Image();
+buildingSheet.crossOrigin='anonymous';
+buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
+let buildingAtlas=null;
+
+// offsetX / offsetY adjust where the building's isometric base sits relative to worldToScreen(wx, wy)
+const BUILDING_DEFS={
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:-12,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,ox:0,oy:-12,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:-12,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,ox:0,oy:-12,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,ox:0,oy:-12,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:-12,name:'Stone Cottage',action:'Checked quiet dwelling'}
+};
+
+let alignMode=false;
+function updateAlignReadout(){
+  const key=bldgSelect.value;
+  const d=BUILDING_DEFS
