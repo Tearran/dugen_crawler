@@ -8,41 +8,216 @@
 #tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 174px);left:0;right:0;text-align:center;color:#dfd0aa;font-size:11px;text-shadow:0 2px 4px #000;pointer-events:none}
 </style></head><body><canvas id="game"></canvas><div id="title">SANCTUM OF ASH · TOWN MOVEMENT TEST</div><div id="tip">Drag joystick to move · release to stop</div><div id="joy"><div id="knob"></div></div>
 <script>
-(()=>{const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),joy=document.getElementById('joy'),knob=document.getElementById('knob');
-const sheet=new Image();sheet.src='assets/paladin-mannequin.png';let W=0,H=0,dpr=1,last=0,anim=0;
-const p={x:0,y:0,dir:0,moving:false};const stick={x:0,y:0,down:false};const keys={};
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),joy=document.getElementById('joy'),knob=document.getElementById('knob');
+
+// Player sprite sheet
+const sheet=new Image();
+sheet.src='assets/paladin-mannequin.png';
+
+// 3x2 Building sprite atlas (save the generated 3x2 sheet here)
+const buildingSheet=new Image();
+buildingSheet.src='assets/buildings-sheet.png';
+let buildingAtlas=null;
+
+const BUILDING_DEFS={
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.93,scale:0.46},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.91,scale:0.44},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.92,scale:0.46},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.96,scale:0.52},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.94,scale:0.48},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.92,scale:0.42}
+};
+
+// Strips solid white background if the PNG was saved without an alpha channel
+buildingSheet.onload=()=>{
+  const off=document.createElement('canvas');
+  off.width=buildingSheet.naturalWidth;
+  off.height=buildingSheet.naturalHeight;
+  const octx=off.getContext('2d');
+  octx.drawImage(buildingSheet,0,0);
+  const img=octx.getImageData(0,0,off.width,off.height);
+  const d=img.data;
+  for(let i=0;i<d.length;i+=4){
+    if(d[i]>245&&d[i+1]>245&&d[i+2]>245){
+      d[i+3]=0;
+    }
+  }
+  octx.putImageData(img,0,0);
+  buildingAtlas=off;
+};
+
+let W=0,H=0,dpr=1,last=0;
+const p={x:0,y:0,dir:0,moving:false};
+const stick={x:0,y:0,down:false};
+const keys={};
+
 // Sprite columns are ordered: down, down-right, right, up-right, up, up-left, left, down-left.
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-function drawTile(x,y,w,h,color){ctx.beginPath();ctx.moveTo(x,y-h/2);ctx.lineTo(x+w/2,y);ctx.lineTo(x,y+h/2);ctx.lineTo(x-w/2,y);ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#242329';ctx.lineWidth=1;ctx.stroke()}
-function building(x,y,s=1,kind=0){ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-ctx.fillStyle='#17151a';ctx.beginPath();ctx.ellipse(0,5,49,18,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=kind?'#65584b':'#5b5550';ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();ctx.strokeStyle='#29252a';ctx.stroke();
-ctx.fillStyle=kind?'#40303a':'#44383a';ctx.beginPath();ctx.moveTo(-44,-8);ctx.lineTo(0,-42);ctx.lineTo(44,-8);ctx.lineTo(0,17);ctx.closePath();ctx.fill();ctx.stroke();
-ctx.fillStyle='#201d21';ctx.fillRect(-9,17,18,31);ctx.fillStyle='#b47d45';ctx.fillRect(-3,24,3,3);
-ctx.fillStyle='#d58b45';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(0,-2,5,0,Math.PI*2);ctx.fill();ctx.restore()}
-function worldToScreen(wx,wy){return {x:W/2+(wx-wy)*48-p.x,y:H*.42+(wx+wy)*24-p.y}}
-function drawTown(){ctx.fillStyle='#28282b';ctx.fillRect(0,0,W,H);
-const center=worldToScreen(0,0);
-for(let a=-12;a<=12;a++)for(let b=-14;b<=14;b++){const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;drawTile(q.x,q.y,96,48,((a+b)&1)?'#514c49':'#494744');
-if((a*7+b*3)%17===0){ctx.fillStyle='#6c6255';ctx.fillRect(q.x-3,q.y-2,7,3)}}
-const props=[[-5,-4,1.2,0],[4,-5,1.05,1],[-6,4,1,1],[5,4,1.25,0],[-1,-7,.7,0],[1,7,.75,1]];
-for(const [x,y,s,k] of props){const q=worldToScreen(x,y);building(q.x,q.y,s,k)}
-// town well
-const w=worldToScreen(-2,1);ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-function drawPlayer(){const x=W/2,y=H*.42;ctx.fillStyle='#08070a88';ctx.beginPath();ctx.ellipse(x,y+2,19,8,0,0,Math.PI*2);ctx.fill();
-if(sheet.complete&&sheet.naturalWidth){ctx.imageSmoothingEnabled=false;const row=p.moving?1:0,col=colForScreenDirection[p.dir];ctx.drawImage(sheet,col*64,row*64,64,64,x-42,y-76,84,84)}
-else{ctx.fillStyle='#e9bd91';ctx.beginPath();ctx.arc(x,y-45,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14)}}
-function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let ax=stick.x,ay=stick.y;if(keys.ArrowLeft||keys.a)ax-=1;if(keys.ArrowRight||keys.d)ax+=1;if(keys.ArrowUp||keys.w)ay-=1;if(keys.ArrowDown||keys.s)ay+=1;const l=Math.hypot(ax,ay);if(l>1){ax/=l;ay/=l}p.moving=Math.hypot(ax,ay)>.14;
-if(p.moving){p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
- // Convert screen-space joystick direction to dimetric world movement.
- const vx=ax*dt*155,vy=ay*dt*155;p.x+=vx;p.y+=vy*.5;
+addEventListener('resize',resize);
+resize();
+
+function drawTile(x,y,w,h,color){
+  ctx.beginPath();
+  ctx.moveTo(x,y-h/2);
+  ctx.lineTo(x+w/2,y);
+  ctx.lineTo(x,y+h/2);
+  ctx.lineTo(x-w/2,y);
+  ctx.closePath();
+  ctx.fillStyle=color;
+  ctx.fill();
+  ctx.strokeStyle='#242329';
+  ctx.lineWidth=1;
+  ctx.stroke();
 }
-drawTown();drawPlayer();requestAnimationFrame(frame)}
-function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=47,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left=(43+dx*k)+'px';knob.style.top=(43+dy*k)+'px'}
-joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
-function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='41px';knob.style.top='41px'}joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
-addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
-requestAnimationFrame(frame)})();
+
+function drawBuildingSprite(x,y,type,extraScale=1){
+  const def=BUILDING_DEFS[type]||BUILDING_DEFS.house;
+  if(buildingAtlas){
+    const cellW=buildingAtlas.width/3;
+    const cellH=buildingAtlas.height/2;
+    const sx=def.col*cellW;
+    const sy=def.row*cellH;
+    const s=def.scale*extraScale;
+    const dw=Math.round(cellW*s);
+    const dh=Math.round(cellH*s);
+    const dx=Math.round(x-dw*def.anchorX);
+    const dy=Math.round(y-dh*def.anchorY);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(buildingAtlas,sx,sy,cellW,cellH,dx,dy,dw,dh);
+    return;
+  }
+  // Fallback placeholder while image loads
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle='#17151a';
+  ctx.beginPath();ctx.ellipse(0,5,49,18,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#5b5550';
+  ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+function worldToScreen(wx,wy){
+  return {
+    x:W/2+(wx-wy)*48-p.x,
+    y:H*0.42+(wx+wy)*24-p.y
+  };
+}
+
+function drawPlayer(x,y){
+  ctx.fillStyle='#08070a88';
+  ctx.beginPath();ctx.ellipse(x,y+2,19,8,0,0,Math.PI*2);ctx.fill();
+  if(sheet.complete&&sheet.naturalWidth){
+    ctx.imageSmoothingEnabled=false;
+    const row=p.moving?1:0,col=colForScreenDirection[p.dir];
+    ctx.drawImage(sheet,col*64,row*64,64,64,x-42,y-76,84,84);
+  }else{
+    ctx.fillStyle='#e9bd91';ctx.beginPath();ctx.arc(x,y-45,10,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);
+    ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14);
+  }
+}
+
+function drawScene(){
+  ctx.fillStyle='#28282b';
+  ctx.fillRect(0,0,W,H);
+
+  // Ground tiles
+  for(let a=-12;a<=12;a++){
+    for(let b=-14;b<=14;b++){
+      const q=worldToScreen(a,b);
+      if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
+      drawTile(q.x,q.y,96,48,((a+b)&1)?'#514c49':'#494744');
+      if((a*7+b*3)%17===0){
+        ctx.fillStyle='#6c6255';
+        ctx.fillRect(q.x-3,q.y-2,7,3);
+      }
+    }
+  }
+
+  // Town layout using all 6 buildings from the sprite sheet
+  const townLayout=[
+    {wx:-5,wy:-4,type:'town_hall',scale:1.05},
+    {wx: 4,wy:-5,type:'inn',scale:1.0},
+    {wx:-6,wy: 4,type:'blacksmith',scale:1.0},
+    {wx: 5,wy: 4,type:'general_store',scale:1.0},
+    {wx:-1,wy:-7,type:'chapel',scale:1.0},
+    {wx: 2,wy: 7,type:'house',scale:1.0}
+  ];
+
+  // Build depth-sorted render list (buildings + well + player)
+  const renderList=[];
+
+  for(const b of townLayout){
+    const q=worldToScreen(b.wx,b.wy);
+    renderList.push({
+      sortY:q.y,
+      draw:()=>drawBuildingSprite(q.x,q.y,b.type,b.scale)
+    });
+  }
+
+  // Town well
+  const w=worldToScreen(-2,1);
+  renderList.push({
+    sortY:w.y,
+    draw:()=>{
+      ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
+      ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
+    }
+  });
+
+  // Player (always drawn at screen center, sorted against world objects by foot Y)
+  const px=W/2,py=H*0.42;
+  renderList.push({
+    sortY:py,
+    draw:()=>drawPlayer(px,py)
+  });
+
+  // Painter's algorithm sort by screen-space ground Y
+  renderList.sort((a,b)=>a.sortY-b.sortY);
+  for(const item of renderList)item.draw();
+}
+
+function frame(t){
+  const dt=Math.min((t-last)/1000||0,0.04);
+  last=t;
+  let ax=stick.x,ay=stick.y;
+  if(keys.ArrowLeft||keys.a)ax-=1;
+  if(keys.ArrowRight||keys.d)ax+=1;
+  if(keys.ArrowUp||keys.w)ay-=1;
+  if(keys.ArrowDown||keys.s)ay+=1;
+  const l=Math.hypot(ax,ay);
+  if(l>1){ax/=l;ay/=l;}
+  p.moving=Math.hypot(ax,ay)>0.14;
+  if(p.moving){
+    p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
+    const vx=ax*dt*155,vy=ay*dt*155;
+    p.x+=vx;
+    p.y+=vy*0.5;
+  }
+  drawScene();
+  requestAnimationFrame(frame);
+}
+
+function updateStick(e){
+  const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=47,l=Math.hypot(dx,dy),k=l>m?m/l:1;
+  stick.x=dx*k/m;stick.y=dy*k/m;
+  knob.style.left=(43+dx*k)+'px';knob.style.top=(43+dy*k)+'px';
+}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});
+joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='41px';knob.style.top='41px'}
+joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key]=false);
+requestAnimationFrame(frame);
+})();
 </script></body></html>
