@@ -11,27 +11,14 @@
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),joy=document.getElementById('joy'),knob=document.getElementById('knob');
 
-// Player sprite sheet (local repo path with raw GitHub fallback)
+// Player sprite sheet (direct raw GitHub URL)
 const sheet=new Image();
-sheet.crossOrigin='anonymous';
-sheet.src='assets/paladin-mannequin.png';
-sheet.onerror=()=>{
-  if(!sheet.dataset.fallback){
-    sheet.dataset.fallback='1';
-    sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
-  }
-};
+sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
 
-// 3x2 Building sprite atlas from your GitHub repo
+// 3x2 Building sprite atlas (direct raw GitHub URL)
 const buildingSheet=new Image();
 buildingSheet.crossOrigin='anonymous';
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
-buildingSheet.onerror=()=>{
-  if(!buildingSheet.dataset.fallback){
-    buildingSheet.dataset.fallback='1';
-    buildingSheet.src='assets/1797470301064.png';
-  }
-};
 let buildingAtlas=null;
 
 const BUILDING_DEFS={
@@ -43,7 +30,7 @@ const BUILDING_DEFS={
   house:         {col:2,row:1,anchorX:0.50,anchorY:0.92,scale:0.42}
 };
 
-// Flood-fill outer white background to transparent so interior white details stay intact
+// Flood-fill outer white background to transparent once loaded
 buildingSheet.onload=()=>{
   const w=buildingSheet.naturalWidth,h=buildingSheet.naturalHeight;
   const off=document.createElement('canvas');
@@ -78,7 +65,6 @@ buildingSheet.onload=()=>{
     octx.putImageData(img,0,0);
     buildingAtlas=off;
   }catch(_e){
-    // Fallback if canvas pixel read is blocked by local file:// CORS
     buildingAtlas=buildingSheet;
   }
 };
@@ -116,9 +102,10 @@ function drawTile(x,y,w,h,color){
 
 function drawBuildingSprite(x,y,type,extraScale=1){
   const def=BUILDING_DEFS[type]||BUILDING_DEFS.house;
-  if(buildingAtlas){
-    const cellW=buildingAtlas.width/3;
-    const cellH=buildingAtlas.height/2;
+  const srcImg=buildingAtlas||(buildingSheet.complete&&buildingSheet.naturalWidth?buildingSheet:null);
+  if(srcImg){
+    const cellW=srcImg.width/3;
+    const cellH=srcImg.height/2;
     const sx=def.col*cellW;
     const sy=def.row*cellH;
     const s=def.scale*extraScale;
@@ -127,10 +114,10 @@ function drawBuildingSprite(x,y,type,extraScale=1){
     const dx=Math.round(x-dw*def.anchorX);
     const dy=Math.round(y-dh*def.anchorY);
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(buildingAtlas,sx,sy,cellW,cellH,dx,dy,dw,dh);
+    ctx.drawImage(srcImg,sx,sy,cellW,cellH,dx,dy,dw,dh);
     return;
   }
-  // Fallback placeholder while image loads
+  // Placeholder while remote image loads
   ctx.save();
   ctx.translate(x,y);
   ctx.fillStyle='#17151a';
