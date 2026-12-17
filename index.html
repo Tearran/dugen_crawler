@@ -912,32 +912,74 @@ function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r
 function enterCrypt(){velX=velY=0;currentFloor='crypt';if(cryptEnemies.every(e=>e.hp<=0))cryptEnemies=createCryptEnemies();setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);nearTarget=null;sfx.interact('crypt');showToast('Entered Cinder Crypt');}
 function exitCrypt(){velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 
+// Reusable world-trigger registry. New interactable objects register a
+// target source, range, display information, and activation callback.
+const WorldTriggers=(()=>{
+  const definitions=[];
+  return {
+    register(definition){definitions.push(definition);},
+    findNearest(floor,wx,wy){
+      let best=null,bestRatio=1;
+      for(const def of definitions){
+        if(def.floor&&def.floor!==floor)continue;
+        const targets=typeof def.targets==='function'?def.targets():def.targets;
+        for(const item of targets||[]){
+          const radius=typeof def.range==='function'?def.range(item):def.range;
+          if(!radius||radius<=0)continue;
+          const distance=Math.hypot(item.wx-wx,item.wy-wy);
+          const ratio=distance/radius;
+          if(ratio<=1&&ratio<bestRatio){
+            bestRatio=ratio;
+            const details=def.describe(item);
+            best={...details,id:details.id||item.id||def.id,wx:item.wx,wy:item.wy,radius,
+              triggerId:def.id,source:item,activate:()=>def.activate(item,details)};
+          }
+        }
+      }
+      return best;
+    }
+  };
+})();
+
+WorldTriggers.register({
+  id:'town-npc',floor:'town',targets:()=>townNpcs,range:1.75,
+  describe:n=>({id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n}),
+  activate:n=>{n.onInteract();questState.talkedNpcs.add(n.id);renderQuests();}
+});
+WorldTriggers.register({
+  id:'town-building',floor:'town',targets:()=>townLayout,
+  range:b=>(BUILDING_DEFS[b.type]||BUILDING_DEFS.house).radius,
+  describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:'ENTER',sound:d.sound,type:b.type};},
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
+});
+WorldTriggers.register({
+  id:'crypt-hatch',floor:'town',targets:()=>[cryptHatch],range:item=>item.radius,
+  describe:()=>({id:'crypt_hatch',label:'Crypt Descent',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt'}),
+  activate:()=>enterCrypt()
+});
+WorldTriggers.register({
+  id:'ash-well',floor:'town',targets:()=>[wellPos],range:item=>item.radius,
+  describe:()=>({id:'well',label:'Ash Well',action:'Cold water (+15 HP)',btnLabel:'DRINK',sound:'well'}),
+  activate:()=>{p.hp=Math.min(p.maxHp,p.hp+15);}
+});
+WorldTriggers.register({
+  id:'crypt-exit',floor:'crypt',targets:()=>[cryptExit],range:item=>item.radius,
+  describe:()=>({id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,btnLabel:'ASCEND'}),
+  activate:()=>exitCrypt()
+});
+
 function findNearestLandmark(){
   const {wx,wy}=getWorldCoords();
-  if(currentFloor==='crypt')return Math.hypot(cryptExit.wx-wx,cryptExit.wy-wy)<=cryptExit.radius?{id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,btnLabel:'ASCEND'}:null;
-  let best=null,bestRatio=1;
-  const check=(item,rad,meta)=>{const r=Math.hypot(item.wx-wx,item.wy-wy)/rad;if(r<=1&&r<bestRatio){bestRatio=r;best={...meta,wx:item.wx,wy:item.wy,radius:rad};}};
-  for(const n of townNpcs)check(n,1.75,{id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n});
-  for(const b of townLayout){const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;check(b,def.radius,{id:b.type,label:def.name,action:def.action,btnLabel:'ENTER',sound:def.sound,type:b.type});}
-  check(cryptHatch,cryptHatch.radius,{id:'crypt_hatch',label:'Crypt Descent',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt'});
-  check(wellPos,wellPos.radius,{id:'well',label:'Ash Well',action:'Cold water (+15 HP)',btnLabel:'DRINK',sound:'well'});
-  return best;
+  return WorldTriggers.findNearest(currentFloor,wx,wy);
 }
 
 function triggerInteract(){
   if(!nearTarget)return;
-  GameEvents.emit('world:interact',{target:nearTarget,floor:currentFloor});
-  if(nearTarget.id==='crypt_hatch')return enterCrypt();
-  if(nearTarget.id==='crypt_exit')return exitCrypt();
-  if(nearTarget.npc){nearTarget.npc.onInteract();questState.talkedNpcs.add(nearTarget.npc.id);renderQuests();}
-  else if(nearTarget.id==='well')p.hp=Math.min(p.maxHp,p.hp+15);
-  else if(nearTarget.type){
-    const d=BUILDING_DEFS[nearTarget.type];
-    if(d.fullHeal)p.hp=p.maxHp;
-    if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);
-    if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);
-  }
-  syncHudBars();sfx.interact(nearTarget.sound);showToast(`${nearTarget.label} — ${nearTarget.action}`);
+  const target=nearTarget;
+  GameEvents.emit('world:interact',{target,floor:currentFloor,triggerId:target.triggerId});
+  target.activate();
+  if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit')return;
+  syncHudBars();sfx.interact(target.sound);showToast(`${target.label} — ${target.action}`);
 }
 interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
 interactBtn.addEventListener('click',triggerInteract);
