@@ -542,7 +542,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
   if(sheet.complete&&sheet.naturalWidth>0){
     const frameRow=swingProg>0?1:(moving?1:0);
     const strideFrame=moving?Math.floor(phase/(Math.PI*0.5))%4:0;
-    const frameCol=(colForScreenDirection[dir]+(moving?(strideFrame%2):0))%8;
+    const frameCol=colForScreenDirection[dir];
     const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/2,sz=64*scale;
     c.imageSmoothingEnabled=false;
     c.drawImage(sheet,frameCol*fw,frameRow*fh,fw,fh,-sz/2,-sz+4*scale,sz,sz);
