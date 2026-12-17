@@ -408,12 +408,12 @@ const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.35,colHalfD:1.15,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.25,colHalfD:1.05,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.35,colHalfD:1.15,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.75,colHalfW:1.65,colHalfD:1.35,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.5,colHalfW:1.45,colHalfD:1.2,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.15,colHalfD:1.0,name:'Stone Cottage',action:'Checked quiet dwelling'}
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.25,colHalfD:1.05,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.15,colHalfD:0.95,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.25,colHalfD:1.05,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.55,colHalfW:1.15,colHalfD:0.95,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.45,colHalfW:1.25,colHalfD:1.05,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.05,colHalfD:0.88,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
 
 const treeLayout=[
@@ -734,9 +734,14 @@ function showToast(msg){
   toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2100);
 }
 
+// Exact inverse of worldToScreen(wx, wy) at screen anchor (W/2, H*0.42):
+// (wx - wy) * 48 - p.x = 0  =>  wx - wy = p.x / 48
+// (wx + wy) * 24 - p.y = 0  =>  wx + wy = p.y / 24
 function getWorldCoords(){
-  const wy=p.y/48;
-  const wx=p.x/96+wy;
+  const diff=p.x/48;
+  const sum=p.y/24;
+  const wy=(sum-diff)*0.5;
+  const wx=(sum+diff)*0.5;
   return {wx,wy};
 }
 
@@ -744,7 +749,6 @@ function resolveWorldCollisions(wx,wy){
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx));
   let y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
 
-  // Resolve solid circle colliders (trees + Ash Well)
   const circles=[
     {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
     ...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad||0.34}))
@@ -762,11 +766,10 @@ function resolveWorldCollisions(wx,wy){
     }
   }
 
-  // Resolve building world-space AABB colliders (expanded by PLAYER_COL_RAD)
   for(const b of townLayout){
     const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-    const hw=(def.colHalfW||1.25)+PLAYER_COL_RAD;
-    const hd=(def.colHalfD||1.05)+PLAYER_COL_RAD;
+    const hw=(def.colHalfW||1.15)+PLAYER_COL_RAD;
+    const hd=(def.colHalfD||0.95)+PLAYER_COL_RAD;
     const dx=x-b.wx;
     const dy=y-b.wy;
     const penX=hw-Math.abs(dx);
@@ -787,8 +790,8 @@ function resolveWorldCollisions(wx,wy){
 
 function setWorldCoords(wx,wy){
   const resolved=resolveWorldCollisions(wx,wy);
-  p.y=resolved.wy*48;
-  p.x=(resolved.wx-resolved.wy)*96;
+  p.x=(resolved.wx-resolved.wy)*48;
+  p.y=(resolved.wx+resolved.wy)*24;
 }
 
 function findNearestLandmark(){
@@ -914,7 +917,7 @@ function drawBuildingSprite(x,y,type,extraScale=1,wx=0,wy=0){
       ctx.lineWidth=1;
       ctx.strokeRect(dx,dy,dw,dh);
       ctx.restore();
-      drawWorldBoxDebug(wx,wy,def.colHalfW||1.25,def.colHalfD||1.05,'#38bdf8');
+      drawWorldBoxDebug(wx,wy,def.colHalfW||1.15,def.colHalfD||0.95,'#38bdf8');
       drawWorldCircleDebug(wx,wy,def.radius||2.3,'#f0d18a99',true);
       ctx.save();
       ctx.fillStyle='#ff4d4d';
