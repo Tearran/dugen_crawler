@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Movement, Crypt &amp; Town NPCs</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash — Quests, Crafting &amp; Town NPCs</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
 /* Top HUD */
 #hud-top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;z-index:10}
+#hud-left{display:flex;flex-direction:column;gap:7px;max-width:176px}
 #status-panel{background:linear-gradient(180deg,#242029e6,#151318eb);border:1px solid #8f774988;border-radius:8px;padding:8px 10px;box-shadow:0 4px 16px #000a;min-width:154px}
 .bar-row{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:.8px;color:#e6d5b2}
 .bar-row:last-child{margin-bottom:0}
@@ -16,6 +17,15 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #ash-fill{width:65%;background:linear-gradient(90deg,#6e4923,#e39a3b)}
 .bar-val{width:34px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
 .stat-mini{display:flex;justify-content:space-between;margin-top:6px;padding-top:5px;border-top:1px solid #594b3455;font-size:10px;color:#cbb587;font-variant-numeric:tabular-nums}
+
+/* Compact Quest Tracker */
+#quest-tracker{background:linear-gradient(180deg,#221e28e6,#141217eb);border:1px solid #8f774977;border-radius:8px;padding:7px 9px;box-shadow:0 4px 14px #0009}
+.quest-head{display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:700;letter-spacing:.8px;color:#e6c67c;text-transform:uppercase;margin-bottom:4px}
+.quest-item{font-size:10px;color:#dfd2b5;line-height:1.25;margin-top:4px;padding-top:4px;border-top:1px solid #594b3444}
+.quest-item:first-of-type{margin-top:0;padding-top:0;border-top:none}
+.quest-item.done{color:#86efac;opacity:.88}
+.quest-prog{font-size:9px;color:#b8a582;font-variant-numeric:tabular-nums;margin-top:1px}
+.quest-item.done .quest-prog{color:#68d391}
 
 #title-box{text-align:center;flex:1;padding-top:2px}
 #title{color:#e8d9b8;font-size:12px;letter-spacing:2px;font-weight:700;text-shadow:0 2px 5px #000}
@@ -64,6 +74,17 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
 #item-detail{background:#19161e;border:1px solid #7d684488;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
 
+/* Crafting Drawer */
+.craft-list{display:flex;flex-direction:column;gap:8px}
+.craft-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:9px;padding:9px 10px}
+.craft-info{flex:1;min-width:0}
+.craft-title{font-size:11px;font-weight:700;color:#f3e4c3;display:flex;align-items:center;gap:6px}
+.craft-desc{font-size:10px;color:#cbb587;margin-top:2px}
+.craft-cost{font-size:10px;color:#e6c67c;margin-top:4px;font-variant-numeric:tabular-nums}
+.craft-btn{background:linear-gradient(180deg,#4a3920,#292014);border:1px solid #e6c67c;color:#fff0c4;font-size:10px;font-weight:700;letter-spacing:.7px;padding:7px 11px;border-radius:7px;cursor:pointer;flex-shrink:0}
+.craft-btn:active{transform:scale(.96)}
+.craft-btn.disabled{opacity:.45;border-color:#6b593b;color:#a89b82;cursor:not-allowed}
+
 /* Settings List & Embedded Alignment/Scale */
 .settings-list{display:flex;flex-direction:column;gap:8px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
@@ -95,20 +116,30 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <canvas id="game"></canvas>
 
 <div id="hud-top">
-  <div id="status-panel">
-    <div class="bar-row">
-      <span class="bar-label">HP</span>
-      <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
-      <span id="hp-val" class="bar-val">100</span>
+  <div id="hud-left">
+    <div id="status-panel">
+      <div class="bar-row">
+        <span class="bar-label">HP</span>
+        <div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div>
+        <span id="hp-val" class="bar-val">100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">ASH</span>
+        <div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div>
+        <span id="ash-val" class="bar-val">65</span>
+      </div>
+      <div class="stat-mini">
+        <span id="atk-stat">ATK 14</span>
+        <span id="def-stat">DEF 10</span>
+      </div>
     </div>
-    <div class="bar-row">
-      <span class="bar-label">ASH</span>
-      <div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div>
-      <span id="ash-val" class="bar-val">65</span>
-    </div>
-    <div class="stat-mini">
-      <span id="atk-stat">ATK 14</span>
-      <span id="def-stat">DEF 10</span>
+
+    <div id="quest-tracker" aria-label="Compact Quest Tracker">
+      <div class="quest-head">
+        <span>📜 QUESTS</span>
+        <span id="quest-count">0/3</span>
+      </div>
+      <div id="quest-list"></div>
     </div>
   </div>
 
@@ -119,6 +150,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
+      <button id="craft-btn" class="hud-btn" type="button" aria-label="Open Crafting Drawer">🔨</button>
       <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag and Equipment">🎒</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Open Settings">⚙️</button>
     </div>
@@ -172,6 +204,23 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     </div>
 
     <div id="item-detail">Tap an equipped gear slot to unequip or tap an inventory slot to equip or use.</div>
+  </div>
+</div>
+
+<!-- Crafting Drawer (78dvh) -->
+<div id="craft-drawer" class="panel-drawer" role="dialog" aria-label="Ember & Crypt Crafting">
+  <div class="drawer-head">
+    <span class="drawer-title">🔨 CINDER FORGE CRAFTING</span>
+    <div class="drawer-stats">
+      <span id="craft-ash">ASH 65</span>
+      <span id="craft-shard">SHARD ×2</span>
+      <span id="craft-relic">RELIC ×0</span>
+    </div>
+    <button id="close-craft" class="close-btn" type="button">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div id="craft-list" class="craft-list"></div>
+    <div id="craft-detail">Gather Ember Shards and Crypt Relics in the Cinder Crypt to forge gear and draughts.</div>
   </div>
 </div>
 
@@ -247,7 +296,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <div id="toast"></div>
 <button id="interact-btn" type="button">INSPECT</button>
 
-<div id="tip">Drag joystick or WASD/Arrows · Talk to town NPCs or descend hatch · Auto-melee in ring</div>
+<div id="tip">Drag joystick or WASD/Arrows · Talk to town NPCs, craft with 🔨, or descend hatch</div>
 <div id="joy"><div id="knob"></div></div>
 
 <script>
@@ -256,12 +305,15 @@ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const miniCanvas=document.getElementById('minimap'),mctx=miniCanvas.getContext('2d');
 const dollCanvas=document.getElementById('doll-canvas'),dctx=dollCanvas.getContext('2d');
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-const bagBtn=document.getElementById('bag-btn'),optBtn=document.getElementById('opt-btn');
-const bagDrawer=document.getElementById('bag-drawer'),optDrawer=document.getElementById('opt-drawer');
-const closeBagBtn=document.getElementById('close-bag'),closeOptBtn=document.getElementById('close-opt');
+const craftBtn=document.getElementById('craft-btn'),bagBtn=document.getElementById('bag-btn'),optBtn=document.getElementById('opt-btn');
+const craftDrawer=document.getElementById('craft-drawer'),bagDrawer=document.getElementById('bag-drawer'),optDrawer=document.getElementById('opt-drawer');
+const closeCraftBtn=document.getElementById('close-craft'),closeBagBtn=document.getElementById('close-bag'),closeOptBtn=document.getElementById('close-opt');
 const sfxToggle=document.getElementById('sfx-toggle'),tipToggle=document.getElementById('tip-toggle'),tipEl=document.getElementById('tip');
 const alignToggle=document.getElementById('align-toggle');
 const invGrid=document.getElementById('inv-grid'),itemDetail=document.getElementById('item-detail');
+const craftListEl=document.getElementById('craft-list'),craftDetailEl=document.getElementById('craft-detail');
+const craftAshEl=document.getElementById('craft-ash'),craftShardEl=document.getElementById('craft-shard'),craftRelicEl=document.getElementById('craft-relic');
+const questListEl=document.getElementById('quest-list'),questCountEl=document.getElementById('quest-count');
 const bldgSelect=document.getElementById('bldg-select'),alignReadout=document.getElementById('align-readout');
 const resetOffsetBtn=document.getElementById('reset-offset');
 const interactBtn=document.getElementById('interact-btn');
@@ -543,16 +595,18 @@ function createCryptEnemies(){
 
 let cryptEnemies=createCryptEnemies();
 
-// --- Equipment & 8-Slot Inventory State ---
+// --- Equipment, Materials & 8-Slot Inventory State ---
 const ITEMS={
   iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,desc:'+3 DEF · Weathered visor helm.'},
   sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember-tempered crest.'},
   ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,desc:'+8 ATK · Heavy crusader steel.'},
   ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,desc:'+11 ATK · Weighted forge mace.'},
   paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,desc:'+7 DEF · Layered Gothic breastplate.'},
+  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,desc:'+10 DEF, +2 ATK · Forged from crypt relics.'},
   ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,desc:'+2 ATK, +2 DEF · Warm guiding flame.'},
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
-  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'consumable',icon:'🔥',ash:30,desc:'Restores +30 ASH.'}
+  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',ash:30,desc:'Crafting reagent & +30 ASH consumable.'},
+  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Dropped by Cinder Crypt foes; used in forge recipes.'}
 };
 
 const equipped={
@@ -568,13 +622,180 @@ const bagSlots=[
   {itemId:'ember_flail',qty:1},
   {itemId:'crimson_draught',qty:3},
   {itemId:'ash_shard',qty:2},
-  null,
+  {itemId:'crypt_relic',qty:1},
   null,
   null,
   null
 ];
 
 let selectedSlot='weapon';
+
+function getItemCount(itemId){
+  let total=0;
+  for(const s of bagSlots){
+    if(s&&s.itemId===itemId&&s.qty>0)total+=s.qty;
+  }
+  return total;
+}
+
+function consumeItemFromBag(itemId,qty){
+  let rem=qty;
+  for(let i=0;i<bagSlots.length&&rem>0;i++){
+    const s=bagSlots[i];
+    if(s&&s.itemId===itemId&&s.qty>0){
+      const take=Math.min(s.qty,rem);
+      s.qty-=take;
+      rem-=take;
+      if(s.qty<=0)bagSlots[i]=null;
+    }
+  }
+  return rem===0;
+}
+
+// --- Quest Tracker State ---
+const questState={
+  talkedNpcs:new Set(),
+  cryptKills:0,
+  craftedCount:0
+};
+
+function getQuests(){
+  return [
+    {
+      id:'town_round',
+      title:'Ashen Greeting',
+      current:Math.min(2,questState.talkedNpcs.size),
+      target:2,
+      label:`Speak with town NPCs (${Math.min(2,questState.talkedNpcs.size)}/2)`
+    },
+    {
+      id:'crypt_purge',
+      title:'Cleanse the Crypt',
+      current:Math.min(2,questState.cryptKills),
+      target:2,
+      label:`Defeat crypt foes (${Math.min(2,questState.cryptKills)}/2)`
+    },
+    {
+      id:'forge_craft',
+      title:'Ember Smithing',
+      current:Math.min(1,questState.craftedCount),
+      target:1,
+      label:`Craft an item at Cinder Forge (${Math.min(1,questState.craftedCount)}/1)`
+    }
+  ];
+}
+
+function renderQuestTracker(){
+  const quests=getQuests();
+  const completed=quests.filter(q=>q.current>=q.target).length;
+  questCountEl.textContent=`${completed}/${quests.length}`;
+  questListEl.innerHTML='';
+  for(const q of quests){
+    const isDone=q.current>=q.target;
+    const div=document.createElement('div');
+    div.className='quest-item'+(isDone?' done':'');
+    div.innerHTML=`
+      <div>${isDone?'✓':'•'} ${q.title}</div>
+      <div class="quest-prog">${isDone?'Complete':q.label}</div>
+    `;
+    questListEl.appendChild(div);
+  }
+}
+
+// --- Crafting Recipes ---
+const RECIPES=[
+  {
+    id:'craft_draught',
+    outputId:'crimson_draught',
+    outputQty:2,
+    icon:'🧪',
+    name:'Forge Crimson Draught ×2',
+    desc:'Brew two healing draughts (+35 HP each).',
+    ashCost:15,
+    shardCost:1,
+    relicCost:0
+  },
+  {
+    id:'craft_mace',
+    outputId:'ember_flail',
+    outputQty:1,
+    icon:'🔨',
+    name:'Temper Cinder Mace',
+    desc:'+11 ATK heavy weapon tempered with crypt ash.',
+    ashCost:25,
+    shardCost:2,
+    relicCost:1
+  },
+  {
+    id:'craft_aegis',
+    outputId:'sanctum_plate',
+    outputQty:1,
+    icon:'🛡️',
+    name:'Forge Sanctum Aegis',
+    desc:'+10 DEF, +2 ATK chestplate from crypt relics.',
+    ashCost:30,
+    shardCost:2,
+    relicCost:2
+  }
+];
+
+function canCraftRecipe(r){
+  return p.ash>=r.ashCost&&getItemCount('ash_shard')>=r.shardCost&&getItemCount('crypt_relic')>=r.relicCost;
+}
+
+function renderCraftingDrawer(){
+  const shards=getItemCount('ash_shard');
+  const relics=getItemCount('crypt_relic');
+  craftAshEl.textContent=`ASH ${Math.round(p.ash)}`;
+  craftShardEl.textContent=`SHARD ×${shards}`;
+  craftRelicEl.textContent=`RELIC ×${relics}`;
+
+  craftListEl.innerHTML='';
+  for(const r of RECIPES){
+    const ok=canCraftRecipe(r);
+    const costs=[];
+    if(r.ashCost)costs.push(`${r.ashCost} ASH`);
+    if(r.shardCost)costs.push(`${r.shardCost} Ember Shard`);
+    if(r.relicCost)costs.push(`${r.relicCost} Crypt Relic`);
+
+    const card=document.createElement('div');
+    card.className='craft-card';
+    card.innerHTML=`
+      <div class="craft-info">
+        <div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div>
+        <div class="craft-desc">${r.desc}</div>
+        <div class="craft-cost">Cost: ${costs.join(' + ')}</div>
+      </div>
+      <button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>
+    `;
+
+    const btn=card.querySelector('button');
+    btn.addEventListener('click',()=>{
+      if(!canCraftRecipe(r))return;
+      if(!addItemToBagSlot(r.outputId,r.outputQty)){
+        sfx.uiClick('click');
+        showToast('Bag slots full');
+        craftDetailEl.textContent='Free an inventory slot before crafting.';
+        return;
+      }
+      p.ash=Math.max(0,p.ash-r.ashCost);
+      if(r.shardCost)consumeItemFromBag('ash_shard',r.shardCost);
+      if(r.relicCost)consumeItemFromBag('crypt_relic',r.relicCost);
+      questState.craftedCount+=1;
+
+      syncHudBars();
+      renderGearAndInventory();
+      renderCraftingDrawer();
+      renderQuestTracker();
+      sfx.interact('forge');
+      const outItem=ITEMS[r.outputId];
+      showToast(`Crafted ${outItem?outItem.name:r.name}`);
+      craftDetailEl.textContent=`Crafted ${outItem?outItem.name:r.name} ×${r.outputQty} into your bag.`;
+    });
+
+    craftListEl.appendChild(card);
+  }
+}
 
 function getCombatStats(){
   let atk=6,def=4;
@@ -681,7 +902,7 @@ function renderGearAndInventory(){
     slotEl.innerHTML=`
       <div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div>
       <div class="inv-name">${it.name}</div>
-      <div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():'USE')}</div>
+      <div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():(it.type==='material'?'MAT':'USE'))}</div>
     `;
     slotEl.addEventListener('click',()=>{
       if(it.type==='consumable'){
@@ -706,6 +927,9 @@ function renderGearAndInventory(){
         sfx.uiClick('equip');
         showToast(`Equipped ${it.name}`);
         itemDetail.textContent=`Equipped ${it.name} in ${it.slot.toUpperCase()}. ${it.desc}`;
+      }else{
+        sfx.uiClick('click');
+        itemDetail.textContent=`${it.name} (×${entry.qty}): ${it.desc}`;
       }
       renderGearAndInventory();
     });
@@ -741,22 +965,32 @@ document.querySelectorAll('.eq-slot').forEach(btn=>{
 });
 
 function toggleDrawer(target){
+  const craftOpen=target==='craft'?!craftDrawer.classList.contains('open'):false;
   const bagOpen=target==='bag'?!bagDrawer.classList.contains('open'):false;
   const optOpen=target==='opt'?!optDrawer.classList.contains('open'):false;
+  craftDrawer.classList.toggle('open',craftOpen);
   bagDrawer.classList.toggle('open',bagOpen);
   optDrawer.classList.toggle('open',optOpen);
+  craftBtn.classList.toggle('active',craftOpen);
   bagBtn.classList.toggle('active',bagOpen);
   optBtn.classList.toggle('active',optOpen);
   sfx.uiClick('click');
+  if(craftOpen)renderCraftingDrawer();
   if(bagOpen)renderGearAndInventory();
   if(optOpen)updateAlignReadout();
 }
 
-[bagBtn,optBtn,closeBagBtn,closeOptBtn,bagDrawer,optDrawer].forEach(el=>{
+[craftBtn,bagBtn,optBtn,closeCraftBtn,closeBagBtn,closeOptBtn,craftDrawer,bagDrawer,optDrawer].forEach(el=>{
   el.addEventListener('pointerdown',e=>e.stopPropagation());
 });
+craftBtn.addEventListener('click',()=>toggleDrawer('craft'));
 bagBtn.addEventListener('click',()=>toggleDrawer('bag'));
 optBtn.addEventListener('click',()=>toggleDrawer('opt'));
+closeCraftBtn.addEventListener('click',()=>{
+  craftDrawer.classList.remove('open');
+  craftBtn.classList.remove('active');
+  sfx.uiClick('click');
+});
 closeBagBtn.addEventListener('click',()=>{
   bagDrawer.classList.remove('open');
   bagBtn.classList.remove('active');
@@ -840,6 +1074,7 @@ function syncHudBars(){
 }
 syncHudBars();
 renderGearAndInventory();
+renderQuestTracker();
 
 function showToast(msg){
   toastEl.textContent=msg;
@@ -1010,6 +1245,8 @@ function triggerInteract(){
   }
   if(nearTarget.npc&&typeof nearTarget.npc.onInteract==='function'){
     nearTarget.npc.onInteract();
+    questState.talkedNpcs.add(nearTarget.npc.id);
+    renderQuestTracker();
   }else if(nearTarget.type==='chapel'){
     p.hp=p.maxHp;
     p.ash=Math.min(p.maxAsh,p.ash+10);
@@ -1118,10 +1355,22 @@ function updateCryptCombatAndAi(dt){
       sfx.swing(true);
       if(nearestInRing.hp<=0){
         p.ash=Math.min(p.maxAsh,p.ash+12);
-        if(Math.random()<0.45)addItemToBagSlot('crimson_draught',1);
+        questState.cryptKills+=1;
+        const drops=[];
+        if(Math.random()<0.65){
+          addItemToBagSlot('crypt_relic',1);
+          drops.push('Crypt Relic');
+        }
+        if(Math.random()<0.55){
+          addItemToBagSlot('ash_shard',1);
+          drops.push('Ember Shard');
+        }
         syncHudBars();
         renderGearAndInventory();
-        showToast(`Vanquished ${nearestInRing.name} (+12 ASH)`);
+        renderQuestTracker();
+        if(craftDrawer.classList.contains('open'))renderCraftingDrawer();
+        const dropText=drops.length?` · +${drops.join(', ')}`:'';
+        showToast(`Vanquished ${nearestInRing.name} (+12 ASH${dropText})`);
       }
     }
   }
