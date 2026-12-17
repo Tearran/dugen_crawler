@@ -341,7 +341,7 @@ const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
 const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
-let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,animTime=0;
+let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false},keys={};
@@ -375,7 +375,6 @@ const treeLayout=[
   {wx:-3.8,wy:1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
 ];
 
-// --- Bushes, Rocks & Crypt Obstacles ---
 const bushLayout=[
   {wx:-7.4,wy:-6.6,scale:1.05,colRad:0.26,berry:'#d96b43',tint:'#3f5738'},
   {wx:-2.4,wy:-8.2,scale:0.92,colRad:0.24,berry:'#e2b857',tint:'#47603e'},
@@ -410,19 +409,15 @@ const townNpcs=[
   {id:'warden_npc',name:'Aldric · Warden',wx:-4.1,wy:-3.4,col:6,accent:'#c084fc',sound:'blessing',actionText:'Sanctum lore (+10 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
 ];
 
-// --- Ambient Town & Crypt Fauna ---
-function createAmbientFauna(){
-  return [
-    {floor:'town',kind:'hare',name:'Ash Hare',wx:-2.6,wy:-5.2,homeX:-2.6,homeY:-5.2,vx:0,vy:0,phase:0.4,scareTimer:0,color:'#b89f82'},
-    {floor:'town',kind:'hare',name:'Meadow Hare',wx:3.6,wy:1.8,homeX:3.6,homeY:1.8,vx:0,vy:0,phase:2.1,scareTimer:0,color:'#a89176'},
-    {floor:'town',kind:'bird',name:'Cinder Finch',wx:-1.5,wy:-1.2,homeX:-1.5,homeY:-1.2,vx:0,vy:0,phase:1.2,scareTimer:0,color:'#e39a3b'},
-    {floor:'town',kind:'bird',name:'Warden Sparrow',wx:2.4,wy:-2.8,homeX:2.4,homeY:-2.8,vx:0,vy:0,phase:3.5,scareTimer:0,color:'#d8d0c0'},
-    {floor:'crypt',kind:'beetle',name:'Crypt Beetle',wx:-1.8,wy:1.2,homeX:-1.8,homeY:1.2,vx:0,vy:0,phase:0.8,scareTimer:0,color:'#7b6894'},
-    {floor:'crypt',kind:'beetle',name:'Ember Skitter',wx:3.4,wy:-1.0,homeX:3.4,homeY:-1.0,vx:0,vy:0,phase:2.7,scareTimer:0,color:'#9c6345'},
-    {floor:'crypt',kind:'beetle',name:'Barrow Mite',wx:0.6,wy:4.8,homeX:0.6,homeY:4.8,vx:0,vy:0,phase:4.1,scareTimer:0,color:'#697a8a'}
-  ];
-}
-const ambientFauna=createAmbientFauna();
+const ambientFauna=[
+  {floor:'town',kind:'hare',name:'Ash Hare',wx:-2.6,wy:-5.2,homeX:-2.6,homeY:-5.2,vx:0,vy:0,phase:0.4,scareTimer:0,color:'#b89f82'},
+  {floor:'town',kind:'hare',name:'Meadow Hare',wx:3.6,wy:1.8,homeX:3.6,homeY:1.8,vx:0,vy:0,phase:2.1,scareTimer:0,color:'#a89176'},
+  {floor:'town',kind:'bird',name:'Cinder Finch',wx:-1.5,wy:-1.2,homeX:-1.5,homeY:-1.2,vx:0,vy:0,phase:1.2,scareTimer:0,color:'#e39a3b'},
+  {floor:'town',kind:'bird',name:'Warden Sparrow',wx:2.4,wy:-2.8,homeX:2.4,homeY:-2.8,vx:0,vy:0,phase:3.5,scareTimer:0,color:'#d8d0c0'},
+  {floor:'crypt',kind:'beetle',name:'Crypt Beetle',wx:-1.8,wy:1.2,homeX:-1.8,homeY:1.2,vx:0,vy:0,phase:0.8,scareTimer:0,color:'#7b6894'},
+  {floor:'crypt',kind:'beetle',name:'Ember Skitter',wx:3.4,wy:-1.0,homeX:3.4,homeY:-1.0,vx:0,vy:0,phase:2.7,scareTimer:0,color:'#9c6345'},
+  {floor:'crypt',kind:'beetle',name:'Barrow Mite',wx:0.6,wy:4.8,homeX:0.6,homeY:4.8,vx:0,vy:0,phase:4.1,scareTimer:0,color:'#697a8a'}
+];
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
@@ -704,7 +699,6 @@ const groundSprites=(()=>{
     }
     g.globalAlpha=1;
 
-    // Ground flora tufts & wildflowers on grass/forest tiles
     if(kind==='grass'||kind==='forest_grass'){
       const fSeed=hash2(a*19.3,b*47.9);
       if(fSeed>0.32){
@@ -730,7 +724,10 @@ const groundSprites=(()=>{
       for(let s=0;s<stones.length;s++){
         const [sx,sy,sw,sh]=stones[s],n=hash2(a*13+s,b*17+s);
         g.fillStyle=n>0.62?pal.hi:n<0.28?pal.lo:pal.base;
-        g.beginPath();g.roundRect(sx-sw/2,sy-sh/2,sw,sh,4);g.fill();
+        g.beginPath();
+        if(g.roundRect)g.roundRect(sx-sw/2,sy-sh/2,sw,sh,4);
+        else g.rect(sx-sw/2,sy-sh/2,sw,sh);
+        g.fill();
         g.strokeStyle='#38332f88';g.lineWidth=1;g.stroke();
       }
     }else if(kind==='dirt'){
@@ -937,4 +934,271 @@ function drawBoxDebug(wx,wy,hw,hd,color='#38bdf8'){
 function drawIsoWallBlock(x,y,isCrypt,isPillar){
   const hw=48,hh=24,h=isCrypt?(isPillar?66:56):(isPillar?32:22);
   const top=isCrypt?(isPillar?'#4f485a':'#423c4c'):(isPillar?'#787169':'#686159');
-  const left=isCrypt?(isPillar?'#312c39':'#292530
+  const left=isCrypt?(isPillar?'#312c39':'#292530'):(isPillar?'#514c46':'#47423d');
+  const right=isCrypt?(isPillar?'#231f29':'#1d1a22'):(isPillar?'#3d3934':'#35312d');
+  const stroke=isCrypt?'#141218':'#262320';
+  for(const [poly,col] of [[[x-hw,y-h,x,y+hh-h,x,y+hh,x-hw,y],left],[[x,y+hh-h,x+hw,y-h,x+hw,y,x,y+hh],right],[[x,y-hh-h,x+hw,y-h,x,y+hh-h,x-hw,y-h],top]]){
+    ctx.beginPath();ctx.moveTo(poly[0],poly[1]);ctx.lineTo(poly[2],poly[3]);ctx.lineTo(poly[4],poly[5]);ctx.lineTo(poly[6],poly[7]);ctx.closePath();
+    ctx.fillStyle=col;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
+  }
+  if(isCrypt&&isPillar){ellipse(ctx,x,y-h+14,3.4,3.4,'#ff9d3b');ellipse(ctx,x,y-h+14,10,10,'#ff9d3b33');}
+}
+
+function drawBuildingSprite(x,y,b){
+  const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+  if(buildingSheet.complete&&buildingSheet.naturalWidth>0){
+    const cw=buildingSheet.naturalWidth/3,ch=buildingSheet.naturalHeight/2,s=def.scale*b.scale;
+    const dw=Math.round(cw*s),dh=Math.round(ch*s),dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(buildingSheet,def.col*cw,def.row*ch,cw,ch,dx,dy,dw,dh);
+    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.colHalfW,def.colHalfD);drawCircleDebug(b.wx,b.wy,def.radius,'#f0d18a99',true);}
+  }
+}
+
+function drawTree(x,y,t){
+  ctx.save();ctx.translate(x,y);ctx.scale(t.scale,t.scale);
+  ellipse(ctx,0,2,20,9,'#09080b88');
+  ctx.fillStyle='#4a3525';ctx.fillRect(-4,-24,8,25);ctx.fillStyle='#2c1e15';ctx.fillRect(0,-24,4,25);
+  ctx.fillStyle=t.tint;
+  for(const [cx,cy,r] of [[0,-34,17],[-11,-27,12],[11,-27,12]]){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#5a704c';ctx.beginPath();ctx.arc(-4,-39,10,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  if(alignMode)drawCircleDebug(t.wx,t.wy,t.colRad,'#fb923c');
+}
+
+function drawBush(x,y,bs){
+  ctx.save();ctx.translate(x,y);ctx.scale(bs.scale,bs.scale);
+  ellipse(ctx,0,1,12,5.5,'#09080b88');
+  ctx.fillStyle=bs.tint;
+  for(const [cx,cy,r] of [[0,-8,8.5],[-6,-6,6],[6,-6,6]]){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();}
+  ctx.fillStyle='#5b774b';ctx.beginPath();ctx.arc(-2,-11,5,0,Math.PI*2);ctx.fill();
+  if(bs.berry){
+    ctx.fillStyle=bs.berry;
+    for(const [bx,by] of [[-4,-7],[3,-8],[1,-4]]){ctx.beginPath();ctx.arc(bx,by,1.6,0,Math.PI*2);ctx.fill();}
+  }
+  ctx.restore();
+  if(alignMode)drawCircleDebug(bs.wx,bs.wy,bs.colRad,'#fb923c');
+}
+
+function drawRock(x,y,rk){
+  ctx.save();ctx.translate(x,y);ctx.scale(rk.scale,rk.scale);
+  ellipse(ctx,0,1,13,6,'#09080b88');
+  ctx.fillStyle=rk.tint;
+  ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(-8,-10);ctx.lineTo(1,-13);ctx.lineTo(10,-7);ctx.lineTo(11,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#858079';
+  ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(1,-12);ctx.lineTo(4,-7);ctx.lineTo(-4,-6);ctx.closePath();ctx.fill();
+  ctx.restore();
+  if(alignMode)drawCircleDebug(rk.wx,rk.wy,rk.colRad,'#94a3b8');
+}
+
+function drawFauna(x,y,a){
+  const hop=a.kind==='bird'?Math.abs(Math.sin(a.phase*3))*5:(a.scareTimer>0?Math.abs(Math.sin(a.phase*5))*3.5:Math.abs(Math.sin(a.phase*2))*1.8);
+  const facing=a.vx>=0?1:-1;
+  ctx.save();ctx.translate(x,y-hop);ctx.scale(facing,1);
+  ellipse(ctx,0,2+hop,6.5,3,'#09080b77');
+  if(a.kind==='bird'){
+    ctx.fillStyle=a.color;
+    ctx.beginPath();ctx.ellipse(0,-6,4.5,3.2,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(3.5,-8,2.3,0,Math.PI*2);ctx.fill();
+    const wingY=-7+Math.sin(a.phase*9)*2.5;
+    ctx.strokeStyle='#f3e4c3';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(-1,-6);ctx.lineTo(-2,wingY);ctx.stroke();
+  }else if(a.kind==='hare'){
+    ctx.fillStyle=a.color;
+    ctx.beginPath();ctx.ellipse(0,-4,5,3.3,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(4,-6.5,2.4,0,Math.PI*2);ctx.fill();
+    ctx.fillRect(3.2,-11,1.4,3.5);ctx.fillRect(5.0,-11,1.4,3.5);
+  }else{
+    ctx.fillStyle=a.color;
+    ctx.beginPath();ctx.ellipse(0,-2.5,5.2,3,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=a.color;ctx.lineWidth=1.1;
+    for(const lx of [-3,0,3]){ctx.beginPath();ctx.moveTo(lx,-1);ctx.lineTo(lx+Math.sin(a.phase*7+lx)*2,1.5);ctx.stroke();}
+  }
+  ctx.restore();
+}
+
+function drawNpcSprite(x,y,npc,isNear){
+  ellipse(ctx,x,y+2,18,7.5,'#08070a88');
+  if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
+  if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}
+  ellipse(ctx,x,y-72,4,4,npc.accent);
+  if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
+  if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
+}
+
+function drawCryptPillar(x,y,pt){
+  ctx.save();ctx.translate(x,y);
+  ellipse(ctx,0,3,22,10,'#09080c99');
+  ctx.fillStyle='#433e49';ctx.fillRect(-13,-44,26,45);ctx.fillStyle='#5a5362';ctx.fillRect(-16,-49,32,7);ctx.fillRect(-15,-5,30,7);
+  ctx.restore();
+  if(alignMode)drawCircleDebug(pt.wx,pt.wy,pt.colRad,'#fb923c');
+}
+
+function drawEnemy(x,y,e){
+  const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
+  ellipse(ctx,x,y+2,16,7,'#09070ba8');
+  if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
+  ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
+  ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
+  const bw=28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
+  ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,y-42,bw,4);ctx.fillStyle='#d9483b';ctx.fillRect(x-bw/2,y-42,bw*pct,4);
+  if(alignMode)drawCircleDebug(e.wx,e.wy,e.colRad,'#f87171');
+}
+
+function drawPlayer(x,y){
+  ellipse(ctx,x,y+2,19,8,'#08070a88');
+  if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,colForScreenDirection[p.dir]*64,(p.moving?1:0)*64,64,64,x-42,y-76,84,84);}
+  if(swingTimer>0){const a=swingDir*(Math.PI/4);ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,a-0.65,a+0.65);ctx.stroke();ctx.restore();}
+  const {wx,wy}=getWorldCoords();
+  if(currentFloor==='crypt'||alignMode)drawCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
+  if(alignMode)drawCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80');
+}
+
+function drawMinimap(){
+  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=35/bound;
+  const pt=(wx,wy)=>({x:mw/2+wx*sc,y:mh/2+wy*sc});
+  mctx.clearRect(0,0,mw,mh);
+  mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
+  mctx.fillRect(0,0,mw,mh);
+
+  mctx.strokeStyle='#ffffff14';mctx.lineWidth=1;
+  mctx.beginPath();mctx.moveTo(mw/2,4);mctx.lineTo(mw/2,mh-4);mctx.moveTo(4,mh/2);mctx.lineTo(mw-4,mh/2);mctx.stroke();
+
+  const corners=[pt(-bound,-bound),pt(bound,-bound),pt(bound,bound),pt(-bound,bound)];
+  mctx.strokeStyle='#8e7b58';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
+
+  if(currentFloor==='crypt'){
+    const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2.2,ep.y-2.2,4.4,4.4);
+    for(const p0 of cryptPillars){const q=pt(p0.wx,p0.wy);mctx.fillStyle='#786e85';mctx.fillRect(q.x-1.6,q.y-1.6,3.2,3.2);}
+    for(const rk of cryptRocks){const q=pt(rk.wx,rk.wy);ellipse(mctx,q.x,q.y,1.5,1.5,'#6b6478');}
+    for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
+  }else{
+    mctx.fillStyle='#5c565099';
+    const pl0=pt(-3,-2),pl1=pt(1,-2),pl2=pt(1,3),pl3=pt(-3,3);
+    mctx.beginPath();mctx.moveTo(pl0.x,pl0.y);mctx.lineTo(pl1.x,pl1.y);mctx.lineTo(pl2.x,pl2.y);mctx.lineTo(pl3.x,pl3.y);mctx.closePath();mctx.fill();
+
+    mctx.strokeStyle='#6e675f';mctx.lineWidth=2.4;
+    const pN=pt(-0.5,-bound),pS=pt(0.5,bound),pW=pt(-5.5,0.5),pE=pt(5.5,0.5);
+    mctx.beginPath();mctx.moveTo(pN.x,pN.y);mctx.lineTo(pS.x,pS.y);mctx.moveTo(pW.x,pW.y);mctx.lineTo(pE.x,pE.y);mctx.stroke();
+
+    for(const t of treeLayout){const q=pt(t.wx,t.wy);ellipse(mctx,q.x,q.y,1.6,1.6,'#4c6943');}
+    for(const bs of bushLayout){const q=pt(bs.wx,bs.wy);ellipse(mctx,q.x,q.y,1.2,1.2,'#628752');}
+    for(const rk of rockLayout){const q=pt(rk.wx,rk.wy);ellipse(mctx,q.x,q.y,1.2,1.2,'#858079');}
+    for(const b of townLayout){const q=pt(b.wx,b.wy);mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#d4be90';mctx.fillRect(q.x-2.2,q.y-2.2,4.4,4.4);}
+    for(const n of townNpcs){const q=pt(n.wx,n.wy);ellipse(mctx,q.x,q.y,2.2,2.2,n.accent,'#141218',0.8);}
+    const hp=pt(cryptHatch.wx,cryptHatch.wy);mctx.fillStyle='#c084fc';mctx.fillRect(hp.x-2.2,hp.y-2.2,4.4,4.4);
+    const wp=pt(wellPos.wx,wellPos.wy);ellipse(mctx,wp.x,wp.y,2.2,2.2,'#6fa3c7');
+  }
+
+  for(const a of ambientFauna){
+    if(a.floor!==currentFloor)continue;
+    const q=pt(a.wx,a.wy);
+    ellipse(mctx,q.x,q.y,1.1,1.1,a.color);
+  }
+
+  const {wx,wy}=getWorldCoords(),pp=pt(wx,wy);
+  const ang=p.dir*(Math.PI/4);
+  mctx.save();mctx.translate(pp.x,pp.y);mctx.rotate(ang);
+  mctx.fillStyle='#ff695c66';mctx.beginPath();mctx.moveTo(0,0);mctx.arc(0,0,7.5,-0.55,0.55);mctx.closePath();mctx.fill();
+  mctx.restore();
+  ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a','#fff3d1',0.9);
+}
+
+function drawScene(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle=currentFloor==='crypt'?'#131118':'#1d241c';ctx.fillRect(0,0,W,H);
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
+
+  for(let a=-14;a<=14;a++)for(let b=-15;b<=15;b++){
+    const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
+    const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
+    if(currentFloor==='crypt'){
+      const sp=groundSprites.getSprite(inside?'crypt':'void_tile',a,b);
+      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
+    }else if(!inside){
+      const sp=groundSprites.getSprite('outer_grass',a,b);
+      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
+    }else{
+      const tt=getTownTileType(a,b);
+      const mask=[
+        getTownTileType(a+1,b)!==tt?'1':'0',
+        getTownTileType(a,b+1)!==tt?'1':'0',
+        getTownTileType(a-1,b)!==tt?'1':'0',
+        getTownTileType(a,b-1)!==tt?'1':'0'
+      ].join('');
+      const sp=groundSprites.getSprite(tt,a,b,mask);
+      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
+    }
+  }
+
+  const list=[];
+  for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,currentFloor==='crypt',wc.pillar)});}
+
+  for(const af of ambientFauna){
+    if(af.floor!==currentFloor)continue;
+    const q=worldToScreen(af.wx,af.wy);
+    list.push({sortY:q.y,draw:()=>drawFauna(q.x,q.y,af)});
+  }
+
+  if(currentFloor==='crypt'){
+    const ex=worldToScreen(cryptExit.wx,cryptExit.wy),near=nearTarget&&nearTarget.id==='crypt_exit';
+    list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
+    for(const rk of cryptRocks){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
+    for(const pt of cryptPillars){const q=worldToScreen(pt.wx,pt.wy);list.push({sortY:q.y,draw:()=>drawCryptPillar(q.x,q.y,pt)});}
+    for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
+  }else{
+    for(const rk of rockLayout){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
+    for(const bs of bushLayout){const q=worldToScreen(bs.wx,bs.wy);list.push({sortY:q.y,draw:()=>drawBush(q.x,q.y,bs)});}
+    for(const t of treeLayout){const q=worldToScreen(t.wx,t.wy);list.push({sortY:q.y,draw:()=>drawTree(q.x,q.y,t)});}
+    for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
+    for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
+    const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
+    list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
+    const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
+    list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
+  }
+  const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
+  list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
+  drawMinimap();
+}
+
+function frame(t){
+  try{
+    const dt=Math.min((t-last)/1000||0,0.04);last=t;
+    let ax=stick.x,ay=stick.y;
+    if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
+    if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
+    const rawMag=Math.hypot(ax,ay),normMag=Math.min(1,rawMag),nx=rawMag>0.001?ax/rawMag:0,ny=rawMag>0.001?ay/rawMag:0;
+    const speedCurve=normMag>0.14?Math.pow((normMag-0.14)/0.86,0.82)*0.72+0.28:0;
+    const blend=Math.min(1,(normMag>0.14?ACCEL_RATE:DECEL_RATE)*dt);
+    velX+=(nx*speedCurve*MAX_SPEED-velX)*blend;velY+=(ny*speedCurve*MAX_SPEED-velY)*blend;
+    const curSpeed=Math.hypot(velX,velY);p.moving=curSpeed>14;
+    if(p.moving){
+      if(normMag>0.14)p.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;
+      const cur=getWorldCoords(),dx=velX*dt,dy=velY*dt;
+      setWorldCoords(cur.wx+(dx/96)+(dy*0.5)/48,cur.wy+(dy*0.5)/48);
+      stepTimer+=dt*(0.55+0.75*Math.min(1.4,curSpeed/MAX_SPEED));
+      if(stepTimer>=0.31){stepTimer=0;sfx.step(stepParity++);}
+    }else{velX=velY=0;stepTimer=0.22;}
+
+    updateAmbientFauna(dt);
+    updateCryptCombatAndAi(dt);
+    const prevNear=nearTarget?nearTarget.id:null;nearTarget=findNearestLandmark();const curNear=nearTarget?nearTarget.id:null;
+    if(nearTarget){zoneEl.textContent=nearTarget.label.toUpperCase();interactBtn.textContent=nearTarget.btnLabel||'ENTER';interactBtn.classList.add('active');if(curNear!==prevNear)sfx.prompt();}
+    else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT':'ASHEN CROSSING';interactBtn.classList.remove('active');}
+    drawScene();
+  }catch(err){
+    zoneEl.textContent='ERR: '+(err&&err.message?err.message:'LOOP');
+  }
+  requestAnimationFrame(frame);
+}
+
+function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=45,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left=(41+dx*k)+'px';knob.style.top=(41+dy*k)+'px';}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e);});
+joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e);});
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='39px';knob.style.top='39px';}
+joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
+addEventListener('keyup',e=>keys[e.key]=false);
+requestAnimationFrame(frame);
+})();
+</script></body></html>
