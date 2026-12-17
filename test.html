@@ -11,13 +11,27 @@
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),joy=document.getElementById('joy'),knob=document.getElementById('knob');
 
-// Player sprite sheet
+// Player sprite sheet (local repo path with raw GitHub fallback)
 const sheet=new Image();
+sheet.crossOrigin='anonymous';
 sheet.src='assets/paladin-mannequin.png';
+sheet.onerror=()=>{
+  if(!sheet.dataset.fallback){
+    sheet.dataset.fallback='1';
+    sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
+  }
+};
 
-// 3x2 Building sprite atlas (save the generated 3x2 sheet here)
+// 3x2 Building sprite atlas from your GitHub repo
 const buildingSheet=new Image();
-buildingSheet.src='assets/buildings-sheet.png';
+buildingSheet.crossOrigin='anonymous';
+buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
+buildingSheet.onerror=()=>{
+  if(!buildingSheet.dataset.fallback){
+    buildingSheet.dataset.fallback='1';
+    buildingSheet.src='assets/1797470301064.png';
+  }
+};
 let buildingAtlas=null;
 
 const BUILDING_DEFS={
@@ -29,22 +43,44 @@ const BUILDING_DEFS={
   house:         {col:2,row:1,anchorX:0.50,anchorY:0.92,scale:0.42}
 };
 
-// Strips solid white background if the PNG was saved without an alpha channel
+// Flood-fill outer white background to transparent so interior white details stay intact
 buildingSheet.onload=()=>{
+  const w=buildingSheet.naturalWidth,h=buildingSheet.naturalHeight;
   const off=document.createElement('canvas');
-  off.width=buildingSheet.naturalWidth;
-  off.height=buildingSheet.naturalHeight;
+  off.width=w;off.height=h;
   const octx=off.getContext('2d');
   octx.drawImage(buildingSheet,0,0);
-  const img=octx.getImageData(0,0,off.width,off.height);
-  const d=img.data;
-  for(let i=0;i<d.length;i+=4){
-    if(d[i]>245&&d[i+1]>245&&d[i+2]>245){
-      d[i+3]=0;
+  try{
+    const img=octx.getImageData(0,0,w,h);
+    const d=img.data;
+    const seen=new Uint8Array(w*h);
+    const q=new Int32Array(w*h);
+    let head=0,tail=0;
+    const isBg=idx=>{
+      const p=idx*4;
+      return d[p]>242&&d[p+1]>242&&d[p+2]>242;
+    };
+    const push=(x,y)=>{
+      if(x<0||x>=w||y<0||y>=h)return;
+      const idx=y*w+x;
+      if(seen[idx]||!isBg(idx))return;
+      seen[idx]=1;
+      q[tail++]=idx;
+    };
+    for(let x=0;x<w;x++){push(x,0);push(x,h-1);}
+    for(let y=0;y<h;y++){push(0,y);push(w-1,y);}
+    while(head<tail){
+      const idx=q[head++];
+      d[idx*4+3]=0;
+      const x=idx%w,y=(idx/w)|0;
+      push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1);
     }
+    octx.putImageData(img,0,0);
+    buildingAtlas=off;
+  }catch(_e){
+    // Fallback if canvas pixel read is blocked by local file:// CORS
+    buildingAtlas=buildingSheet;
   }
-  octx.putImageData(img,0,0);
-  buildingAtlas=off;
 };
 
 let W=0,H=0,dpr=1,last=0;
