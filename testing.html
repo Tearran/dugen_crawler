@@ -232,12 +232,12 @@ const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:-12,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,ox:0,oy:-12,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:-12,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,ox:0,oy:-12,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,ox:0,oy:-12,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:-12,name:'Stone Cottage',action:'Checked quiet dwelling'}
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:44,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,ox:0,oy:44,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:44,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,ox:0,oy:44,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,ox:0,oy:44,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:44,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
 
 let alignMode=false;
@@ -267,7 +267,7 @@ alignPanel.querySelectorAll('button[data-dx],button[data-dy]').forEach(btn=>{
 });
 resetOffsetBtn.addEventListener('click',()=>{
   const d=BUILDING_DEFS[bldgSelect.value];
-  d.ox=0;d.oy=-12;
+  d.ox=0;d.oy=44;
   updateAlignReadout();
 });
 
