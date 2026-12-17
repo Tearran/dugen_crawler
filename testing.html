@@ -35,7 +35,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #align-panel{display:none;position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 176px);background:linear-gradient(180deg,#231f28f5,#141217f7);border:1px solid #9d8250aa;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:11px;z-index:13;box-shadow:0 6px 20px #000c;pointer-events:auto}
 #align-panel.open{display:block}
 #align-panel select,#align-panel button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer}
-.nudge-row{display:flex;align-items:center;gap:5px;margin-top:6px}
+.nudge-row{display:flex;align-items:center;gap:5px;margin-top:6px;flex-wrap:wrap}
 #align-readout{margin-top:5px;font-family:monospace;font-size:10px;color:#cbb587}
 
 /* Toast / Location Banner */
@@ -134,17 +134,21 @@ const sfx=(()=>{
   let actx=null,muted=false,noiseBuf=null;
   function ensure(){
     if(muted)return null;
-    if(!actx){
-      const AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return null;
-      actx=new AC();
-      const len=actx.sampleRate*0.4;
-      noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
-      const data=noiseBuf.getChannelData(0);
-      for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+    try{
+      if(!actx){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(!AC)return null;
+        actx=new AC();
+        const len=actx.sampleRate*0.4;
+        noiseBuf=actx.createBuffer(1,len,actx.sampleRate);
+        const data=noiseBuf.getChannelData(0);
+        for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+      }
+      if(actx.state==='suspended')actx.resume().catch(()=>{});
+      return actx;
+    }catch(_e){
+      return null;
     }
-    if(actx.state==='suspended')actx.resume().catch(()=>{});
-    return actx;
   }
   function step(stepIndex=0){
     const c=ensure();if(!c)return;
@@ -225,11 +229,8 @@ const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
 
 const buildingSheet=new Image();
-buildingSheet.crossOrigin='anonymous';
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
-let buildingAtlas=null;
 
-// offsetX / offsetY adjust where the building's isometric base sits relative to worldToScreen(wx, wy)
 const BUILDING_DEFS={
   inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:-12,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
   general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,ox:0,oy:-12,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
@@ -242,4 +243,362 @@ const BUILDING_DEFS={
 let alignMode=false;
 function updateAlignReadout(){
   const key=bldgSelect.value;
-  const d=BUILDING_DEFS
+  const d=BUILDING_DEFS[key];
+  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, anchorY=${d.anchorY}`;
+}
+updateAlignReadout();
+
+alignBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+alignBtn.addEventListener('click',()=>{
+  alignMode=!alignMode;
+  alignBtn.classList.toggle('on',alignMode);
+  alignPanel.classList.toggle('open',alignMode);
+  updateAlignReadout();
+});
+alignPanel.addEventListener('pointerdown',e=>e.stopPropagation());
+bldgSelect.addEventListener('change',updateAlignReadout);
+alignPanel.querySelectorAll('button[data-dx],button[data-dy]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const d=BUILDING_DEFS[bldgSelect.value];
+    if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
+    if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
+    updateAlignReadout();
+  });
+});
+resetOffsetBtn.addEventListener('click',()=>{
+  const d=BUILDING_DEFS[bldgSelect.value];
+  d.ox=0;d.oy=-12;
+  updateAlignReadout();
+});
+
+// --- Game State ---
+let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0;
+const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
+const stick={x:0,y:0,down:false};
+const keys={};
+const colForScreenDirection=[2,1,0,7,6,5,4,3];
+
+const townLayout=[
+  {wx:-5,wy:-4,type:'town_hall',scale:1.05},
+  {wx: 4,wy:-5,type:'inn',scale:1.0},
+  {wx:-6,wy: 4,type:'blacksmith',scale:1.0},
+  {wx: 5,wy: 4,type:'general_store',scale:1.0},
+  {wx:-1,wy:-7,type:'chapel',scale:1.0},
+  {wx: 2,wy: 7,type:'house',scale:1.0}
+];
+
+const wellPos={wx:-2,wy:1};
+let nearTarget=null;
+
+function syncHudBars(){
+  const hpPct=Math.max(0,Math.min(100,(p.hp/p.maxHp)*100));
+  const ashPct=Math.max(0,Math.min(100,(p.ash/p.maxAsh)*100));
+  hpFill.style.width=hpPct+'%';
+  hpVal.textContent=Math.round(p.hp);
+  ashFill.style.width=ashPct+'%';
+  ashVal.textContent=Math.round(p.ash);
+}
+syncHudBars();
+
+function showToast(msg){
+  toastEl.textContent=msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2100);
+}
+
+function getWorldCoords(){
+  const wy=p.y/48;
+  const wx=p.x/96+wy;
+  return {wx,wy};
+}
+
+function findNearestLandmark(){
+  const {wx,wy}=getWorldCoords();
+  let best=null,bestDist=2.35;
+  for(const b of townLayout){
+    const d=Math.hypot(b.wx-wx,b.wy-wy);
+    if(d<bestDist){
+      bestDist=d;
+      const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type};
+    }
+  }
+  const wd=Math.hypot(wellPos.wx-wx,wellPos.wy-wy);
+  if(wd<1.85&&wd<bestDist){
+    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy};
+  }
+  return best;
+}
+
+function triggerInteract(){
+  if(!nearTarget)return;
+  if(nearTarget.type==='chapel'){
+    p.hp=p.maxHp;
+    p.ash=Math.min(p.maxAsh,p.ash+10);
+  }else if(nearTarget.type==='inn'){
+    p.hp=Math.min(p.maxHp,p.hp+25);
+  }else if(nearTarget.id==='well'){
+    p.hp=Math.min(p.maxHp,p.hp+15);
+  }else if(nearTarget.type==='blacksmith'){
+    p.ash=Math.min(p.maxAsh,p.ash+20);
+  }else if(nearTarget.type==='general_store'){
+    p.ash=Math.min(p.maxAsh,p.ash+15);
+  }else if(nearTarget.type==='town_hall'){
+    p.ash=Math.min(p.maxAsh,p.ash+10);
+  }
+  syncHudBars();
+  sfx.interact(nearTarget.sound);
+  showToast(`${nearTarget.label} — ${nearTarget.action}`);
+}
+
+interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
+interactBtn.addEventListener('click',triggerInteract);
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  W=Math.max(1,innerWidth);
+  H=Math.max(1,innerHeight);
+  canvas.width=Math.round(W*dpr);
+  canvas.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',resize);
+resize();
+
+function drawTile(x,y,w,h,color){
+  ctx.beginPath();
+  ctx.moveTo(x,y-h/2);
+  ctx.lineTo(x+w/2,y);
+  ctx.lineTo(x,y+h/2);
+  ctx.lineTo(x-w/2,y);
+  ctx.closePath();
+  ctx.fillStyle=color;
+  ctx.fill();
+  ctx.strokeStyle='#242329';
+  ctx.lineWidth=1;
+  ctx.stroke();
+}
+
+function drawBuildingSprite(x,y,type,extraScale=1){
+  const def=BUILDING_DEFS[type]||BUILDING_DEFS.house;
+  if(buildingSheet.complete&&buildingSheet.naturalWidth>0){
+    const cellW=buildingSheet.naturalWidth/3;
+    const cellH=buildingSheet.naturalHeight/2;
+    const sx=def.col*cellW;
+    const sy=def.row*cellH;
+    const s=def.scale*extraScale;
+    const dw=Math.round(cellW*s);
+    const dh=Math.round(cellH*s);
+    const dx=Math.round(x-dw*def.anchorX+(def.ox||0));
+    const dy=Math.round(y-dh*def.anchorY+(def.oy||0));
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(buildingSheet,sx,sy,cellW,cellH,dx,dy,dw,dh);
+    if(alignMode){
+      ctx.save();
+      ctx.strokeStyle='#49d17c88';
+      ctx.lineWidth=1;
+      ctx.strokeRect(dx,dy,dw,dh);
+      ctx.fillStyle='#ff4d4d';
+      ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+    return;
+  }
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.fillStyle='#17151a';
+  ctx.beginPath();ctx.ellipse(0,5,49,18,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#5b5550';
+  ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+function worldToScreen(wx,wy){
+  return {
+    x:W/2+(wx-wy)*48-p.x,
+    y:H*0.42+(wx+wy)*24-p.y
+  };
+}
+
+function drawPlayer(x,y){
+  ctx.fillStyle='#08070a88';
+  ctx.beginPath();ctx.ellipse(x,y+2,19,8,0,0,Math.PI*2);ctx.fill();
+  if(sheet.complete&&sheet.naturalWidth>0){
+    ctx.imageSmoothingEnabled=false;
+    const row=p.moving?1:0,col=colForScreenDirection[p.dir];
+    ctx.drawImage(sheet,col*64,row*64,64,64,x-42,y-76,84,84);
+  }else{
+    ctx.fillStyle='#e9bd91';ctx.beginPath();ctx.arc(x,y-45,10,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);
+    ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14);
+  }
+}
+
+function drawMinimap(){
+  const mw=miniCanvas.width,mh=miniCanvas.height;
+  mctx.clearRect(0,0,mw,mh);
+  mctx.fillStyle='#19171d';
+  mctx.fillRect(0,0,mw,mh);
+
+  const mapPt=(wx,wy)=>({
+    x:mw/2+wx*3.4,
+    y:mh/2+wy*3.4
+  });
+
+  mctx.strokeStyle='#4e4537';
+  mctx.lineWidth=1;
+  const top=mapPt(-10,-10),right=mapPt(10,-10),bot=mapPt(10,10),left=mapPt(-10,10);
+  mctx.beginPath();
+  mctx.moveTo(top.x,top.y);mctx.lineTo(right.x,right.y);
+  mctx.lineTo(bot.x,bot.y);mctx.lineTo(left.x,left.y);
+  mctx.closePath();mctx.stroke();
+
+  for(const b of townLayout){
+    const pt=mapPt(b.wx,b.wy);
+    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#b8a682';
+    mctx.fillRect(pt.x-2,pt.y-2,4,4);
+  }
+
+  const wp=mapPt(wellPos.wx,wellPos.wy);
+  mctx.fillStyle='#6fa3c7';
+  mctx.fillRect(wp.x-1.5,wp.y-1.5,3,3);
+
+  const {wx,wy}=getWorldCoords();
+  const pp=mapPt(wx,wy);
+  mctx.fillStyle='#ff594a';
+  mctx.beginPath();mctx.arc(pp.x,pp.y,2.8,0,Math.PI*2);mctx.fill();
+}
+
+function drawScene(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#28282b';
+  ctx.fillRect(0,0,W,H);
+
+  for(let a=-12;a<=12;a++){
+    for(let b=-14;b<=14;b++){
+      const q=worldToScreen(a,b);
+      if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
+      drawTile(q.x,q.y,96,48,((a+b)&1)?'#514c49':'#494744');
+      if((a*7+b*3)%17===0){
+        ctx.fillStyle='#6c6255';
+        ctx.fillRect(q.x-3,q.y-2,7,3);
+      }
+    }
+  }
+
+  const renderList=[];
+
+  for(const b of townLayout){
+    const q=worldToScreen(b.wx,b.wy);
+    const isNear=nearTarget&&nearTarget.id===b.type;
+    renderList.push({
+      sortY:q.y,
+      draw:()=>{
+        if(isNear){
+          ctx.save();
+          ctx.strokeStyle='#f0d18a';
+          ctx.lineWidth=2;
+          ctx.beginPath();ctx.ellipse(q.x,q.y+2,44,20,0,0,Math.PI*2);ctx.stroke();
+          ctx.restore();
+        }
+        drawBuildingSprite(q.x,q.y,b.type,b.scale);
+      }
+    });
+  }
+
+  const w=worldToScreen(wellPos.wx,wellPos.wy);
+  const wellNear=nearTarget&&nearTarget.id==='well';
+  renderList.push({
+    sortY:w.y,
+    draw:()=>{
+      if(wellNear){
+        ctx.save();
+        ctx.strokeStyle='#f0d18a';
+        ctx.lineWidth=2;
+        ctx.beginPath();ctx.ellipse(w.x,w.y+1,28,13,0,0,Math.PI*2);ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
+      ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
+    }
+  });
+
+  const px=W/2,py=H*0.42;
+  renderList.push({
+    sortY:py,
+    draw:()=>drawPlayer(px,py)
+  });
+
+  renderList.sort((a,b)=>a.sortY-b.sortY);
+  for(const item of renderList)item.draw();
+
+  drawMinimap();
+}
+
+function frame(t){
+  const dt=Math.min((t-last)/1000||0,0.04);
+  last=t;
+  let ax=stick.x,ay=stick.y;
+  if(keys.ArrowLeft||keys.a||keys.A)ax-=1;
+  if(keys.ArrowRight||keys.d||keys.D)ax+=1;
+  if(keys.ArrowUp||keys.w||keys.W)ay-=1;
+  if(keys.ArrowDown||keys.s||keys.S)ay+=1;
+  const l=Math.hypot(ax,ay);
+  if(l>1){ax/=l;ay/=l;}
+  p.moving=Math.hypot(ax,ay)>0.14;
+
+  if(p.moving){
+    p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
+    const vx=ax*dt*155,vy=ay*dt*155;
+    p.x+=vx;
+    p.y+=vy*0.5;
+    stepTimer+=dt*(0.7+0.3*Math.min(1,l));
+    if(stepTimer>=0.31){
+      stepTimer=0;
+      sfx.step(stepParity++);
+    }
+  }else{
+    stepTimer=0.22;
+  }
+
+  const prevNear=nearTarget?nearTarget.id:null;
+  nearTarget=findNearestLandmark();
+  const curNear=nearTarget?nearTarget.id:null;
+
+  if(nearTarget){
+    zoneEl.textContent=nearTarget.label.toUpperCase();
+    interactBtn.textContent=curNear==='well'?'DRINK':'ENTER';
+    interactBtn.classList.add('active');
+    if(curNear!==prevNear)sfx.promptShow();
+  }else{
+    zoneEl.textContent='ASHEN CROSSING';
+    interactBtn.classList.remove('active');
+  }
+
+  drawScene();
+  requestAnimationFrame(frame);
+}
+
+function updateStick(e){
+  const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=47,l=Math.hypot(dx,dy),k=l>m?m/l:1;
+  stick.x=dx*k/m;stick.y=dy*k/m;
+  knob.style.left=(43+dx*k)+'px';knob.style.top=(43+dy*k)+'px';
+}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});
+joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='41px';knob.style.top='41px'}
+joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
+addEventListener('keydown',e=>{
+  keys[e.key]=true;
+  if(e.key.startsWith('Arrow'))e.preventDefault();
+  if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){
+    e.preventDefault();
+    triggerInteract();
+  }
+});
+addEventListener('keyup',e=>keys[e.key]=false);
+requestAnimationFrame(frame);
+})();
+</script></body></html>
