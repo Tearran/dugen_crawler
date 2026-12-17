@@ -140,7 +140,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
   <div class="drawer-body">
     <div class="doll-section">
-      <div class="section-label">Equipped Gear &amp; Paper Doll</div>
+      <div class="section-label">Equipped Gear &amp; Paper Doll (Down-Left Pose)</div>
       <div class="doll-grid">
         <div class="slot-col">
           <button class="eq-slot" data-slot="helm" type="button">
@@ -399,6 +399,9 @@ const TOWN_BOUND=11.2;
 
 const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
+sheet.addEventListener('load',()=>{
+  if(bagDrawer.classList.contains('open'))drawPaperDoll();
+});
 
 const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
@@ -492,57 +495,39 @@ function drawPaperDoll(){
   dctx.fillStyle='#16131a';
   dctx.fillRect(0,0,w,h);
 
+  const cx=Math.round(w*0.5),baseY=Math.round(h*0.82);
   dctx.fillStyle='#2a2433';
-  dctx.beginPath();dctx.ellipse(w/2,h-20,44,11,0,0,Math.PI*2);dctx.fill();
+  dctx.beginPath();dctx.ellipse(cx,baseY+4,46,12,0,0,Math.PI*2);dctx.fill();
 
-  const cx=w/2,baseY=h-22;
-  const hasHelm=Boolean(equipped.helm);
-  const hasArmor=Boolean(equipped.armor);
-  const hasWeapon=Boolean(equipped.weapon);
-  const hasRelic=Boolean(equipped.relic);
-
-  dctx.fillStyle='#4a3a2d';
-  dctx.fillRect(cx-12,baseY-35,9,33);
-  dctx.fillRect(cx+3,baseY-35,9,33);
-
-  dctx.fillStyle=hasArmor?'#7a7d87':'#4a454f';
-  dctx.beginPath();
-  dctx.moveTo(cx-19,baseY-82);
-  dctx.lineTo(cx+19,baseY-82);
-  dctx.lineTo(cx+14,baseY-35);
-  dctx.lineTo(cx-14,baseY-35);
-  dctx.closePath();
-  dctx.fill();
-  dctx.strokeStyle='#c4a76b';
-  dctx.lineWidth=hasArmor?1.6:0.9;
-  dctx.stroke();
-
-  dctx.fillStyle='#e2b48a';
-  dctx.beginPath();dctx.arc(cx,baseY-97,11.5,0,Math.PI*2);dctx.fill();
-  if(hasHelm){
-    dctx.fillStyle=equipped.helm==='sanctum_crown'?'#b8863b':'#8c929c';
-    dctx.beginPath();dctx.arc(cx,baseY-99,13,Math.PI,0);dctx.lineTo(cx+13,baseY-93);dctx.lineTo(cx-13,baseY-93);dctx.closePath();
-    dctx.fill();
-    dctx.strokeStyle='#241e29';dctx.lineWidth=1.3;dctx.stroke();
+  if(sheet.complete&&sheet.naturalWidth>0){
+    const frameW=sheet.naturalWidth/8;
+    const frameH=sheet.naturalHeight/2;
+    const downLeftCol=colForScreenDirection[3]; // Down-Left pose (col 6)
+    const sx=downLeftCol*frameW;
+    const sy=0; // Idle down-left pose
+    const drawSize=136;
+    const dx=Math.round(cx-drawSize/2);
+    const dy=Math.round(baseY-drawSize+14);
+    dctx.imageSmoothingEnabled=false;
+    dctx.drawImage(sheet,sx,sy,frameW,frameH,dx,dy,drawSize,drawSize);
+  }else{
+    dctx.fillStyle='#e2b48a';
+    dctx.beginPath();dctx.arc(cx,baseY-86,12,0,Math.PI*2);dctx.fill();
+    dctx.fillStyle='#7a7d87';
+    dctx.fillRect(cx-16,baseY-72,32,42);
+    dctx.fillStyle='#4a3a2d';
+    dctx.fillRect(cx-12,baseY-30,9,28);
+    dctx.fillRect(cx+3,baseY-30,9,28);
   }
 
-  if(hasWeapon){
-    dctx.strokeStyle='#d6dde6';
-    dctx.lineWidth=3.5;
-    dctx.beginPath();
-    dctx.moveTo(cx+26,baseY-22);
-    dctx.lineTo(cx+37,baseY-96);
-    dctx.stroke();
-    dctx.strokeStyle='#c4a76b';
-    dctx.lineWidth=3;
-    dctx.beginPath();dctx.moveTo(cx+23,baseY-34);dctx.lineTo(cx+37,baseY-32);dctx.stroke();
+  // Subtle slot indicator badges around the down-left character sprite
+  if(equipped.weapon){
+    dctx.fillStyle='#f0d18a';
+    dctx.beginPath();dctx.arc(cx-34,baseY-46,4,0,Math.PI*2);dctx.fill();
   }
-
-  if(hasRelic){
+  if(equipped.relic){
     dctx.fillStyle='#e68a2e';
-    dctx.beginPath();dctx.arc(cx-30,baseY-48,5.5,0,Math.PI*2);dctx.fill();
-    dctx.strokeStyle='#c4a76b';dctx.lineWidth=1.6;
-    dctx.strokeRect(cx-35,baseY-55,9,13);
+    dctx.beginPath();dctx.arc(cx+32,baseY-44,4,0,Math.PI*2);dctx.fill();
   }
 }
 
