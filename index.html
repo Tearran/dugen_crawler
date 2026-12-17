@@ -1433,14 +1433,20 @@ function drawNpcSprite(x,y,npc,isNear){
 function drawCryptWall(wall,playerScreenX,playerScreenY){
   const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
   const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
-  const top=Math.min(a.y,b.y)-19,bottom=Math.max(a.y,b.y);
+  const top=Math.min(a.y,b.y)-70,bottom=Math.max(a.y,b.y);
   const overlapsPlayer=right>playerScreenX-36&&left<playerScreenX+36&&bottom>playerScreenY-76&&top<playerScreenY+12;
+  const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;
+  // Boundary edges parallel to world Y and X use the matching atlas wall orientation.
+  const spriteName=Math.abs(wall.ax-wall.bx)<0.001?'wall_left':'wall_right';
   ctx.save();
   if(overlapsPlayer)ctx.globalAlpha=0.06;
-  ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();
-  ctx.fillStyle='#292531';ctx.fill();ctx.strokeStyle='#17141d';ctx.lineWidth=1.5;ctx.stroke();
-  ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y-15);ctx.lineTo(a.x,a.y-15);ctx.closePath();
-  ctx.fillStyle='#514a5c';ctx.fill();ctx.strokeStyle='#777083';ctx.lineWidth=1;ctx.stroke();
+  const wallScale=0.62,wallSize=128*wallScale;
+  if(!drawEnvironmentSprite(spriteName,midX-wallSize/2,midY-wallSize,wallSize,wallSize)){
+    ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();
+    ctx.fillStyle='#292531';ctx.fill();ctx.strokeStyle='#17141d';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y-15);ctx.lineTo(a.x,a.y-15);ctx.closePath();
+    ctx.fillStyle='#514a5c';ctx.fill();ctx.strokeStyle='#777083';ctx.lineWidth=1;ctx.stroke();
+  }
   ctx.restore();
 }
 
