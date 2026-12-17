@@ -308,7 +308,7 @@ const sfx=(()=>{
       src.buffer=noiseBuf;f.type='bandpass';f.frequency.setValueAtTime(340*shift,now);
       f.frequency.exponentialRampToValueAtTime(115,now+0.075);f.Q.value=2.4;
       g.gain.setValueAtTime(0.07,now);g.gain.exponentialRampToValueAtTime(0.001,now+0.08);
-      src.connect(f);f.connect(g);g.connect(c.destination);src.start(now);src.stop(now+0.085);
+      src.connect(f);f.connect(g);f.connect(c.destination);src.start(now);src.stop(now+0.085);
     }
     tone('triangle',idx%2===0?115:98,42,0.065,0.05);
   }
@@ -341,9 +341,9 @@ const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
 const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
-let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false;
+let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,walkPhase=0;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
-const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
+const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,hairColor:'#6e472b',tunicColor:'#52627a'};
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
@@ -436,13 +436,13 @@ let cryptEnemies=createCryptEnemies();
 
 // --- Gear, Inventory, Crafting & Quests ---
 const ITEMS={
-  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,desc:'+3 DEF · Weathered visor helm.'},
-  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember crest.'},
-  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,desc:'+8 ATK · Crusader steel.'},
-  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,desc:'+11 ATK · Forge mace.'},
-  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,desc:'+7 DEF · Layered breastplate.'},
-  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,desc:'+10 DEF, +2 ATK · Relic plate.'},
-  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,desc:'+2 ATK, +2 DEF · Guiding flame.'},
+  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,armorCol:'#7a828e',trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
+  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,armorCol:'#8c583a',trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
+  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,bladeCol:'#cbd5e1',trimCol:'#e6c67c',desc:'+8 ATK · Crusader steel.'},
+  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,bladeCol:'#e38b47',trimCol:'#ffd180',desc:'+11 ATK · Forge mace.'},
+  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,armorCol:'#6b7788',trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
+  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,armorCol:'#8a4b38',trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
+  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',trimCol:'#f0c869',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
   ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',ash:30,desc:'Crafting reagent & +30 ASH.'},
   crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'}
@@ -521,15 +521,123 @@ function renderQuests(){
   }).join('');
 }
 
+// --- Layered Character & Paper Doll Renderer ---
+function drawLayeredCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swingAngle=0){
+  const bob=moving?Math.abs(Math.sin(phase))*3.2*scale:0;
+  const stride=moving?Math.sin(phase)*5.5*scale:0;
+  const faceX=Math.cos(dir*(Math.PI/4));
+  const faceY=Math.sin(dir*(Math.PI/4));
+  const facingBack=faceY<-0.25;
+
+  const helmItem=equipped.helm&&ITEMS[equipped.helm];
+  const armorItem=equipped.armor&&ITEMS[equipped.armor];
+  const weaponItem=equipped.weapon&&ITEMS[equipped.weapon];
+  const relicItem=equipped.relic&&ITEMS[equipped.relic];
+
+  c.save();
+  c.translate(cx,baseY-bob);
+
+  // 1. Base sprite sheet if available
+  if(sheet.complete&&sheet.naturalWidth>0){
+    const frameRow=swingProg>0?1:(moving?1:0);
+    const frameCol=(colForScreenDirection[dir]+(moving?Math.floor(phase/Math.PI)%2:0))%8;
+    const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/2,sz=64*scale;
+    c.imageSmoothingEnabled=false;
+    c.drawImage(sheet,frameCol*fw,frameRow*fh,fw,fh,-sz/2,-sz+4*scale,sz,sz);
+  }
+
+  // 2. Clothing / Tunic & Striding Legs
+  const legW=5.5*scale,legH=11*scale;
+  c.fillStyle='#2b2530';
+  c.fillRect(-7*scale,-legH+stride*0.5,legW,legH-stride*0.3);
+  c.fillRect(1.5*scale,-legH-stride*0.5,legW,legH+stride*0.3);
+
+  c.fillStyle=armorItem?armorItem.armorCol:p.tunicColor;
+  c.beginPath();
+  c.roundRect(-9.5*scale,-25*scale,19*scale,15*scale,4*scale);
+  c.fill();
+  c.strokeStyle=armorItem?armorItem.trimCol:'#94a3b8';
+  c.lineWidth=1.3*scale;
+  c.stroke();
+
+  // Belt & sash
+  c.fillStyle='#3b281c';
+  c.fillRect(-9*scale,-14*scale,18*scale,3.2*scale);
+
+  // 3. Hair & Head / Helm Layer
+  const headY=-32*scale;
+  const headR=7.2*scale;
+  c.fillStyle='#d9ad87';
+  c.beginPath();c.arc(faceX*1.5*scale,headY,headR,0,Math.PI*2);c.fill();
+
+  // Visible hair layer (shows around/behind head or when no helm is equipped)
+  c.fillStyle=p.hairColor;
+  if(!helmItem||facingBack){
+    c.beginPath();c.arc(faceX*1.2*scale,headY-1.2*scale,headR*1.06,Math.PI*0.85,Math.PI*2.15);c.fill();
+  }
+  if(!helmItem){
+    // Flowing hair locks
+    c.beginPath();
+    c.ellipse(-faceX*4*scale,headY+2*scale,4.2*scale,6.5*scale,0.2,0,Math.PI*2);
+    c.fill();
+  }else{
+    // Equipped Helm / Sallet
+    c.fillStyle=helmItem.armorCol||'#7a828e';
+    c.beginPath();c.arc(faceX*1.4*scale,headY-1*scale,headR*1.12,Math.PI*0.9,Math.PI*2.1);c.fill();
+    c.fillRect(-7.5*scale,headY-2*scale,15*scale,3.2*scale);
+    c.fillStyle=helmItem.trimCol||'#e6c67c';
+    c.fillRect(-1.5*scale,headY-9.5*scale,3*scale,4*scale);
+  }
+
+  // Eyes when facing front/side
+  if(!facingBack){
+    c.fillStyle='#19151c';
+    c.fillRect((faceX*3-3)*scale,headY-1*scale,2*scale,2.4*scale);
+    c.fillRect((faceX*3+1.5)*scale,headY-1*scale,2*scale,2.4*scale);
+  }
+
+  // 4. Shoulder Armor Pauldrons
+  const pauldronCol=armorItem?armorItem.armorCol:'#6b7788';
+  const trimCol=armorItem?armorItem.trimCol:'#d4b46a';
+  for(const side of [-1,1]){
+    c.fillStyle=pauldronCol;
+    c.beginPath();
+    c.arc(side*10.5*scale,-23*scale+(side*stride*0.25),5.4*scale,0,Math.PI*2);
+    c.fill();
+    c.strokeStyle=trimCol;c.lineWidth=1.1*scale;c.stroke();
+  }
+
+  // 5. Relic / Lantern (off-hand)
+  if(relicItem){
+    const lx=-14*scale,ly=-17*scale+Math.sin(phase*1.6)*1.5*scale;
+    c.fillStyle=relicItem.bladeCol||'#ffb347';
+    c.beginPath();c.arc(lx,ly,3.2*scale,0,Math.PI*2);c.fill();
+    c.fillStyle='rgba(255,185,80,0.25)';
+    c.beginPath();c.arc(lx,ly,7.5*scale,0,Math.PI*2);c.fill();
+  }
+
+  // 6. Weapon & Swing Animation
+  const baseAng=swingProg>0?(swingAngle-0.9+swingProg*1.8):(dir*(Math.PI/4)-0.55);
+  const wx=Math.cos(baseAng)*11*scale;
+  const wy=-20*scale+Math.sin(baseAng)*11*scale;
+  c.save();
+  c.translate(wx,wy);
+  c.rotate(baseAng);
+  c.strokeStyle='#5c3a21';c.lineWidth=2.5*scale;
+  c.beginPath();c.moveTo(-3*scale,0);c.lineTo(4*scale,0);c.stroke();
+  c.strokeStyle=weaponItem?weaponItem.bladeCol:'#cbd5e1';
+  c.lineWidth=3*scale;
+  c.beginPath();c.moveTo(4*scale,0);c.lineTo(18*scale,0);c.stroke();
+  c.restore();
+
+  c.restore();
+}
+
 function drawPaperDoll(){
-  const w=dollCanvas.width,h=dollCanvas.height,cx=w>>1,baseY=Math.round(h*0.82);
+  const w=dollCanvas.width,h=dollCanvas.height,cx=w>>1,baseY=Math.round(h*0.84);
   dctx.clearRect(0,0,w,h);dctx.fillStyle='#16131a';dctx.fillRect(0,0,w,h);
   dctx.fillStyle='#2a2433';dctx.beginPath();dctx.ellipse(cx,baseY+4,44,11,0,0,Math.PI*2);dctx.fill();
-  if(sheet.complete&&sheet.naturalWidth>0){
-    const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/2,sz=128;
-    dctx.imageSmoothingEnabled=false;
-    dctx.drawImage(sheet,colForScreenDirection[3]*fw,0,fw,fh,Math.round(cx-sz/2),Math.round(baseY-sz+12),sz,sz);
-  }
+  drawLayeredCharacter(dctx,cx,baseY,2.15,2,false,0,0,0);
 }
 
 function renderGearAndInventory(){
@@ -738,7 +846,6 @@ const groundSprites=(()=>{
       g.globalAlpha=1;
     }
 
-    // Soft feathered terrain transition along mismatched neighbors (no hard lines)
     if(maskKey&&maskKey!=='0000'){
       const bleedCol=kind==='cobble'?'#574738':kind==='dirt'?'#3f4c39':'#2c362b';
       g.save();g.strokeStyle=bleedCol;g.globalAlpha=0.22;g.lineWidth=7;g.lineCap='round';
@@ -900,7 +1007,7 @@ function updateCryptCombatAndAi(dt){
     const ang=Math.atan2(nearest.wy-wy,nearest.wx-wx);
     if(!p.moving)p.dir=(Math.round(ang/(Math.PI/4))+8)%8;
     if(attackCooldown<=0){
-      attackCooldown=0.55;swingTimer=0.16;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
+      attackCooldown=0.55;swingTimer=0.18;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
       nearest.hp=Math.max(0,nearest.hp-stats.atk);nearest.hitFlash=0.14;sfx.swing(true);
       if(nearest.hp<=0){
         p.ash=Math.min(p.maxAsh,p.ash+12);questState.cryptKills++;
@@ -1045,8 +1152,12 @@ function drawEnemy(x,y,e){
 
 function drawPlayer(x,y){
   ellipse(ctx,x,y+2,19,8,'#08070a88');
-  if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,colForScreenDirection[p.dir]*64,(p.moving?1:0)*64,64,64,x-42,y-76,84,84);}
-  if(swingTimer>0){const a=swingDir*(Math.PI/4);ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,a-0.65,a+0.65);ctx.stroke();ctx.restore();}
+  const swingProg=swingTimer>0?1-(swingTimer/0.18):0;
+  const swingAng=swingDir*(Math.PI/4);
+  drawLayeredCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
+  if(swingTimer>0){
+    ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,swingAng-0.65,swingAng+0.65);ctx.stroke();ctx.restore();
+  }
   const {wx,wy}=getWorldCoords();
   if(currentFloor==='crypt'||alignMode)drawCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
   if(alignMode)drawCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80');
@@ -1175,9 +1286,10 @@ function frame(t){
       if(normMag>0.14)p.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;
       const cur=getWorldCoords(),dx=velX*dt,dy=velY*dt;
       setWorldCoords(cur.wx+(dx/96)+(dy*0.5)/48,cur.wy+(dy*0.5)/48);
+      walkPhase+=dt*(5.5+7.5*Math.min(1.4,curSpeed/MAX_SPEED));
       stepTimer+=dt*(0.55+0.75*Math.min(1.4,curSpeed/MAX_SPEED));
       if(stepTimer>=0.31){stepTimer=0;sfx.step(stepParity++);}
-    }else{velX=velY=0;stepTimer=0.22;}
+    }else{velX=velY=0;walkPhase=0;stepTimer=0.22;}
 
     updateAmbientFauna(dt);
     updateCryptCombatAndAi(dt);
