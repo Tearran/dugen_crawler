@@ -31,36 +31,40 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #minimap-wrap{background:linear-gradient(180deg,#211d26e0,#121015e8);border:1px solid #8f774977;border-radius:8px;padding:4px;box-shadow:0 4px 14px #000a}
 #minimap{display:block;width:76px;height:76px;border-radius:5px;background:#1c1a20}
 
-/* Separate Panels: Bag Drawer & Settings Drawer */
-.panel-drawer{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 92px);bottom:calc(env(safe-area-inset-bottom) + 174px);background:linear-gradient(180deg,#221e28f7,#131116fa);border:1px solid #a68952aa;border-radius:10px;box-shadow:0 10px 30px #000d;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
+/* 78% Height Popups */
+.panel-drawer{display:none;position:fixed;left:12px;right:12px;top:11dvh;height:78dvh;background:linear-gradient(180deg,#221e28fa,#131116fc);border:1px solid #a68952bb;border-radius:12px;box-shadow:0 12px 34px #000e;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
 .panel-drawer.open{display:flex}
-.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #594b3466;background:#1b1820;gap:8px}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #594b3477;background:#1b1820;gap:8px;flex-shrink:0}
 .drawer-title{font-size:11px;font-weight:700;letter-spacing:.9px;color:#f3e4c3;text-transform:uppercase}
-.close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 9px;border-radius:6px;cursor:pointer}
-.drawer-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.drawer-stats{display:flex;gap:8px;font-size:10px;font-weight:700;color:#d6c196;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.close-btn{background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer}
+.drawer-body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
 
-/* Paper Doll inside Bag Drawer */
-.doll-grid{display:grid;grid-template-columns:76px 1fr 76px;gap:8px;align-items:center}
+/* Combined Paper Doll + Armor Slots + Inventory Slots Popup */
+.doll-section{background:#18151d;border:1px solid #6b593b66;border-radius:10px;padding:8px;flex-shrink:0}
+.section-label{font-size:9px;font-weight:700;letter-spacing:.9px;color:#b8a582;text-transform:uppercase;margin-bottom:6px}
+.doll-grid{display:grid;grid-template-columns:86px 1fr 86px;gap:8px;align-items:center}
 .slot-col{display:flex;flex-direction:column;gap:8px}
-.eq-slot{background:#18151d;border:1px solid #7f6a4588;border-radius:8px;padding:5px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
-.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 10px #e68a2e44}
+.eq-slot{background:#1e1a24;border:1px solid #7f6a4588;border-radius:8px;padding:6px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.eq-slot.selected{border-color:#f0d18a;box-shadow:0 0 12px #e68a2e44}
 .eq-slot-tag{font-size:9px;letter-spacing:.7px;color:#9d8b6a;text-transform:uppercase}
-.eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:2px;line-height:1.15}
-#doll-canvas{width:100%;height:142px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#2e2836,#141218);border:1px solid #6b593b66}
+.eq-slot-name{font-size:10px;font-weight:700;color:#f2e5c6;margin-top:3px;line-height:1.2}
+#doll-canvas{width:100%;height:164px;border-radius:8px;background:radial-gradient(circle at 50% 45%,#322b3b,#141218);border:1px solid #6b593b77}
 
-/* Inventory Grid */
-.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.inv-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:6px;min-height:62px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
-.inv-card:active{transform:scale(.97)}
-.inv-card.equipped{border-color:#68d391;background:#19231e}
+.bag-section{flex:1;min-height:130px;display:flex;flex-direction:column;background:#18151d;border:1px solid #6b593b66;border-radius:10px;padding:8px}
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start}
+.inv-slot{background:#1e1a24;border:1px solid #6d5b3d88;border-radius:8px;padding:6px;min-height:74px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;text-align:left}
+.inv-slot.empty{border-style:dashed;border-color:#4d412f77;background:#151219;opacity:.72}
+.inv-slot:active{transform:scale(.97)}
+.inv-slot.equipped{border-color:#68d391;background:#19231e}
 .inv-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.inv-icon{font-size:14px;line-height:1}
+.inv-icon{font-size:15px;line-height:1}
 .inv-qty{font-size:10px;font-weight:700;color:#e6d5b2;font-variant-numeric:tabular-nums}
 .inv-name{font-size:10px;font-weight:700;color:#f2e5c6;line-height:1.15;margin-top:4px}
 .inv-meta{font-size:9px;color:#b8a582;margin-top:2px}
-#item-detail{background:#19161e;border:1px solid #7d684477;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35}
+#item-detail{background:#19161e;border:1px solid #7d684488;border-radius:8px;padding:8px 10px;font-size:11px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
 
-/* Settings List & Embedded Alignment */
+/* Settings List & Embedded Alignment/Scale */
 .settings-list{display:flex;flex-direction:column;gap:8px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px}
 .setting-title{font-size:11px;font-weight:700;color:#f2e5c6}
@@ -115,50 +119,63 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
-      <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag">🎒</button>
+      <button id="bag-btn" class="hud-btn" type="button" aria-label="Open Bag and Equipment">🎒</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Open Settings">⚙️</button>
     </div>
     <div id="minimap-wrap"><canvas id="minimap" width="76" height="76"></canvas></div>
   </div>
 </div>
 
-<!-- Separate Bag & Paper Doll Drawer -->
-<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Bag and Equipment">
+<!-- Single Combined Popup: Paper Doll + Armor/Gear Slots + Inventory Slots (78dvh) -->
+<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll, Armor and Inventory">
   <div class="drawer-head">
-    <span class="drawer-title">🎒 BAG &amp; PAPER DOLL</span>
+    <span class="drawer-title">🎒 PAPER DOLL &amp; INVENTORY</span>
+    <div class="drawer-stats">
+      <span id="drawer-atk">ATK 14</span>
+      <span id="drawer-def">DEF 10</span>
+      <span id="drawer-hp">HP 75/100</span>
+      <span id="drawer-ash">ASH 65/100</span>
+    </div>
     <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
-    <div class="doll-grid">
-      <div class="slot-col">
-        <button class="eq-slot" data-slot="helm" type="button">
-          <span class="eq-slot-tag">HELM</span>
-          <span class="eq-slot-name" id="slot-helm-name">—</span>
-        </button>
-        <button class="eq-slot" data-slot="weapon" type="button">
-          <span class="eq-slot-tag">WEAPON</span>
-          <span class="eq-slot-name" id="slot-weapon-name">—</span>
-        </button>
-      </div>
-      <canvas id="doll-canvas" width="220" height="142"></canvas>
-      <div class="slot-col">
-        <button class="eq-slot" data-slot="armor" type="button">
-          <span class="eq-slot-tag">ARMOR</span>
-          <span class="eq-slot-name" id="slot-armor-name">—</span>
-        </button>
-        <button class="eq-slot" data-slot="relic" type="button">
-          <span class="eq-slot-tag">RELIC</span>
-          <span class="eq-slot-name" id="slot-relic-name">—</span>
-        </button>
+    <div class="doll-section">
+      <div class="section-label">Equipped Gear &amp; Paper Doll (Down-Left Pose)</div>
+      <div class="doll-grid">
+        <div class="slot-col">
+          <button class="eq-slot" data-slot="helm" type="button">
+            <span class="eq-slot-tag">HELM</span>
+            <span class="eq-slot-name" id="slot-helm-name">—</span>
+          </button>
+          <button class="eq-slot" data-slot="weapon" type="button">
+            <span class="eq-slot-tag">WEAPON</span>
+            <span class="eq-slot-name" id="slot-weapon-name">—</span>
+          </button>
+        </div>
+        <canvas id="doll-canvas" width="240" height="164"></canvas>
+        <div class="slot-col">
+          <button class="eq-slot" data-slot="armor" type="button">
+            <span class="eq-slot-tag">ARMOR</span>
+            <span class="eq-slot-name" id="slot-armor-name">—</span>
+          </button>
+          <button class="eq-slot" data-slot="relic" type="button">
+            <span class="eq-slot-tag">RELIC</span>
+            <span class="eq-slot-name" id="slot-relic-name">—</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div id="inv-grid" class="inv-grid"></div>
-    <div id="item-detail">Tap an equipped slot or bag item to equip or consume.</div>
+    <div class="bag-section">
+      <div class="section-label">Inventory Slots (8 Slots)</div>
+      <div id="inv-grid" class="inv-grid"></div>
+    </div>
+
+    <div id="item-detail">Tap an equipped gear slot to unequip or tap an inventory slot to equip or use.</div>
   </div>
 </div>
 
-<!-- Separate Settings Drawer (Sound, Tip, Sprite Alignment & Future Options) -->
+<!-- Separate Settings Popup (78dvh) -->
 <div id="opt-drawer" class="panel-drawer" role="dialog" aria-label="Settings">
   <div class="drawer-head">
     <span class="drawer-title">⚙️ SETTINGS</span>
@@ -184,22 +201,22 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
       <div class="setting-row">
         <div>
-          <div class="setting-title">Sprite Alignment Bounds</div>
-          <div class="setting-sub">Show anchor markers &amp; offsets on buildings</div>
+          <div class="setting-title">Collision, Bounds &amp; Rings</div>
+          <div class="setting-sub">Show solid hitboxes, sprite boxes &amp; activation rings</div>
         </div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
 
       <div class="align-box">
         <div>
-          <label for="bldg-select">Building Offset:</label>
+          <label for="bldg-select">Building Tune:</label>
           <select id="bldg-select">
-            <option value="inn">Inn (0,0)</option>
-            <option value="general_store">General Store (1,0)</option>
-            <option value="blacksmith">Blacksmith (2,0)</option>
-            <option value="town_hall">Town Hall (0,1)</option>
-            <option value="chapel">Chapel (1,1)</option>
-            <option value="house">Residential House (2,1)</option>
+            <option value="inn">Ashfall Inn</option>
+            <option value="general_store">Relic &amp; Sundries</option>
+            <option value="blacksmith">Cinder Forge</option>
+            <option value="town_hall">Warden Hall</option>
+            <option value="chapel">Saint’s Chapel</option>
+            <option value="house">Stone Cottage</option>
           </select>
         </div>
         <div class="nudge-row">
@@ -209,6 +226,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
           <button type="button" data-dy="4">↓ +4</button>
           <button type="button" data-dx="1">+1 →</button>
           <button type="button" data-dx="4">+4 →</button>
+          <button type="button" data-ds="-0.03">Scale -</button>
+          <button type="button" data-ds="0.03">Scale +</button>
           <button type="button" id="reset-offset">Reset</button>
         </div>
         <div id="align-readout"></div>
@@ -250,6 +269,8 @@ const toastEl=document.getElementById('toast'),zoneEl=document.getElementById('z
 const hpFill=document.getElementById('hp-fill'),hpVal=document.getElementById('hp-val');
 const ashFill=document.getElementById('ash-fill'),ashVal=document.getElementById('ash-val');
 const atkStat=document.getElementById('atk-stat'),defStat=document.getElementById('def-stat');
+const drawerAtk=document.getElementById('drawer-atk'),drawerDef=document.getElementById('drawer-def');
+const drawerHp=document.getElementById('drawer-hp'),drawerAsh=document.getElementById('drawer-ash');
 
 // --- Procedural Web Audio Sound Engine ---
 const sfx=(()=>{
@@ -373,23 +394,43 @@ tipToggle.addEventListener('click',()=>{
   showToast(isHidden?'Control Tip: ON':'Control Tip: OFF');
 });
 
-// --- Sprites ---
+// --- Sprites & World Scale / Collision Config ---
+const TOWN_BOUND=11.2;
+const PLAYER_COL_RAD=0.34;
+
 const sheet=new Image();
 sheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/paladin-mannequin.png';
+sheet.addEventListener('load',()=>{
+  if(bagDrawer.classList.contains('open'))drawPaperDoll();
+});
 
 const buildingSheet=new Image();
 buildingSheet.src='https://raw.githubusercontent.com/Tearran/dugen_crawler/main/assets/1797470301064.png';
 
 const BUILDING_DEFS={
-  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:44,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
-  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,ox:0,oy:44,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
-  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,ox:0,oy:44,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
-  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,ox:0,oy:44,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
-  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,ox:0,oy:44,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
-  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,ox:0,oy:44,name:'Stone Cottage',action:'Checked quiet dwelling'}
+  inn:           {col:0,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.4,colHalfW:1.35,colHalfD:1.15,name:'Ashfall Inn',action:'Rested by the hearth (+25 HP)'},
+  general_store: {col:1,row:0,anchorX:0.50,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,radius:2.25,colHalfW:1.25,colHalfD:1.05,name:'Relic & Sundries',action:'Gathered provisions (+15 ASH)'},
+  blacksmith:    {col:2,row:0,anchorX:0.50,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,radius:2.35,colHalfW:1.35,colHalfD:1.15,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',sound:'forge'},
+  town_hall:     {col:0,row:1,anchorX:0.50,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,radius:2.75,colHalfW:1.65,colHalfD:1.35,name:'Warden Hall',action:'Reviewed town writs (+10 ASH)'},
+  chapel:        {col:1,row:1,anchorX:0.50,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,radius:2.5,colHalfW:1.45,colHalfD:1.2,name:'Saint’s Chapel',action:'Received ember blessing (Full HP)',sound:'blessing'},
+  house:         {col:2,row:1,anchorX:0.50,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,radius:2.05,colHalfW:1.15,colHalfD:1.0,name:'Stone Cottage',action:'Checked quiet dwelling'}
 };
 
-// --- Equipment & Inventory State ---
+const treeLayout=[
+  {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38'},
+  {wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e'},
+  {wx: 3.5,wy:-9.6,scale:1.18,colRad:0.38,tint:'#354634'},
+  {wx: 9.2,wy:-7.8,scale:1.05,colRad:0.34,tint:'#41543b'},
+  {wx:-9.8,wy:-1.5,scale:1.22,colRad:0.40,tint:'#384b36'},
+  {wx: 9.6,wy:-1.2,scale:0.98,colRad:0.32,tint:'#45583d'},
+  {wx:-9.4,wy: 7.5,scale:1.08,colRad:0.35,tint:'#364734'},
+  {wx:-2.5,wy: 9.6,scale:1.15,colRad:0.37,tint:'#3f5239'},
+  {wx: 8.8,wy: 8.4,scale:1.20,colRad:0.38,tint:'#344533'},
+  {wx: 0.8,wy:-2.6,scale:0.82,colRad:0.28,tint:'#4a5d41'},
+  {wx:-3.8,wy: 1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
+];
+
+// --- Equipment & 8-Slot Inventory State ---
 const ITEMS={
   iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,desc:'+3 DEF · Weathered visor helm.'},
   sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,desc:'+5 DEF, +1 ATK · Ember-tempered crest.'},
@@ -408,11 +449,16 @@ const equipped={
   relic:'ember_lantern'
 };
 
-const inventory=[
+const BAG_CAPACITY=8;
+const bagSlots=[
   {itemId:'sanctum_crown',qty:1},
   {itemId:'ember_flail',qty:1},
   {itemId:'crimson_draught',qty:3},
-  {itemId:'ash_shard',qty:2}
+  {itemId:'ash_shard',qty:2},
+  null,
+  null,
+  null,
+  null
 ];
 
 let selectedSlot='weapon';
@@ -430,63 +476,58 @@ function getCombatStats(){
   return {atk,def};
 }
 
+function addItemToBagSlot(itemId,qty=1){
+  const stackIdx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
+  if(stackIdx!==-1){
+    bagSlots[stackIdx].qty+=qty;
+    return true;
+  }
+  const emptyIdx=bagSlots.findIndex(s=>s===null);
+  if(emptyIdx!==-1){
+    bagSlots[emptyIdx]={itemId,qty};
+    return true;
+  }
+  return false;
+}
+
 function drawPaperDoll(){
   const w=dollCanvas.width,h=dollCanvas.height;
   dctx.clearRect(0,0,w,h);
   dctx.fillStyle='#16131a';
   dctx.fillRect(0,0,w,h);
 
+  const cx=Math.round(w*0.5),baseY=Math.round(h*0.82);
   dctx.fillStyle='#2a2433';
-  dctx.beginPath();dctx.ellipse(w/2,h-20,40,11,0,0,Math.PI*2);dctx.fill();
+  dctx.beginPath();dctx.ellipse(cx,baseY+4,46,12,0,0,Math.PI*2);dctx.fill();
 
-  const cx=w/2,baseY=h-22;
-  const hasHelm=Boolean(equipped.helm);
-  const hasArmor=Boolean(equipped.armor);
-  const hasWeapon=Boolean(equipped.weapon);
-  const hasRelic=Boolean(equipped.relic);
-
-  dctx.fillStyle='#4a3a2d';
-  dctx.fillRect(cx-11,baseY-32,8,30);
-  dctx.fillRect(cx+3,baseY-32,8,30);
-
-  dctx.fillStyle=hasArmor?'#7a7d87':'#4a454f';
-  dctx.beginPath();
-  dctx.moveTo(cx-17,baseY-72);
-  dctx.lineTo(cx+17,baseY-72);
-  dctx.lineTo(cx+13,baseY-32);
-  dctx.lineTo(cx-13,baseY-32);
-  dctx.closePath();
-  dctx.fill();
-  dctx.strokeStyle='#c4a76b';
-  dctx.lineWidth=hasArmor?1.5:0.8;
-  dctx.stroke();
-
-  dctx.fillStyle='#e2b48a';
-  dctx.beginPath();dctx.arc(cx,baseY-85,10.5,0,Math.PI*2);dctx.fill();
-  if(hasHelm){
-    dctx.fillStyle=equipped.helm==='sanctum_crown'?'#b8863b':'#8c929c';
-    dctx.beginPath();dctx.arc(cx,baseY-87,12,Math.PI,0);dctx.lineTo(cx+12,baseY-81);dctx.lineTo(cx-12,baseY-81);dctx.closePath();
-    dctx.fill();
-    dctx.strokeStyle='#241e29';dctx.lineWidth=1.2;dctx.stroke();
+  if(sheet.complete&&sheet.naturalWidth>0){
+    const frameW=sheet.naturalWidth/8;
+    const frameH=sheet.naturalHeight/2;
+    const downLeftCol=colForScreenDirection[3];
+    const sx=downLeftCol*frameW;
+    const sy=0;
+    const drawSize=136;
+    const dx=Math.round(cx-drawSize/2);
+    const dy=Math.round(baseY-drawSize+14);
+    dctx.imageSmoothingEnabled=false;
+    dctx.drawImage(sheet,sx,sy,frameW,frameH,dx,dy,drawSize,drawSize);
+  }else{
+    dctx.fillStyle='#e2b48a';
+    dctx.beginPath();dctx.arc(cx,baseY-86,12,0,Math.PI*2);dctx.fill();
+    dctx.fillStyle='#7a7d87';
+    dctx.fillRect(cx-16,baseY-72,32,42);
+    dctx.fillStyle='#4a3a2d';
+    dctx.fillRect(cx-12,baseY-30,9,28);
+    dctx.fillRect(cx+3,baseY-30,9,28);
   }
 
-  if(hasWeapon){
-    dctx.strokeStyle='#d6dde6';
-    dctx.lineWidth=3;
-    dctx.beginPath();
-    dctx.moveTo(cx+23,baseY-22);
-    dctx.lineTo(cx+33,baseY-84);
-    dctx.stroke();
-    dctx.strokeStyle='#c4a76b';
-    dctx.lineWidth=2.5;
-    dctx.beginPath();dctx.moveTo(cx+21,baseY-32);dctx.lineTo(cx+33,baseY-30);dctx.stroke();
+  if(equipped.weapon){
+    dctx.fillStyle='#f0d18a';
+    dctx.beginPath();dctx.arc(cx-34,baseY-46,4,0,Math.PI*2);dctx.fill();
   }
-
-  if(hasRelic){
+  if(equipped.relic){
     dctx.fillStyle='#e68a2e';
-    dctx.beginPath();dctx.arc(cx-27,baseY-44,5,0,Math.PI*2);dctx.fill();
-    dctx.strokeStyle='#c4a76b';dctx.lineWidth=1.5;
-    dctx.strokeRect(cx-31,baseY-50,8,12);
+    dctx.beginPath();dctx.arc(cx+32,baseY-44,4,0,Math.PI*2);dctx.fill();
   }
 }
 
@@ -501,24 +542,40 @@ function renderGearAndInventory(){
   });
 
   invGrid.innerHTML='';
-  inventory.forEach((entry,idx)=>{
+  for(let idx=0;idx<BAG_CAPACITY;idx++){
+    const entry=bagSlots[idx];
+    const slotEl=document.createElement('button');
+    slotEl.type='button';
+    if(!entry||entry.qty<=0){
+      slotEl.className='inv-slot empty';
+      slotEl.innerHTML=`
+        <div class="inv-top"><span class="inv-icon">·</span><span class="inv-qty">#${idx+1}</span></div>
+        <div class="inv-name">Empty Slot</div>
+        <div class="inv-meta">OPEN</div>
+      `;
+      slotEl.addEventListener('click',()=>{
+        sfx.uiClick('click');
+        itemDetail.textContent=`Bag Slot #${idx+1} is empty.`;
+      });
+      invGrid.appendChild(slotEl);
+      continue;
+    }
+
     const it=ITEMS[entry.itemId];
-    if(!it||entry.qty<=0)return;
+    if(!it)continue;
     const isEq=it.slot&&equipped[it.slot]===it.id;
-    const card=document.createElement('button');
-    card.type='button';
-    card.className='inv-card'+(isEq?' equipped':'');
-    card.innerHTML=`
+    slotEl.className='inv-slot'+(isEq?' equipped':'');
+    slotEl.innerHTML=`
       <div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div>
       <div class="inv-name">${it.name}</div>
       <div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():'USE')}</div>
     `;
-    card.addEventListener('click',()=>{
+    slotEl.addEventListener('click',()=>{
       if(it.type==='consumable'){
         if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
         if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
         entry.qty-=1;
-        if(entry.qty<=0)inventory.splice(idx,1);
+        if(entry.qty<=0)bagSlots[idx]=null;
         syncHudBars();
         sfx.uiClick('equip');
         showToast(`Used ${it.name}`);
@@ -526,13 +583,11 @@ function renderGearAndInventory(){
       }else if(it.slot){
         const prevId=equipped[it.slot];
         equipped[it.slot]=it.id;
-        if(prevId&&prevId!==it.id){
-          const existing=inventory.find(x=>x.itemId===prevId);
-          if(existing)existing.qty+=1;
-          else inventory.push({itemId:prevId,qty:1});
-        }
         entry.qty-=1;
-        if(entry.qty<=0)inventory.splice(idx,1);
+        if(entry.qty<=0)bagSlots[idx]=null;
+        if(prevId&&prevId!==it.id){
+          addItemToBagSlot(prevId,1);
+        }
         selectedSlot=it.slot;
         syncHudBars();
         sfx.uiClick('equip');
@@ -541,21 +596,32 @@ function renderGearAndInventory(){
       }
       renderGearAndInventory();
     });
-    invGrid.appendChild(card);
-  });
+    invGrid.appendChild(slotEl);
+  }
 
   drawPaperDoll();
 }
 
 document.querySelectorAll('.eq-slot').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    selectedSlot=btn.dataset.slot;
-    const it=equipped[selectedSlot]&&ITEMS[equipped[selectedSlot]];
-    sfx.uiClick('click');
+    const slot=btn.dataset.slot;
+    selectedSlot=slot;
+    const it=equipped[slot]&&ITEMS[equipped[slot]];
     if(it){
-      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] ${it.name} — ${it.desc}`;
+      if(addItemToBagSlot(it.id,1)){
+        equipped[slot]=null;
+        syncHudBars();
+        sfx.uiClick('equip');
+        showToast(`Unequipped ${it.name}`);
+        itemDetail.textContent=`Unequipped ${it.name} from ${slot.toUpperCase()} into bag.`;
+      }else{
+        sfx.uiClick('click');
+        showToast('Bag slots full');
+        itemDetail.textContent=`Bag full — free a slot before unequipping ${it.name}.`;
+      }
     }else{
-      itemDetail.textContent=`[${selectedSlot.toUpperCase()}] Empty slot — tap an item below to equip.`;
+      sfx.uiClick('click');
+      itemDetail.textContent=`[${slot.toUpperCase()}] Empty slot — tap an inventory slot below to equip.`;
     }
     renderGearAndInventory();
   });
@@ -593,7 +659,7 @@ let alignMode=false;
 function updateAlignReadout(){
   const key=bldgSelect.value;
   const d=BUILDING_DEFS[key];
-  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, anchorY=${d.anchorY}`;
+  alignReadout.textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}, col=${d.colHalfW}x${d.colHalfD}`;
 }
 updateAlignReadout();
 
@@ -602,21 +668,24 @@ alignToggle.addEventListener('click',()=>{
   alignToggle.textContent=alignMode?'ON':'OFF';
   alignToggle.classList.toggle('active',alignMode);
   sfx.uiClick('click');
-  showToast(alignMode?'Alignment Bounds: ON':'Alignment Bounds: OFF');
+  showToast(alignMode?'Collision & Bounds: ON':'Collision & Bounds: OFF');
 });
 bldgSelect.addEventListener('change',updateAlignReadout);
-optDrawer.querySelectorAll('button[data-dx],button[data-dy]').forEach(btn=>{
+optDrawer.querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const d=BUILDING_DEFS[bldgSelect.value];
     if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
     if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
+    if(btn.dataset.ds){
+      d.scale=Math.max(0.25,Math.min(0.85,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
+    }
     sfx.uiClick('click');
     updateAlignReadout();
   });
 });
 resetOffsetBtn.addEventListener('click',()=>{
   const d=BUILDING_DEFS[bldgSelect.value];
-  d.ox=0;d.oy=44;
+  d.ox=0;d.oy=44;d.scale=d.baseScale;
   sfx.uiClick('click');
   updateAlignReadout();
 });
@@ -629,15 +698,15 @@ const keys={};
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
 const townLayout=[
-  {wx:-5,wy:-4,type:'town_hall',scale:1.05},
-  {wx: 4,wy:-5,type:'inn',scale:1.0},
-  {wx:-6,wy: 4,type:'blacksmith',scale:1.0},
-  {wx: 5,wy: 4,type:'general_store',scale:1.0},
-  {wx:-1,wy:-7,type:'chapel',scale:1.0},
-  {wx: 2,wy: 7,type:'house',scale:1.0}
+  {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},
+  {wx: 4.4,wy:-5.2,type:'inn',scale:1.0},
+  {wx:-6.2,wy: 4.2,type:'blacksmith',scale:1.0},
+  {wx: 5.2,wy: 4.2,type:'general_store',scale:1.0},
+  {wx:-0.8,wy:-7.2,type:'chapel',scale:1.0},
+  {wx: 2.2,wy: 7.0,type:'house',scale:1.0}
 ];
 
-const wellPos={wx:-2,wy:1};
+const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let nearTarget=null;
 
 function syncHudBars(){
@@ -650,6 +719,10 @@ function syncHudBars(){
   const stats=getCombatStats();
   atkStat.textContent=`ATK ${stats.atk}`;
   defStat.textContent=`DEF ${stats.def}`;
+  drawerAtk.textContent=`ATK ${stats.atk}`;
+  drawerDef.textContent=`DEF ${stats.def}`;
+  drawerHp.textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;
+  drawerAsh.textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
 }
 syncHudBars();
 renderGearAndInventory();
@@ -667,20 +740,74 @@ function getWorldCoords(){
   return {wx,wy};
 }
 
+function resolveWorldCollisions(wx,wy){
+  let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx));
+  let y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
+
+  // Resolve solid circle colliders (trees + Ash Well)
+  const circles=[
+    {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
+    ...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad||0.34}))
+  ];
+  for(const c of circles){
+    const dx=x-c.x;
+    const dy=y-c.y;
+    const minDist=PLAYER_COL_RAD+c.r;
+    const distSq=dx*dx+dy*dy;
+    if(distSq<minDist*minDist){
+      const dist=Math.sqrt(distSq)||0.0001;
+      const push=minDist-dist;
+      x+=(dx/dist)*push;
+      y+=(dy/dist)*push;
+    }
+  }
+
+  // Resolve building world-space AABB colliders (expanded by PLAYER_COL_RAD)
+  for(const b of townLayout){
+    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+    const hw=(def.colHalfW||1.25)+PLAYER_COL_RAD;
+    const hd=(def.colHalfD||1.05)+PLAYER_COL_RAD;
+    const dx=x-b.wx;
+    const dy=y-b.wy;
+    const penX=hw-Math.abs(dx);
+    const penY=hd-Math.abs(dy);
+    if(penX>0&&penY>0){
+      if(penX<penY){
+        x+=(dx>=0?1:-1)*penX;
+      }else{
+        y+=(dy>=0?1:-1)*penY;
+      }
+    }
+  }
+
+  x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x));
+  y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y));
+  return {wx:x,wy:y};
+}
+
+function setWorldCoords(wx,wy){
+  const resolved=resolveWorldCollisions(wx,wy);
+  p.y=resolved.wy*48;
+  p.x=(resolved.wx-resolved.wy)*96;
+}
+
 function findNearestLandmark(){
   const {wx,wy}=getWorldCoords();
-  let best=null,bestDist=2.35;
+  let best=null,bestRatio=1;
   for(const b of townLayout){
+    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
+    const rad=def.radius||2.3;
     const d=Math.hypot(b.wx-wx,b.wy-wy);
-    if(d<bestDist){
-      bestDist=d;
-      const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type};
+    const ratio=d/rad;
+    if(ratio<=1&&ratio<bestRatio){
+      bestRatio=ratio;
+      best={id:b.type,label:def.name,action:def.action,sound:def.sound||'default',wx:b.wx,wy:b.wy,type:b.type,radius:rad};
     }
   }
   const wd=Math.hypot(wellPos.wx-wx,wellPos.wy-wy);
-  if(wd<1.85&&wd<bestDist){
-    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy};
+  const wRatio=wd/wellPos.radius;
+  if(wRatio<=1&&wRatio<bestRatio){
+    best={id:'well',label:'Ash Well',action:'Drank cold well water (+15 HP)',sound:'well',wx:wellPos.wx,wy:wellPos.wy,radius:wellPos.radius};
   }
   return best;
 }
@@ -734,7 +861,40 @@ function drawTile(x,y,w,h,color){
   ctx.stroke();
 }
 
-function drawBuildingSprite(x,y,type,extraScale=1){
+function drawWorldBoxDebug(wx,wy,hw,hd,strokeColor='#38bdf8'){
+  const p0=worldToScreen(wx-hw,wy-hd);
+  const p1=worldToScreen(wx+hw,wy-hd);
+  const p2=worldToScreen(wx+hw,wy+hd);
+  const p3=worldToScreen(wx-hw,wy+hd);
+  ctx.save();
+  ctx.strokeStyle=strokeColor;
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);
+  ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWorldCircleDebug(wx,wy,rad,strokeColor='#fb923c',dashed=false){
+  const steps=24;
+  ctx.save();
+  ctx.strokeStyle=strokeColor;
+  ctx.lineWidth=1.4;
+  if(dashed)ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  for(let i=0;i<=steps;i++){
+    const a=(i/steps)*Math.PI*2;
+    const pt=worldToScreen(wx+Math.cos(a)*rad,wy+Math.sin(a)*rad);
+    if(i===0)ctx.moveTo(pt.x,pt.y);
+    else ctx.lineTo(pt.x,pt.y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawBuildingSprite(x,y,type,extraScale=1,wx=0,wy=0){
   const def=BUILDING_DEFS[type]||BUILDING_DEFS.house;
   if(buildingSheet.complete&&buildingSheet.naturalWidth>0){
     const cellW=buildingSheet.naturalWidth/3;
@@ -753,6 +913,10 @@ function drawBuildingSprite(x,y,type,extraScale=1){
       ctx.strokeStyle='#49d17c88';
       ctx.lineWidth=1;
       ctx.strokeRect(dx,dy,dw,dh);
+      ctx.restore();
+      drawWorldBoxDebug(wx,wy,def.colHalfW||1.25,def.colHalfD||1.05,'#38bdf8');
+      drawWorldCircleDebug(wx,wy,def.radius||2.3,'#f0d18a99',true);
+      ctx.save();
       ctx.fillStyle='#ff4d4d';
       ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill();
       ctx.restore();
@@ -766,6 +930,34 @@ function drawBuildingSprite(x,y,type,extraScale=1){
   ctx.fillStyle='#5b5550';
   ctx.beginPath();ctx.moveTo(-38,-6);ctx.lineTo(0,-25);ctx.lineTo(38,-6);ctx.lineTo(38,35);ctx.lineTo(0,56);ctx.lineTo(-38,35);ctx.closePath();ctx.fill();
   ctx.restore();
+}
+
+function drawTree(x,y,scale=1,tint='#3b4d38',wx=0,wy=0,colRad=0.34){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+
+  ctx.fillStyle='#09080b88';
+  ctx.beginPath();ctx.ellipse(0,2,20,9,0,0,Math.PI*2);ctx.fill();
+
+  ctx.fillStyle='#4a3525';
+  ctx.fillRect(-4,-24,8,25);
+  ctx.fillStyle='#2c1e15';
+  ctx.fillRect(0,-24,4,25);
+
+  ctx.fillStyle=tint;
+  ctx.beginPath();ctx.arc(0,-34,17,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(-11,-27,12,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(11,-27,12,0,Math.PI*2);ctx.fill();
+
+  ctx.fillStyle='#5a704c';
+  ctx.beginPath();ctx.arc(-4,-39,10,0,Math.PI*2);ctx.fill();
+
+  ctx.restore();
+
+  if(alignMode){
+    drawWorldCircleDebug(wx,wy,colRad,'#fb923c',false);
+  }
 }
 
 function worldToScreen(wx,wy){
@@ -787,6 +979,10 @@ function drawPlayer(x,y){
     ctx.fillStyle='#555';ctx.fillRect(x-11,y-35,22,28);
     ctx.fillStyle='#76503b';ctx.fillRect(x-10,y-7,8,14);ctx.fillRect(x+2,y-7,8,14);
   }
+  if(alignMode){
+    const {wx,wy}=getWorldCoords();
+    drawWorldCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80',false);
+  }
 }
 
 function drawMinimap(){
@@ -795,22 +991,32 @@ function drawMinimap(){
   mctx.fillStyle='#19171d';
   mctx.fillRect(0,0,mw,mh);
 
+  const scale=2.95;
   const mapPt=(wx,wy)=>({
-    x:mw/2+wx*3.4,
-    y:mh/2+wy*3.4
+    x:mw/2+wx*scale,
+    y:mh/2+wy*scale
   });
 
-  mctx.strokeStyle='#4e4537';
+  mctx.strokeStyle='#5e523d';
   mctx.lineWidth=1;
-  const top=mapPt(-10,-10),right=mapPt(10,-10),bot=mapPt(10,10),left=mapPt(-10,10);
+  const top=mapPt(-TOWN_BOUND,-TOWN_BOUND);
+  const right=mapPt(TOWN_BOUND,-TOWN_BOUND);
+  const bot=mapPt(TOWN_BOUND,TOWN_BOUND);
+  const left=mapPt(-TOWN_BOUND,TOWN_BOUND);
   mctx.beginPath();
   mctx.moveTo(top.x,top.y);mctx.lineTo(right.x,right.y);
   mctx.lineTo(bot.x,bot.y);mctx.lineTo(left.x,left.y);
   mctx.closePath();mctx.stroke();
 
+  for(const t of treeLayout){
+    const pt=mapPt(t.wx,t.wy);
+    mctx.fillStyle='#4b6344';
+    mctx.fillRect(pt.x-1.2,pt.y-1.2,2.4,2.4);
+  }
+
   for(const b of townLayout){
     const pt=mapPt(b.wx,b.wy);
-    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#b8a682';
+    mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#cbb587';
     mctx.fillRect(pt.x-2,pt.y-2,4,4);
   }
 
@@ -829,12 +1035,15 @@ function drawScene(){
   ctx.fillStyle='#28282b';
   ctx.fillRect(0,0,W,H);
 
-  for(let a=-12;a<=12;a++){
-    for(let b=-14;b<=14;b++){
+  for(let a=-13;a<=13;a++){
+    for(let b=-15;b<=15;b++){
       const q=worldToScreen(a,b);
       if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
-      drawTile(q.x,q.y,96,48,((a+b)&1)?'#514c49':'#494744');
-      if((a*7+b*3)%17===0){
+      const insideTown=Math.abs(a)<=TOWN_BOUND&&Math.abs(b)<=TOWN_BOUND;
+      const baseColor=((a+b)&1)?'#514c49':'#494744';
+      const edgeColor=((a+b)&1)?'#3a393d':'#333236';
+      drawTile(q.x,q.y,96,48,insideTown?baseColor:edgeColor);
+      if(insideTown&&(a*7+b*3)%17===0){
         ctx.fillStyle='#6c6255';
         ctx.fillRect(q.x-3,q.y-2,7,3);
       }
@@ -842,6 +1051,14 @@ function drawScene(){
   }
 
   const renderList=[];
+
+  for(const t of treeLayout){
+    const q=worldToScreen(t.wx,t.wy);
+    renderList.push({
+      sortY:q.y,
+      draw:()=>drawTree(q.x,q.y,t.scale,t.tint,t.wx,t.wy,t.colRad||0.34)
+    });
+  }
 
   for(const b of townLayout){
     const q=worldToScreen(b.wx,b.wy);
@@ -856,7 +1073,7 @@ function drawScene(){
           ctx.beginPath();ctx.ellipse(q.x,q.y+2,44,20,0,0,Math.PI*2);ctx.stroke();
           ctx.restore();
         }
-        drawBuildingSprite(q.x,q.y,b.type,b.scale);
+        drawBuildingSprite(q.x,q.y,b.type,b.scale,b.wx,b.wy);
       }
     });
   }
@@ -876,6 +1093,10 @@ function drawScene(){
       ctx.fillStyle='#282329';ctx.beginPath();ctx.ellipse(w.x,w.y,23,10,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);
       ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);
+      if(alignMode){
+        drawWorldCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c',false);
+        drawWorldCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);
+      }
     }
   });
 
@@ -906,8 +1127,10 @@ function frame(t){
   if(p.moving){
     p.dir=(Math.round(Math.atan2(ay,ax)/(Math.PI/4))+8)%8;
     const vx=ax*dt*155,vy=ay*dt*155;
-    p.x+=vx;
-    p.y+=vy*0.5;
+    const cur=getWorldCoords();
+    const nextWx=cur.wx+(vx/96)+(vy*0.5)/48;
+    const nextWy=cur.wy+(vy*0.5)/48;
+    setWorldCoords(nextWx,nextWy);
     stepTimer+=dt*(0.7+0.3*Math.min(1,l));
     if(stepTimer>=0.31){
       stepTimer=0;
