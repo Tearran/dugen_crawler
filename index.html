@@ -415,7 +415,7 @@ const rockLayout=[
   {wx: 2.2,wy: 2.5,scale:0.82,colRad:0.23,tint:'#625e59'}
 ];
 
-const cryptRocks=[
+let cryptRocks=[
   {wx:-4.6,wy: 2.2,scale:0.95,colRad:0.30,tint:'#4b4557'},
   {wx: 4.5,wy:-3.2,scale:1.02,colRad:0.32,tint:'#433d4e'},
   {wx: 1.2,wy: 6.4,scale:0.88,colRad:0.28,tint:'#4e485b'}
@@ -440,16 +440,31 @@ const ambientFauna=[
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
-const cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Crypt Stairwell',action:'Ascended to Ashen Crossing'};
-const cryptPillars=[{wx:-2.5,wy:-2.5,colRad:0.52},{wx:2.8,wy:-2.5,colRad:0.52},{wx:-2.5,wy:3.0,colRad:0.52},{wx:2.8,wy:3.0,colRad:0.52},{wx:0.0,wy:0.2,colRad:0.48}];
+let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
+let cryptDescend={wx:5.5,wy:5.5,radius:1.45,colRad:0.45,label:'Lower Stairwell',action:'Descend deeper'};
+let cryptPillars=[{wx:-2.5,wy:-2.5,colRad:0.52},{wx:2.8,wy:-2.5,colRad:0.52},{wx:-2.5,wy:3.0,colRad:0.52},{wx:2.8,wy:3.0,colRad:0.52},{wx:0.0,wy:0.2,colRad:0.48}];
 
-function createCryptEnemies(){
-  return [
-    {id:'e1',name:'Ash Stalker',wx:2.2,wy:-4.5,homeX:2.2,homeY:-4.5,hp:28,maxHp:28,atk:6,colRad:0.38,aggroRad:4.4,speed:1.75,hitFlash:0,atkCd:0,color:'#8f473a'},
-    {id:'e2',name:'Cinder Thrall',wx:4.6,wy:1.6,homeX:4.6,homeY:1.6,hp:32,maxHp:32,atk:7,colRad:0.40,aggroRad:4.5,speed:1.6,hitFlash:0,atkCd:0,color:'#7b3f4e'},
-    {id:'e3',name:'Barrow Shade',wx:-1.2,wy:5.4,homeX:-1.2,homeY:5.4,hp:36,maxHp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,hitFlash:0,atkCd:0,color:'#694a6e'},
-    {id:'e4',name:'Sanctum Warden',wx:5.8,wy:5.6,homeX:5.8,homeY:5.6,hp:46,maxHp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,hitFlash:0,atkCd:0,color:'#9e562a'}
+function seededRandom(seed){
+  let state=seed>>>0;
+  return ()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+}
+function createCryptEnemies(seed=1,depth=1){
+  const rand=seededRandom(seed),count=Math.min(4+Math.floor((depth-1)*0.65),12);
+  const types=[
+    {name:'Ash Stalker',hp:28,atk:6,colRad:0.38,aggroRad:4.4,speed:1.75,color:'#8f473a'},
+    {name:'Cinder Thrall',hp:32,atk:7,colRad:0.40,aggroRad:4.5,speed:1.6,color:'#7b3f4e'},
+    {name:'Barrow Shade',hp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,color:'#694a6e'},
+    {name:'Sanctum Warden',hp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,color:'#9e562a'}
   ];
+  const enemies=[];
+  for(let i=0;i<count;i++){
+    const type=types[i%types.length],scale=1+(depth-1)*0.12;
+    let wx=0,wy=0,tries=0;
+    do{wx=-6.2+rand()*12.4;wy=-6.2+rand()*12.4;tries++;}
+    while(tries<40&&(Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.2||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<1.5)));
+    enemies.push({id:'e'+(i+1),name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*scale),maxHp:Math.round(type.hp*scale),atk:Math.round(type.atk*scale),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,color:type.color});
+  }
+  return enemies;
 }
 let cryptEnemies=createCryptEnemies();
 
@@ -461,6 +476,25 @@ const DungeonManager=(()=>{
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
+  function generateLevel(seed,depth){
+    const rand=seededRandom(seed);
+    cryptExit={wx:-5.8,wy:-5.8,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
+    cryptDescend={wx:5.8,wy:5.8,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    cryptPillars=[];cryptRocks=[];
+    for(let i=0;i<5+Math.min(depth,4);i++){
+      let wx=0,wy=0,tries=0;
+      do{wx=-6.7+rand()*13.4;wy=-6.7+rand()*13.4;tries++;}
+      while(tries<40&&(Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.1||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.1||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.5)));
+      cryptPillars.push({wx,wy,colRad:0.48+rand()*0.08});
+    }
+    for(let i=0;i<4+Math.min(depth,4);i++){
+      let wx=0,wy=0,tries=0;
+      do{wx=-7+rand()*14;wy=-7+rand()*14;tries++;}
+      while(tries<40&&(Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<1.8||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<1.8||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.2)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.2)));
+      cryptRocks.push({wx,wy,scale:0.8+rand()*0.35,colRad:0.25+rand()*0.08,tint:['#4b4557','#433d4e','#4e485b'][Math.floor(rand()*3)]});
+    }
+    cryptEnemies=createCryptEnemies(seed^0x9e3779b9,depth);
+  }
   function hashSeed(value){
     let h=2166136261;
     for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
@@ -494,18 +528,18 @@ const DungeonManager=(()=>{
     saved.worldSeed=worldSeed;
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));}catch(err){console.warn('Dungeon save could not be written.',err);}
   }
-  function enter(dungeonId,depth){
+  function enter(dungeonId,depth,spawnAtDown=false){
     activeDungeon=dungeonId;activeDepth=depth;
+    const seed=depthSeed(dungeonId,depth);
+    generateLevel(seed,depth);
     const state=saved.levels[levelKey(dungeonId,depth)];
     if(state&&state.generationVersion===GENERATION_VERSION){
-      cryptEnemies=createCryptEnemies();
       for(const stored of state.enemies||[]){
         const enemy=cryptEnemies.find(e=>e.id===stored.id);
         if(enemy)Object.assign(enemy,stored);
       }
       return state.player||null;
     }
-    cryptEnemies=createCryptEnemies();
     return null;
   }
   readStorage();
@@ -950,6 +984,7 @@ function resolveWorldCollisions(wx,wy){
     const x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx)),y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
       {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
+      {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
       ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
       ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
       ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
@@ -975,8 +1010,21 @@ function resolveWorldCollisions(wx,wy){
 }
 
 function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r.wy)*48;p.y=(r.wx+r.wy)*24;}
-function enterCrypt(){velX=velY=0;currentFloor='crypt';const savedPosition=DungeonManager.enter('crypt',1);if(savedPosition)setWorldCoords(savedPosition.wx,savedPosition.wy);else setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);nearTarget=null;sfx.interact('crypt');showToast('Entered Cinder Crypt · Depth 1');}
-function exitCrypt(){DungeonManager.leave();velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
+function loadCryptDepth(depth,spawnAtDown=false){
+  velX=velY=0;currentFloor='crypt';
+  const savedPosition=DungeonManager.enter('crypt',depth);
+  if(savedPosition)setWorldCoords(savedPosition.wx,savedPosition.wy);
+  else if(spawnAtDown)setWorldCoords(cryptDescend.wx-0.9,cryptDescend.wy-0.9);
+  else setWorldCoords(cryptExit.wx+0.9,cryptExit.wy+0.9);
+  nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
+}
+function enterCrypt(){loadCryptDepth(1,false);}
+function exitCrypt(){
+  const depth=DungeonManager.depth;
+  if(depth>1){DungeonManager.snapshot();loadCryptDepth(depth-1,true);return;}
+  DungeonManager.leave();velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');
+}
+function descendCrypt(){const next=DungeonManager.depth+1;DungeonManager.snapshot();loadCryptDepth(next,false);}
 
 // Reusable world-trigger registry. New interactable objects register a
 // target source, range, display information, and activation callback.
@@ -1038,6 +1086,11 @@ WorldTriggers.register({
   id:'crypt-exit',floor:'crypt',targets:()=>[cryptExit],range:item=>item.radius,
   describe:()=>({id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,btnLabel:'ASCEND'}),
   activate:()=>exitCrypt()
+});
+WorldTriggers.register({
+  id:'crypt-descend',floor:'crypt',targets:()=>[cryptDescend],range:item=>item.radius,
+  describe:()=>({id:'crypt_descend',label:cryptDescend.label,action:cryptDescend.action,btnLabel:'DESCEND'}),
+  activate:()=>descendCrypt()
 });
 
 function findNearestLandmark(){
@@ -1102,6 +1155,7 @@ function updateCryptCombatAndAi(dt){
       const ny=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,e.wy+Math.sin(ang)*stepD));
       const res=resolveCircleList(nx,ny,e.colRad,[
         {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
+        {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
         ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
         ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
         ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
@@ -1291,6 +1345,7 @@ function drawMinimap(){
 
   if(currentFloor==='crypt'){
     const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2.2,ep.y-2.2,4.4,4.4);
+    const dp=pt(cryptDescend.wx,cryptDescend.wy);mctx.fillStyle='#f0d18a';mctx.fillRect(dp.x-2.2,dp.y-2.2,4.4,4.4);
     for(const p0 of cryptPillars){const q=pt(p0.wx,p0.wy);mctx.fillStyle='#786e85';mctx.fillRect(q.x-1.6,q.y-1.6,3.2,3.2);}
     for(const rk of cryptRocks){const q=pt(rk.wx,rk.wy);ellipse(mctx,q.x,q.y,1.5,1.5,'#6b6478');}
     for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
@@ -1351,6 +1406,8 @@ function drawScene(){
   if(currentFloor==='crypt'){
     const ex=worldToScreen(cryptExit.wx,cryptExit.wy),near=nearTarget&&nearTarget.id==='crypt_exit';
     list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
+    const dn=worldToScreen(cryptDescend.wx,cryptDescend.wy),nearDown=nearTarget&&nearTarget.id==='crypt_descend';
+    list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
     for(const rk of cryptRocks){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
     for(const pt of cryptPillars){const q=worldToScreen(pt.wx,pt.wy);list.push({sortY:q.y,draw:()=>drawCryptPillar(q.x,q.y,pt)});}
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
@@ -1394,7 +1451,7 @@ function frame(t){
     updateCryptCombatAndAi(dt);
     const prevNear=nearTarget?nearTarget.id:null;nearTarget=findNearestLandmark();const curNear=nearTarget?nearTarget.id:null;
     if(nearTarget){zoneEl.textContent=nearTarget.label.toUpperCase();interactBtn.textContent=nearTarget.btnLabel||'ENTER';interactBtn.classList.add('active');if(curNear!==prevNear)sfx.prompt();}
-    else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT':'ASHEN CROSSING';interactBtn.classList.remove('active');}
+    else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT · DEPTH '+DungeonManager.depth:'ASHEN CROSSING';interactBtn.classList.remove('active');}
     drawScene();
   }catch(err){
     zoneEl.textContent='ERR: '+(err&&err.message?err.message:'LOOP');
