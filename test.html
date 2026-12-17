@@ -18,7 +18,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .bar-val{width:28px;text-align:right;color:#f2e5c6;font-variant-numeric:tabular-nums}
 .stat-mini{display:flex;justify-content:space-between;margin-top:5px;padding-top:4px;border-top:1px solid #594b3455;font-size:9px;color:#cbb587;font-variant-numeric:tabular-nums}
 
-/* Compact HUD Quest Preview (Tap 📜 for Full Popup) */
+/* Compact HUD Quest Preview (Tap to open Log) */
 #quest-mini{background:linear-gradient(180deg,#221e28e6,#141217eb);border:1px solid #8f774977;border-radius:8px;padding:6px 8px;box-shadow:0 4px 12px #0009;pointer-events:auto;cursor:pointer}
 #quest-mini:active{border-color:#f0d18a}
 .quest-mini-top{display:flex;align-items:center;justify-content:space-between;font-size:8.5px;font-weight:700;letter-spacing:.7px;color:#e6c67c;text-transform:uppercase}
@@ -30,8 +30,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #zone{color:#b5a68c;font-size:9px;letter-spacing:1px;margin-top:2px;text-shadow:0 2px 4px #000;white-space:nowrap}
 
 #hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
-.btn-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-.hud-btn{width:38px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2732ed,#17141aed);border:1px solid #9d825099;color:#ead9b5;font-size:14px;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation;padding:0}
+.btn-row{display:flex;gap:6px;justify-content:flex-end}
+.hud-btn{width:40px;height:38px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2732ed,#17141aed);border:1px solid #9d825099;color:#ead9b5;font-size:15px;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation;padding:0}
 .hud-btn:active{transform:scale(.95);border-color:#f0d18a}
 .hud-btn.active{border-color:#f0d18a;background:linear-gradient(180deg,#473924,#261f15)}
 
@@ -47,6 +47,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .drawer-stats{display:flex;gap:7px;font-size:9.5px;font-weight:700;color:#d6c196;font-variant-numeric:tabular-nums;flex-wrap:wrap}
 .close-btn{min-width:34px;height:30px;background:#2a2530;border:1px solid #8f774988;color:#ead9b5;font-size:12px;font-weight:700;border-radius:6px;cursor:pointer}
 .drawer-body{flex:1;min-height:0;overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:8px}
+
+.tab-row{display:flex;gap:6px;flex-shrink:0}
+.tab-btn{flex:1;height:30px;background:#1a1720;border:1px solid #6d5b3d88;color:#cbb587;font-size:9.5px;font-weight:700;letter-spacing:.6px;border-radius:6px;cursor:pointer}
+.tab-btn.active{background:linear-gradient(180deg,#473924,#261f15);border-color:#f0d18a;color:#fff0c4}
 
 /* Full Quest Log Cards */
 .qlog-card{background:#18151d;border:1px solid #6d5b3d77;border-radius:9px;padding:9px 10px}
@@ -85,7 +89,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .inv-meta{font-size:8.5px;color:#b8a582;margin-top:2px}
 #item-detail,#craft-detail{background:#19161e;border:1px solid #7d684488;border-radius:7px;padding:7px 9px;font-size:10px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
 
-/* Crafting Drawer */
+/* Crafting List */
 .craft-list{display:flex;flex-direction:column;gap:7px}
 .craft-card{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 9px}
 .craft-info{flex:1;min-width:0}
@@ -142,9 +146,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
-      <button id="quest-btn" class="hud-btn" type="button" aria-label="Quest Log">📜</button>
-      <button id="craft-btn" class="hud-btn" type="button" aria-label="Crafting">🔨</button>
-      <button id="bag-btn" class="hud-btn" type="button" aria-label="Inventory">🎒</button>
+      <button id="bag-btn" class="hud-btn" type="button" aria-label="Bag &amp; Gear">🎒</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings">⚙️</button>
     </div>
     <div id="minimap-wrap"><canvas id="minimap" width="78" height="78"></canvas></div>
@@ -163,9 +165,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
 </div>
 
+<!-- Bag, Gear & Forge Drawer (78dvh) -->
 <div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll and Inventory">
   <div class="drawer-head">
-    <span class="drawer-title">🎒 GEAR &amp; BAG</span>
+    <span class="drawer-title">🎒 BAG &amp; FORGE</span>
     <div class="drawer-stats">
       <span id="drawer-atk">ATK 14</span>
       <span id="drawer-def">DEF 10</span>
@@ -175,44 +178,44 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
-    <div class="doll-section">
-      <div class="section-label">Equipped Gear &amp; Paper Doll</div>
-      <div class="doll-grid">
-        <div class="slot-col">
-          <button class="eq-slot" data-slot="helm" type="button"><span class="eq-slot-tag">HELM</span><span class="eq-slot-name" id="slot-helm-name">—</span></button>
-          <button class="eq-slot" data-slot="weapon" type="button"><span class="eq-slot-tag">WEAPON</span><span class="eq-slot-name" id="slot-weapon-name">—</span></button>
-        </div>
-        <canvas id="doll-canvas" width="240" height="152"></canvas>
-        <div class="slot-col">
-          <button class="eq-slot" data-slot="armor" type="button"><span class="eq-slot-tag">ARMOR</span><span class="eq-slot-name" id="slot-armor-name">—</span></button>
-          <button class="eq-slot" data-slot="relic" type="button"><span class="eq-slot-tag">RELIC</span><span class="eq-slot-name" id="slot-relic-name">—</span></button>
+    <div class="tab-row">
+      <button id="tab-bag" class="tab-btn active" type="button">GEAR &amp; BAG</button>
+      <button id="tab-forge" class="tab-btn" type="button">CINDER FORGE</button>
+    </div>
+    <div id="bag-view" style="display:flex;flex-direction:column;gap:8px;flex:1">
+      <div class="doll-section">
+        <div class="section-label">Equipped Gear &amp; Sprite Preview</div>
+        <div class="doll-grid">
+          <div class="slot-col">
+            <button class="eq-slot" data-slot="helm" type="button"><span class="eq-slot-tag">HELM</span><span class="eq-slot-name" id="slot-helm-name">—</span></button>
+            <button class="eq-slot" data-slot="weapon" type="button"><span class="eq-slot-tag">WEAPON</span><span class="eq-slot-name" id="slot-weapon-name">—</span></button>
+          </div>
+          <canvas id="doll-canvas" width="240" height="152"></canvas>
+          <div class="slot-col">
+            <button class="eq-slot" data-slot="armor" type="button"><span class="eq-slot-tag">ARMOR</span><span class="eq-slot-name" id="slot-armor-name">—</span></button>
+            <button class="eq-slot" data-slot="relic" type="button"><span class="eq-slot-tag">RELIC</span><span class="eq-slot-name" id="slot-relic-name">—</span></button>
+          </div>
         </div>
       </div>
+      <div class="bag-section">
+        <div class="section-label">Inventory (8 Slots)</div>
+        <div id="inv-grid" class="inv-grid"></div>
+      </div>
+      <div id="item-detail">Tap an equipped slot to unequip or a bag slot to equip or use.</div>
     </div>
-    <div class="bag-section">
-      <div class="section-label">Inventory (8 Slots)</div>
-      <div id="inv-grid" class="inv-grid"></div>
+    <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
+      <div class="drawer-stats">
+        <span id="craft-ash">ASH 65</span>
+        <span id="craft-shard">SHARD ×2</span>
+        <span id="craft-relic">RELIC ×1</span>
+      </div>
+      <div id="craft-list" class="craft-list"></div>
+      <div id="craft-detail">Use Ember Shards, Ash, and Crypt Relics to forge upgrades and draughts.</div>
     </div>
-    <div id="item-detail">Tap an equipped slot to unequip or a bag slot to equip or use.</div>
   </div>
 </div>
 
-<div id="craft-drawer" class="panel-drawer" role="dialog" aria-label="Crafting">
-  <div class="drawer-head">
-    <span class="drawer-title">🔨 CINDER FORGE</span>
-    <div class="drawer-stats">
-      <span id="craft-ash">ASH 65</span>
-      <span id="craft-shard">SHARD ×2</span>
-      <span id="craft-relic">RELIC ×1</span>
-    </div>
-    <button id="close-craft" class="close-btn" type="button">✕</button>
-  </div>
-  <div class="drawer-body">
-    <div id="craft-list" class="craft-list"></div>
-    <div id="craft-detail">Use Ember Shards, Ash, and Crypt Relics to forge upgrades and draughts.</div>
-  </div>
-</div>
-
+<!-- Settings Drawer (78dvh) -->
 <div id="opt-drawer" class="panel-drawer" role="dialog" aria-label="Settings">
   <div class="drawer-head">
     <span class="drawer-title">⚙️ SETTINGS</span>
@@ -343,7 +346,7 @@ const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,walkPhase=0;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
-const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,hairColor:'#6e472b',tunicColor:'#52627a'};
+const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
@@ -436,13 +439,13 @@ let cryptEnemies=createCryptEnemies();
 
 // --- Gear, Inventory, Crafting & Quests ---
 const ITEMS={
-  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,armorCol:'#7a828e',trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
-  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,armorCol:'#8c583a',trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
-  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,bladeCol:'#cbd5e1',trimCol:'#e6c67c',desc:'+8 ATK · Crusader steel.'},
-  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,bladeCol:'#e38b47',trimCol:'#ffd180',desc:'+11 ATK · Forge mace.'},
-  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,armorCol:'#6b7788',trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
-  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,armorCol:'#8a4b38',trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
-  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',trimCol:'#f0c869',desc:'+2 ATK, +2 DEF · Guiding flame.'},
+  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
+  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
+  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
+  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
+  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
+  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
+  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
   ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',ash:30,desc:'Crafting reagent & +30 ASH.'},
   crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'}
@@ -495,7 +498,7 @@ function getQuestEntries(){
   return [
     {id:'q1',title:'Ashen Greeting',desc:'Speak with town NPCs around Ashen Crossing (Maren, Torin, Bram, Aldric).',reward:'Builds town ties & ASH',cur:Math.min(2,questState.talkedNpcs.size),max:2,prog:`${Math.min(2,questState.talkedNpcs.size)}/2 NPCs`},
     {id:'q2',title:'Cleanse the Crypt',desc:'Descend the Crypt Hatch and defeat foes for Ember Shards & Crypt Relics.',reward:'Crypt Relics & Ember Shards',cur:Math.min(2,questState.cryptKills),max:2,prog:`${Math.min(2,questState.cryptKills)}/2 Foes`},
-    {id:'q3',title:'Ember Smithing',desc:'Open Cinder Forge crafting (🔨) and forge gear or draughts from reagents.',reward:'Forged Gear & Draughts',cur:Math.min(1,questState.craftedCount),max:1,prog:`${Math.min(1,questState.craftedCount)}/1 Crafted`}
+    {id:'q3',title:'Ember Smithing',desc:'Open Cinder Forge inside Bag & Forge and craft gear or draughts.',reward:'Forged Gear & Draughts',cur:Math.min(1,questState.craftedCount),max:1,prog:`${Math.min(1,questState.craftedCount)}/1 Crafted`}
   ];
 }
 
@@ -521,123 +524,65 @@ function renderQuests(){
   }).join('');
 }
 
-// --- Layered Character & Paper Doll Renderer ---
-function drawLayeredCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swingAngle=0){
-  const bob=moving?Math.abs(Math.sin(phase))*3.2*scale:0;
-  const stride=moving?Math.sin(phase)*5.5*scale:0;
-  const faceX=Math.cos(dir*(Math.PI/4));
-  const faceY=Math.sin(dir*(Math.PI/4));
-  const facingBack=faceY<-0.25;
+// --- Sprite-Only Character & Gear Accents (No Double Body) ---
+function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swingAngle=0){
+  const bob=moving?Math.abs(Math.sin(phase))*3*scale:0;
+  const lunge=swingProg>0?Math.sin(swingProg*Math.PI)*4*scale:0;
+  const ox=cx+Math.cos(swingAngle)*lunge;
+  const oy=baseY-bob+Math.sin(swingAngle)*lunge*0.6;
 
-  const helmItem=equipped.helm&&ITEMS[equipped.helm];
   const armorItem=equipped.armor&&ITEMS[equipped.armor];
+  const helmItem=equipped.helm&&ITEMS[equipped.helm];
   const weaponItem=equipped.weapon&&ITEMS[equipped.weapon];
   const relicItem=equipped.relic&&ITEMS[equipped.relic];
 
   c.save();
-  c.translate(cx,baseY-bob);
+  c.translate(ox,oy);
 
-  // 1. Base sprite sheet if available
   if(sheet.complete&&sheet.naturalWidth>0){
     const frameRow=swingProg>0?1:(moving?1:0);
-    const frameCol=(colForScreenDirection[dir]+(moving?Math.floor(phase/Math.PI)%2:0))%8;
+    const strideFrame=moving?Math.floor(phase/(Math.PI*0.5))%4:0;
+    const frameCol=(colForScreenDirection[dir]+(moving?(strideFrame%2):0))%8;
     const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/2,sz=64*scale;
     c.imageSmoothingEnabled=false;
     c.drawImage(sheet,frameCol*fw,frameRow*fh,fw,fh,-sz/2,-sz+4*scale,sz,sz);
-  }
-
-  // 2. Clothing / Tunic & Striding Legs
-  const legW=5.5*scale,legH=11*scale;
-  c.fillStyle='#2b2530';
-  c.fillRect(-7*scale,-legH+stride*0.5,legW,legH-stride*0.3);
-  c.fillRect(1.5*scale,-legH-stride*0.5,legW,legH+stride*0.3);
-
-  c.fillStyle=armorItem?armorItem.armorCol:p.tunicColor;
-  c.beginPath();
-  c.roundRect(-9.5*scale,-25*scale,19*scale,15*scale,4*scale);
-  c.fill();
-  c.strokeStyle=armorItem?armorItem.trimCol:'#94a3b8';
-  c.lineWidth=1.3*scale;
-  c.stroke();
-
-  // Belt & sash
-  c.fillStyle='#3b281c';
-  c.fillRect(-9*scale,-14*scale,18*scale,3.2*scale);
-
-  // 3. Hair & Head / Helm Layer
-  const headY=-32*scale;
-  const headR=7.2*scale;
-  c.fillStyle='#d9ad87';
-  c.beginPath();c.arc(faceX*1.5*scale,headY,headR,0,Math.PI*2);c.fill();
-
-  // Visible hair layer (shows around/behind head or when no helm is equipped)
-  c.fillStyle=p.hairColor;
-  if(!helmItem||facingBack){
-    c.beginPath();c.arc(faceX*1.2*scale,headY-1.2*scale,headR*1.06,Math.PI*0.85,Math.PI*2.15);c.fill();
-  }
-  if(!helmItem){
-    // Flowing hair locks
-    c.beginPath();
-    c.ellipse(-faceX*4*scale,headY+2*scale,4.2*scale,6.5*scale,0.2,0,Math.PI*2);
-    c.fill();
   }else{
-    // Equipped Helm / Sallet
-    c.fillStyle=helmItem.armorCol||'#7a828e';
-    c.beginPath();c.arc(faceX*1.4*scale,headY-1*scale,headR*1.12,Math.PI*0.9,Math.PI*2.1);c.fill();
-    c.fillRect(-7.5*scale,headY-2*scale,15*scale,3.2*scale);
-    c.fillStyle=helmItem.trimCol||'#e6c67c';
-    c.fillRect(-1.5*scale,headY-9.5*scale,3*scale,4*scale);
+    c.fillStyle='#8c96a6';
+    c.beginPath();c.roundRect(-10*scale,-28*scale,20*scale,26*scale,5*scale);c.fill();
   }
 
-  // Eyes when facing front/side
-  if(!facingBack){
-    c.fillStyle='#19151c';
-    c.fillRect((faceX*3-3)*scale,headY-1*scale,2*scale,2.4*scale);
-    c.fillRect((faceX*3+1.5)*scale,headY-1*scale,2*scale,2.4*scale);
+  // Subtle equipped gear trim/accent cues anchored to the sprite
+  if(helmItem&&helmItem.trimCol){
+    c.fillStyle=helmItem.trimCol;
+    c.beginPath();c.arc(0,-42*scale,3.2*scale,0,Math.PI*2);c.fill();
   }
-
-  // 4. Shoulder Armor Pauldrons
-  const pauldronCol=armorItem?armorItem.armorCol:'#6b7788';
-  const trimCol=armorItem?armorItem.trimCol:'#d4b46a';
-  for(const side of [-1,1]){
-    c.fillStyle=pauldronCol;
-    c.beginPath();
-    c.arc(side*10.5*scale,-23*scale+(side*stride*0.25),5.4*scale,0,Math.PI*2);
-    c.fill();
-    c.strokeStyle=trimCol;c.lineWidth=1.1*scale;c.stroke();
+  if(armorItem&&armorItem.trimCol){
+    c.strokeStyle=armorItem.trimCol;
+    c.lineWidth=1.4*scale;
+    c.beginPath();c.arc(0,-22*scale,10*scale,Math.PI*0.15,Math.PI*0.85);c.stroke();
   }
-
-  // 5. Relic / Lantern (off-hand)
   if(relicItem){
-    const lx=-14*scale,ly=-17*scale+Math.sin(phase*1.6)*1.5*scale;
+    const lx=-16*scale,ly=-18*scale+Math.sin(phase*1.5)*1.5*scale;
     c.fillStyle=relicItem.bladeCol||'#ffb347';
-    c.beginPath();c.arc(lx,ly,3.2*scale,0,Math.PI*2);c.fill();
-    c.fillStyle='rgba(255,185,80,0.25)';
-    c.beginPath();c.arc(lx,ly,7.5*scale,0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(lx,ly,3*scale,0,Math.PI*2);c.fill();
   }
-
-  // 6. Weapon & Swing Animation
-  const baseAng=swingProg>0?(swingAngle-0.9+swingProg*1.8):(dir*(Math.PI/4)-0.55);
-  const wx=Math.cos(baseAng)*11*scale;
-  const wy=-20*scale+Math.sin(baseAng)*11*scale;
-  c.save();
-  c.translate(wx,wy);
-  c.rotate(baseAng);
-  c.strokeStyle='#5c3a21';c.lineWidth=2.5*scale;
-  c.beginPath();c.moveTo(-3*scale,0);c.lineTo(4*scale,0);c.stroke();
-  c.strokeStyle=weaponItem?weaponItem.bladeCol:'#cbd5e1';
-  c.lineWidth=3*scale;
-  c.beginPath();c.moveTo(4*scale,0);c.lineTo(18*scale,0);c.stroke();
-  c.restore();
+  if(weaponItem&&swingProg>0){
+    const ang=swingAngle-0.75+swingProg*1.5;
+    c.save();c.translate(0,-20*scale);c.rotate(ang);
+    c.strokeStyle=weaponItem.bladeCol||'#e6c67c';
+    c.lineWidth=2.5*scale;
+    c.beginPath();c.moveTo(6*scale,0);c.lineTo(22*scale,0);c.stroke();
+    c.restore();
+  }
 
   c.restore();
 }
 
 function drawPaperDoll(){
-  const w=dollCanvas.width,h=dollCanvas.height,cx=w>>1,baseY=Math.round(h*0.84);
+  const w=dollCanvas.width,h=dollCanvas.height,cx=w>>1,baseY=Math.round(h*0.88);
   dctx.clearRect(0,0,w,h);dctx.fillStyle='#16131a';dctx.fillRect(0,0,w,h);
-  dctx.fillStyle='#2a2433';dctx.beginPath();dctx.ellipse(cx,baseY+4,44,11,0,0,Math.PI*2);dctx.fill();
-  drawLayeredCharacter(dctx,cx,baseY,2.15,2,false,0,0,0);
+  dctx.fillStyle='#2a2433';dctx.beginPath();dctx.ellipse(cx,baseY+4,46,12,0,0,Math.PI*2);dctx.fill();
+  drawSpriteCharacter(dctx,cx,baseY,2.1,2,false,0,0,0);
 }
 
 function renderGearAndInventory(){
@@ -712,27 +657,38 @@ function renderCrafting(){
   }
 }
 
-const drawers={quest:$('quest-drawer'),craft:$('craft-drawer'),bag:$('bag-drawer'),opt:$('opt-drawer')};
-const hudBtns={quest:$('quest-btn'),craft:$('craft-btn'),bag:$('bag-btn'),opt:$('opt-btn')};
+function setBagTab(tab){
+  const isForge=tab==='forge';
+  $('tab-bag').classList.toggle('active',!isForge);
+  $('tab-forge').classList.toggle('active',isForge);
+  $('bag-view').style.display=isForge?'none':'flex';
+  $('forge-view').style.display=isForge?'flex':'none';
+  if(isForge)renderCrafting();
+  else renderGearAndInventory();
+}
+$('tab-bag').addEventListener('click',()=>{sfx.ui();setBagTab('bag');});
+$('tab-forge').addEventListener('click',()=>{sfx.ui();setBagTab('forge');});
+
+const drawers={quest:$('quest-drawer'),bag:$('bag-drawer'),opt:$('opt-drawer')};
+const hudBtns={bag:$('bag-btn'),opt:$('opt-btn')};
 function openDrawer(name){
   const nextOpen=!drawers[name].classList.contains('open');
   for(const k of Object.keys(drawers)){
     const active=k===name&&nextOpen;
     drawers[k].classList.toggle('open',active);
-    hudBtns[k].classList.toggle('active',active);
+    if(hudBtns[k])hudBtns[k].classList.toggle('active',active);
   }
   sfx.ui();
   if(nextOpen&&name==='quest')renderQuests();
-  if(nextOpen&&name==='craft')renderCrafting();
-  if(nextOpen&&name==='bag')renderGearAndInventory();
+  if(nextOpen&&name==='bag')setBagTab('bag');
   if(nextOpen&&name==='opt')updateAlignReadout();
 }
 $('quest-mini').addEventListener('click',()=>openDrawer('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 for(const k of Object.keys(drawers)){
-  hudBtns[k].addEventListener('click',()=>openDrawer(k));
-  $(`close-${k}`).addEventListener('click',()=>{drawers[k].classList.remove('open');hudBtns[k].classList.remove('active');sfx.ui();});
-  [hudBtns[k],drawers[k],$(`close-${k}`)].forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
+  if(hudBtns[k])hudBtns[k].addEventListener('click',()=>openDrawer(k));
+  $(`close-${k}`).addEventListener('click',()=>{drawers[k].classList.remove('open');if(hudBtns[k])hudBtns[k].classList.remove('active');sfx.ui();});
+  [hudBtns[k],drawers[k],$(`close-${k}`)].filter(Boolean).forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
 }
 
 function updateAlignReadout(){
@@ -773,13 +729,13 @@ const groundSprites=(()=>{
     return n-Math.floor(n);
   }
   function makeSeamlessDiamondClip(g,w,h){
-    const cx=w*0.5,cy=h*0.5,rx=w*0.535,ry=h*0.535;
+    const cx=w*0.5,cy=h*0.5,rx=w*0.565,ry=h*0.565;
     g.beginPath();
     g.moveTo(cx,cy-ry);g.lineTo(cx+rx,cy);g.lineTo(cx,cy+ry);g.lineTo(cx-rx,cy);
     g.closePath();g.clip();
   }
-  function getSprite(kind,a,b,maskKey='0000'){
-    const key=`${kind}|${a&3}|${b&3}|${maskKey}`;
+  function getSprite(kind,a,b){
+    const key=`${kind}|${a&3}|${b&3}`;
     if(cache.has(key))return cache.get(key);
     const w=96,h=48,c=document.createElement('canvas');
     c.width=w;c.height=h;
@@ -787,73 +743,62 @@ const groundSprites=(()=>{
     makeSeamlessDiamondClip(g,w,h);
 
     const palette={
-      grass:{base:'#3f4c39',hi:'#4a5843',lo:'#364231',speck:'#55664d'},
-      forest_grass:{base:'#344231',hi:'#3d4c39',lo:'#2b3729',speck:'#475843'},
-      outer_grass:{base:'#252d24',hi:'#2c362b',lo:'#1e251d',speck:'#354034'},
-      dirt:{base:'#574738',hi:'#635140',lo:'#493b2e',speck:'#6e5b48'},
-      cobble:{base:'#5c5650',hi:'#68625c',lo:'#4e4944',speck:'#746e67'},
-      crypt:{base:'#26222f',hi:'#2e2938',lo:'#1f1c27',speck:'#383244'},
-      void_tile:{base:'#131118',hi:'#17141d',lo:'#0f0d13',speck:'#1c1924'}
+      grass:{base:'#3f4c39',hi:'#485641',lo:'#384433',speck:'#53634b'},
+      forest_grass:{base:'#344231',hi:'#3c4b38',lo:'#2c382a',speck:'#465742'},
+      outer_grass:{base:'#252d24',hi:'#2b342a',lo:'#20271f',speck:'#343f33'},
+      dirt:{base:'#574738',hi:'#614f3f',lo:'#4c3e31',speck:'#6b5846'},
+      cobble:{base:'#5c5650',hi:'#66605a',lo:'#524d47',speck:'#726c65'},
+      crypt:{base:'#26222f',hi:'#2d2837',lo:'#201c28',speck:'#373143'},
+      void_tile:{base:'#131118',hi:'#17141d',lo:'#100e14',speck:'#1c1924'}
     };
     const pal=palette[kind]||palette.grass;
 
-    const grad=g.createLinearGradient(0,0,w,h);
-    grad.addColorStop(0,pal.hi);grad.addColorStop(0.5,pal.base);grad.addColorStop(1,pal.lo);
-    g.fillStyle=grad;g.fillRect(0,0,w,h);
+    g.fillStyle=pal.base;
+    g.fillRect(0,0,w,h);
 
-    for(let i=0;i<6;i++){
-      const rx=((a*19+i*37)%82)+7,ry=((b*23+i*29)%34)+7,rad=6+((a+b+i*3)%6);
-      g.fillStyle=i%2===0?pal.speck:pal.lo;g.globalAlpha=0.16;
+    for(let i=0;i<5;i++){
+      const rx=((a*19+i*37)%76)+10,ry=((b*23+i*29)%30)+9,rad=6+((a+b+i*3)%5);
+      g.fillStyle=i%2===0?pal.speck:pal.lo;g.globalAlpha=0.14;
       g.beginPath();g.ellipse(rx,ry,rad*1.5,rad*0.75,0,0,Math.PI*2);g.fill();
     }
     g.globalAlpha=1;
 
     if(kind==='grass'||kind==='forest_grass'){
       const fSeed=hash2(a*19.3,b*47.9);
-      if(fSeed>0.34){
-        const fx=24+hash2(a*7.1,b*13.7)*48;
-        const fy=14+hash2(a*23.3,b*5.9)*20;
+      if(fSeed>0.36){
+        const fx=28+hash2(a*7.1,b*13.7)*40;
+        const fy=16+hash2(a*23.3,b*5.9)*16;
         g.strokeStyle=kind==='forest_grass'?'#5a7550':'#688558';
         g.lineWidth=1.2;
         for(const ox of [-4,0,4]){
-          g.beginPath();g.moveTo(fx+ox,fy+2);g.lineTo(fx+ox*1.25,fy-3.5);g.stroke();
+          g.beginPath();g.moveTo(fx+ox,fy+2);g.lineTo(fx+ox*1.2,fy-3.5);g.stroke();
         }
-        if(fSeed>0.64){
+        if(fSeed>0.66){
           const bloom=hash2(a*3.1,b*19.1)>0.5?'#e7c67b':'#d9826b';
           g.fillStyle=bloom;
-          g.beginPath();g.arc(fx-2,fy-3.5,1.6,0,Math.PI*2);g.arc(fx+3,fy-2.5,1.4,0,Math.PI*2);g.fill();
+          g.beginPath();g.arc(fx-2,fy-3.5,1.5,0,Math.PI*2);g.arc(fx+3,fy-2.5,1.3,0,Math.PI*2);g.fill();
         }
       }
     }else if(kind==='cobble'){
       const stones=[
-        [24,14,19,8],[50,12,21,8],[72,18,17,7],
-        [18,24,19,8],[42,23,23,9],[66,26,19,8],
-        [32,33,21,8],[56,34,19,7]
+        [26,15,18,7],[50,13,20,7],[70,18,16,7],
+        [20,24,18,7],[44,23,21,8],[66,26,18,7],
+        [34,32,20,7],[56,33,18,7]
       ];
       for(let s=0;s<stones.length;s++){
         const [sx,sy,sw,sh]=stones[s],n=hash2(a*13+s,b*17+s);
         g.fillStyle=n>0.62?pal.hi:n<0.28?pal.lo:pal.base;
         g.beginPath();
-        if(g.roundRect)g.roundRect(sx-sw/2,sy-sh/2,sw,sh,4);
+        if(g.roundRect)g.roundRect(sx-sw/2,sy-sh/2,sw,sh,3.5);
         else g.rect(sx-sw/2,sy-sh/2,sw,sh);
         g.fill();
       }
     }else if(kind==='dirt'){
-      for(let s=0;s<9;s++){
-        const px=10+hash2(a*31+s,b*11)*76,py=8+hash2(a*7,b*29+s)*32;
-        g.fillStyle=s%2===0?pal.hi:pal.lo;g.globalAlpha=0.22;g.fillRect(px,py,4,2);
+      for(let s=0;s<8;s++){
+        const px=16+hash2(a*31+s,b*11)*64,py=10+hash2(a*7,b*29+s)*28;
+        g.fillStyle=s%2===0?pal.hi:pal.lo;g.globalAlpha=0.18;g.fillRect(px,py,4,2);
       }
       g.globalAlpha=1;
-    }
-
-    if(maskKey&&maskKey!=='0000'){
-      const bleedCol=kind==='cobble'?'#574738':kind==='dirt'?'#3f4c39':'#2c362b';
-      g.save();g.strokeStyle=bleedCol;g.globalAlpha=0.22;g.lineWidth=7;g.lineCap='round';
-      if(maskKey[0]==='1'){g.beginPath();g.moveTo(w*0.52,2);g.lineTo(w-2,h*0.48);g.stroke();}
-      if(maskKey[1]==='1'){g.beginPath();g.moveTo(w-2,h*0.52);g.lineTo(w*0.52,h-2);g.stroke();}
-      if(maskKey[2]==='1'){g.beginPath();g.moveTo(w*0.48,h-2);g.lineTo(2,h*0.52);g.stroke();}
-      if(maskKey[3]==='1'){g.beginPath();g.moveTo(2,h*0.48);g.lineTo(w*0.48,2);g.stroke();}
-      g.restore();
     }
 
     cache.set(key,c);
@@ -1015,7 +960,7 @@ function updateCryptCombatAndAi(dt){
         if(Math.random()<0.65){addItemToBag('crypt_relic',1);drops.push('Relic');}
         if(Math.random()<0.55){addItemToBag('ash_shard',1);drops.push('Shard');}
         syncHudBars();renderGearAndInventory();renderQuests();
-        if(drawers.craft.classList.contains('open'))renderCrafting();
+        if($('forge-view').style.display==='flex')renderCrafting();
         showToast(`Defeated ${nearest.name}${drops.length?' · +'+drops.join(', '):''}`);
       }
     }
@@ -1154,7 +1099,7 @@ function drawPlayer(x,y){
   ellipse(ctx,x,y+2,19,8,'#08070a88');
   const swingProg=swingTimer>0?1-(swingTimer/0.18):0;
   const swingAng=swingDir*(Math.PI/4);
-  drawLayeredCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
+  drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
   if(swingTimer>0){
     ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,swingAng-0.65,swingAng+0.65);ctx.stroke();ctx.restore();
   }
@@ -1221,23 +1166,9 @@ function drawScene(){
   for(let a=-14;a<=14;a++)for(let b=-15;b<=15;b++){
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
     const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
-    if(currentFloor==='crypt'){
-      const sp=groundSprites.getSprite(inside?'crypt':'void_tile',a,b);
-      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
-    }else if(!inside){
-      const sp=groundSprites.getSprite('outer_grass',a,b);
-      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
-    }else{
-      const tt=getTownTileType(a,b);
-      const mask=[
-        getTownTileType(a+1,b)!==tt?'1':'0',
-        getTownTileType(a,b+1)!==tt?'1':'0',
-        getTownTileType(a-1,b)!==tt?'1':'0',
-        getTownTileType(a,b-1)!==tt?'1':'0'
-      ].join('');
-      const sp=groundSprites.getSprite(tt,a,b,mask);
-      ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
-    }
+    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
+    const sp=groundSprites.getSprite(kind,a,b);
+    ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
   }
 
   const list=[];
