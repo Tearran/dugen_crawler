@@ -496,8 +496,8 @@ const DungeonManager=(()=>{
     function carveCorridor(a,b){
       let x=a.cx,y=a.cy;
       const horizontalFirst=rand()<0.5;
-      const horizontal=()=>{while(x!==b.cx){carve(x,y);x+=x<b.cx?1:-1;}};
-      const vertical=()=>{while(y!==b.cy){carve(x,y);y+=y<b.cy?1:-1;}};
+      const horizontal=()=>{while(x!==b.cx){carve(x,y);carve(x,y+1);x+=x<b.cx?1:-1;}};
+      const vertical=()=>{while(y!==b.cy){carve(x,y);carve(x+1,y);y+=y<b.cy?1:-1;}};
       if(horizontalFirst){horizontal();vertical();}else{vertical();horizontal();}
       carve(x,y);
     }
@@ -1482,7 +1482,7 @@ function drawScene(){
   for(let a=-14;a<=14;a++)for(let b=-15;b<=15;b++){
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
     const inside=Math.abs(a)<=bound&&Math.abs(b)<=bound;
-    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
+    const kind=currentFloor==='crypt'?(isCryptFloorAt(a,b)?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
     const sp=groundSprites.getSprite(kind,a,b);
     ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
   }
