@@ -30,6 +30,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #zone{color:#b5a68c;font-size:9px;letter-spacing:1px;margin-top:2px;text-shadow:0 2px 4px #000;white-space:nowrap}
 
 #hud-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:auto}
+#quick-heal{min-width:40px;height:38px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:4px;background:linear-gradient(180deg,#4a2528ed,#211317ed);border:1px solid #b85b5b;color:#ffe1d8;font-size:13px;font-weight:800;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
+#quick-heal:active{transform:scale(.95)}
+#quick-heal:disabled{opacity:.42;filter:grayscale(1);cursor:default}
+#quick-heal-count{font-size:10px;font-variant-numeric:tabular-nums}
 .btn-row{display:flex;gap:6px;justify-content:flex-end}
 .hud-btn{width:40px;height:38px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#2c2732ed,#17141aed);border:1px solid #9d825099;color:#ead9b5;font-size:15px;border-radius:8px;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation;padding:0}
 .hud-btn:active{transform:scale(.95);border-color:#f0d18a}
@@ -146,6 +150,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
   <div id="hud-controls">
     <div class="btn-row">
+      <button id="quick-heal" type="button" aria-label="Use healing potion" title="Quick heal">🧪 <span id="quick-heal-count">×0</span></button>
       <button id="bag-btn" class="hud-btn" type="button" aria-label="Bag &amp; Gear">🎒</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings">⚙️</button>
     </div>
@@ -646,6 +651,9 @@ function getCombatStats(){
 }
 function syncHudBars(){
   const {atk,def}=getCombatStats();
+  const healCount=getItemCount('crimson_draught');
+  const healButton=$('quick-heal');
+  if(healButton){healButton.disabled=healCount<=0||p.hp>=p.maxHp;healButton.title=healCount>0?'Use Crimson Draught (+35 HP)':'No healing potions';$('quick-heal-count').textContent='×'+healCount;}
   $('hp-fill').style.width=Math.max(0,Math.min(100,p.hp/p.maxHp*100))+'%';
   $('hp-val').textContent=Math.round(p.hp);
   $('ash-fill').style.width=Math.max(0,Math.min(100,p.ash/p.maxAsh*100))+'%';
@@ -654,6 +662,19 @@ function syncHudBars(){
   $('drawer-atk').textContent=`ATK ${atk}`;$('drawer-def').textContent=`DEF ${def}`;
   $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
 }
+
+function useQuickHeal(){
+  const potion=ITEMS.crimson_draught;
+  if(!getItemCount(potion.id)){showToast('No healing potions');sfx.ui();return;}
+  if(p.hp>=p.maxHp){showToast('Health is already full');sfx.ui();return;}
+  consumeItem(potion.id,1);
+  p.hp=Math.min(p.maxHp,p.hp+potion.heal);
+  syncHudBars();
+  renderGearAndInventory();
+  sfx.ui('equip');
+  showToast(`Used ${potion.name} · +${potion.heal} HP`);
+}
+$('quick-heal').addEventListener('click',useQuickHeal);
 
 function getQuestEntries(){
   return [
