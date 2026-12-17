@@ -272,6 +272,22 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+
+// Reusable event hub: game systems publish events without depending on each other.
+const GameEvents=(()=>{
+  const listeners=new Map();
+  return {
+    on(type,callback){
+      if(!listeners.has(type))listeners.set(type,new Set());
+      listeners.get(type).add(callback);
+      return ()=>listeners.get(type)?.delete(callback);
+    },
+    emit(type,detail){
+      for(const callback of listeners.get(type)||[])callback(detail);
+    }
+  };
+})();
+
 const canvas=$('game'),ctx=canvas.getContext('2d');
 const miniCanvas=$('minimap'),mctx=miniCanvas.getContext('2d');
 const dollCanvas=$('doll-canvas'),dctx=dollCanvas.getContext('2d');
@@ -669,27 +685,60 @@ function setBagTab(tab){
 $('tab-bag').addEventListener('click',()=>{sfx.ui();setBagTab('bag');});
 $('tab-forge').addEventListener('click',()=>{sfx.ui();setBagTab('forge');});
 
-const drawers={quest:$('quest-drawer'),bag:$('bag-drawer'),opt:$('opt-drawer')};
-const hudBtns={bag:$('bag-btn'),opt:$('opt-btn')};
-function openDrawer(name){
-  const nextOpen=!drawers[name].classList.contains('open');
-  for(const k of Object.keys(drawers)){
-    const active=k===name&&nextOpen;
-    drawers[k].classList.toggle('open',active);
-    if(hudBtns[k])hudBtns[k].classList.toggle('active',active);
+// Reusable panel manager. Any future popup can register here.
+const UI=(()=>{
+  const panels=new Map();
+  let activePanel=null;
+  function close(name,quiet=false){
+    const panel=panels.get(name);
+    if(!panel)return;
+    panel.element.classList.remove('open');
+    if(panel.button)panel.button.classList.remove('active');
+    if(activePanel===name)activePanel=null;
+    GameEvents.emit('ui:panel-closed',{name});
+    if(!quiet)sfx.ui();
   }
-  sfx.ui();
-  if(nextOpen&&name==='quest')renderQuests();
-  if(nextOpen&&name==='bag')setBagTab('bag');
-  if(nextOpen&&name==='opt')updateAlignReadout();
-}
-$('quest-mini').addEventListener('click',()=>openDrawer('quest'));
+  function closeAll(quiet=false){
+    for(const name of panels.keys())close(name,true);
+    if(!quiet)sfx.ui();
+  }
+  function open(name){
+    const panel=panels.get(name);
+    if(!panel)return;
+    closeAll(true);
+    panel.element.classList.add('open');
+    if(panel.button)panel.button.classList.add('active');
+    activePanel=name;
+    if(panel.onOpen)panel.onOpen();
+    GameEvents.emit('ui:panel-opened',{name});
+    sfx.ui();
+  }
+  return {
+    register(name,element,button,closeButton,onOpen){
+      panels.set(name,{element,button,onOpen});
+      element.addEventListener('pointerdown',e=>e.stopPropagation());
+      if(button){
+        button.addEventListener('click',()=>this.toggle(name));
+        button.addEventListener('pointerdown',e=>e.stopPropagation());
+      }
+      if(closeButton){
+        closeButton.addEventListener('click',()=>close(name));
+        closeButton.addEventListener('pointerdown',e=>e.stopPropagation());
+      }
+    },
+    open,
+    close,
+    closeAll,
+    toggle(name){if(activePanel===name)close(name);else open(name);},
+    isOpen(name){return activePanel===name;}
+  };
+})();
+
+UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
+UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
+UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>updateAlignReadout());
+$('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
-for(const k of Object.keys(drawers)){
-  if(hudBtns[k])hudBtns[k].addEventListener('click',()=>openDrawer(k));
-  $(`close-${k}`).addEventListener('click',()=>{drawers[k].classList.remove('open');if(hudBtns[k])hudBtns[k].classList.remove('active');sfx.ui();});
-  [hudBtns[k],drawers[k],$(`close-${k}`)].filter(Boolean).forEach(el=>el.addEventListener('pointerdown',e=>e.stopPropagation()));
-}
 
 function updateAlignReadout(){
   const d=BUILDING_DEFS[$('bldg-select').value];
@@ -873,6 +922,7 @@ function findNearestLandmark(){
 
 function triggerInteract(){
   if(!nearTarget)return;
+  GameEvents.emit('world:interact',{target:nearTarget,floor:currentFloor});
   if(nearTarget.id==='crypt_hatch')return enterCrypt();
   if(nearTarget.id==='crypt_exit')return exitCrypt();
   if(nearTarget.npc){nearTarget.npc.onInteract();questState.talkedNpcs.add(nearTarget.npc.id);renderQuests();}
