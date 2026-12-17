@@ -1017,6 +1017,24 @@ function resolveCircleList(x,y,colRad,circles){
   return {x:rx,y:ry};
 }
 
+function resolveCircleWalls(x,y,r,walls){
+  let rx=x,ry=y;
+  for(const wall of walls){
+    const cx=Math.max(wall.wx-0.5,Math.min(wall.wx+0.5,rx));
+    const cy=Math.max(wall.wy-0.5,Math.min(wall.wy+0.5,ry));
+    const dx=rx-cx,dy=ry-cy,d2=dx*dx+dy*dy;
+    if(d2<r*r){
+      if(d2>0.000001){const d=Math.sqrt(d2),push=r-d;rx+=(dx/d)*push;ry+=(dy/d)*push;}
+      else{
+        const left=Math.abs(rx-(wall.wx-0.5)),right=Math.abs((wall.wx+0.5)-rx),top=Math.abs(ry-(wall.wy-0.5)),bottom=Math.abs((wall.wy+0.5)-ry);
+        const m=Math.min(left,right,top,bottom);
+        if(m===left)rx=wall.wx-0.5-r;else if(m===right)rx=wall.wx+0.5+r;else if(m===top)ry=wall.wy-0.5-r;else ry=wall.wy+0.5+r;
+      }
+    }
+  }
+  return {x:rx,y:ry};
+}
+
 function resolveWorldCollisions(wx,wy){
   if(currentFloor==='crypt'){
     const x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx)),y=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wy));
@@ -1201,11 +1219,11 @@ function updateCryptCombatAndAi(dt){
         {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
         ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
         ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
-        ...cryptWalls.map(w=>({x:w.wx,y:w.wy,r:0.68})),
         ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
         {x:wx,y:wy,r:PLAYER_COL_RAD}
       ]);
-      e.wx=res.x;e.wy=res.y;
+      const wallSafe=resolveCircleWalls(res.x,res.y,e.colRad,cryptWalls);
+      e.wx=wallSafe.x;e.wy=wallSafe.y;
     }
     if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;
