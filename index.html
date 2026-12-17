@@ -522,16 +522,14 @@ const DungeonManager=(()=>{
     for(const key of cryptFloorCells){
       const [cx,cy]=key.split(',').map(Number);
       const edges=[
-        {ax:cx-0.5,ay:cy-0.5,bx:cx-0.5,by:cy+0.5},
-        {ax:cx+0.5,ay:cy-0.5,bx:cx+0.5,by:cy+0.5},
-        {ax:cx-0.5,ay:cy-0.5,bx:cx+0.5,by:cy-0.5},
-        {ax:cx-0.5,ay:cy+0.5,bx:cx+0.5,by:cy+0.5}
+        {ax:cx-0.5,ay:cy-0.5,bx:cx-0.5,by:cy+0.5,nx:cx-1,ny:cy},
+        {ax:cx+0.5,ay:cy-0.5,bx:cx+0.5,by:cy+0.5,nx:cx+1,ny:cy},
+        {ax:cx-0.5,ay:cy-0.5,bx:cx+0.5,by:cy-0.5,nx:cx,ny:cy-1},
+        {ax:cx-0.5,ay:cy+0.5,bx:cx+0.5,by:cy+0.5,nx:cx,ny:cy+1}
       ];
       for(const edge of edges){
         const mx=(edge.ax+edge.bx)/2,my=(edge.ay+edge.by)/2;
-        const nx=Math.round(mx+(edge.ax===edge.bx?(edge.ax<cx?-1:1):0));
-        const ny=Math.round(my+(edge.ay===edge.by?(edge.ay<cy?-1:1):0));
-        if(cryptFloorCells.has(cryptCellKey(nx,ny)))continue;
+        if(cryptFloorCells.has(cryptCellKey(edge.nx,edge.ny)))continue;
         const key=edge.ax+','+edge.ay+':'+edge.bx+','+edge.by;
         if(wallEdges.has(key))continue;
         wallEdges.add(key);
