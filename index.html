@@ -477,7 +477,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=6;
+  const GENERATION_VERSION=7;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -536,19 +536,8 @@ const DungeonManager=(()=>{
         cryptWalls.push({...edge,wx:mx,wy:my});
       }
     }
+    // Crypt floors are intentionally clear: rooms, corridors, walls, and enemies define the space.
     cryptPillars=[];cryptRocks=[];
-    for(let i=0;i<5+Math.min(depth,4);i++){
-      let wx=0,wy=0,tries=0;
-      do{wx=-7.5+rand()*15;wy=-7.5+rand()*15;tries++;}
-      while(tries<80&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.1||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.1||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.5)));
-      cryptPillars.push({wx,wy,colRad:0.48+rand()*0.08});
-    }
-    for(let i=0;i<4+Math.min(depth,4);i++){
-      let wx=0,wy=0,tries=0;
-      do{wx=-7.5+rand()*15;wy=-7.5+rand()*15;tries++;}
-      while(tries<80&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<1.8||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<1.8||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.2)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.2)));
-      cryptRocks.push({wx,wy,scale:0.8+rand()*0.35,colRad:0.25+rand()*0.08,tint:['#4b4557','#433d4e','#4e485b'][Math.floor(rand()*3)]});
-    }
     cryptEnemies=createCryptEnemies(seed^0x9e3779b9,depth);
   }
   function hashSeed(value){
@@ -1073,8 +1062,6 @@ function resolveWorldCollisions(wx,wy){
       else{x=current.wx;y=current.wy;}
     }
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
-      ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
-      ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
       ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
     ]);
     x=pushed.x;y=pushed.y;
@@ -1251,8 +1238,6 @@ function updateCryptCombatAndAi(dt){
       const res=resolveCircleList(nx,ny,e.colRad,[
         {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
         {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
-        ...cryptPillars.map(pt=>({x:pt.wx,y:pt.wy,r:pt.colRad})),
-        ...cryptRocks.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
         ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
         {x:wx,y:wy,r:PLAYER_COL_RAD}
       ]);
@@ -1263,7 +1248,15 @@ function updateCryptCombatAndAi(dt){
       e.atkCd=1.15;
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
       p.hp=Math.max(0,p.hp-taken);syncHudBars();sfx.swing(false);showToast(`${e.name} -${taken} HP`);
-      if(p.hp<=0){p.hp=Math.round(p.maxHp*0.6);syncHudBars();exitCrypt();showToast('Revived at Ashen Crossing');return;}
+      if(p.hp<=0){
+        p.hp=Math.round(p.maxHp*0.6);
+        DungeonManager.leave();
+        velX=velY=0;currentFloor='town';
+        setWorldCoords(0,0);
+        nearTarget=null;syncHudBars();sfx.interact();
+        showToast('Defeated · Returned to Ashen Crossing');
+        return;
+      }
     }
   }
   if(nearest){
@@ -1457,8 +1450,6 @@ function drawMinimap(){
     const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2.2,ep.y-2.2,4.4,4.4);
     const dp=pt(cryptDescend.wx,cryptDescend.wy);mctx.fillStyle='#f0d18a';mctx.fillRect(dp.x-2.2,dp.y-2.2,4.4,4.4);
     for(const wall of cryptWalls){const q=pt(wall.wx,wall.wy);mctx.fillStyle='#494252';mctx.fillRect(q.x-1.35,q.y-1.35,2.7,2.7);}
-    for(const p0 of cryptPillars){const q=pt(p0.wx,p0.wy);mctx.fillStyle='#786e85';mctx.fillRect(q.x-1.6,q.y-1.6,3.2,3.2);}
-    for(const rk of cryptRocks){const q=pt(rk.wx,rk.wy);ellipse(mctx,q.x,q.y,1.5,1.5,'#6b6478');}
     for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
   }else{
     mctx.fillStyle='#5c565099';
@@ -1524,8 +1515,6 @@ function drawScene(){
       const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
       list.push({sortY:Math.max(a.y,b.y)+8,draw:()=>drawCryptWall(wall,playerScreenX,playerScreenY)});
     }
-    for(const rk of cryptRocks){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
-    for(const pt of cryptPillars){const q=worldToScreen(pt.wx,pt.wy);list.push({sortY:q.y,draw:()=>drawCryptPillar(q.x,q.y,pt)});}
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else{
     for(const rk of rockLayout){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
