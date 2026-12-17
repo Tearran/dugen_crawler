@@ -1394,12 +1394,13 @@ function drawNpcSprite(x,y,npc,isNear){
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
 }
 
-function drawCryptWall(wall,playerScreenY){
+function drawCryptWall(wall,playerScreenX,playerScreenY){
   const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
-  const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;
-  const nearSide=midY>playerScreenY+3&&midY<playerScreenY+86&&Math.abs(midX-W/2)<145;
+  const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
+  const top=Math.min(a.y,b.y)-19,bottom=Math.max(a.y,b.y);
+  const overlapsPlayer=right>playerScreenX-36&&left<playerScreenX+36&&bottom>playerScreenY-76&&top<playerScreenY+12;
   ctx.save();
-  if(nearSide)ctx.globalAlpha=0.12;
+  if(overlapsPlayer)ctx.globalAlpha=0.06;
   ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();
   ctx.fillStyle='#292531';ctx.fill();ctx.strokeStyle='#17141d';ctx.lineWidth=1.5;ctx.stroke();
   ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y-15);ctx.lineTo(a.x,a.y-15);ctx.closePath();
@@ -1518,10 +1519,10 @@ function drawScene(){
     list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
     const dn=worldToScreen(cryptDescend.wx,cryptDescend.wy),nearDown=nearTarget&&nearTarget.id==='crypt_descend';
     list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
-    const playerScreenY=H*0.42;
+    const playerScreenX=W/2,playerScreenY=H*0.42;
     for(const wall of cryptWalls){
       const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
-      list.push({sortY:Math.max(a.y,b.y)+8,draw:()=>drawCryptWall(wall,playerScreenY)});
+      list.push({sortY:Math.max(a.y,b.y)+8,draw:()=>drawCryptWall(wall,playerScreenX,playerScreenY)});
     }
     for(const rk of cryptRocks){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
     for(const pt of cryptPillars){const q=worldToScreen(pt.wx,pt.wy);list.push({sortY:q.y,draw:()=>drawCryptPillar(q.x,q.y,pt)});}
