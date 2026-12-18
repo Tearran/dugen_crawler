@@ -1784,9 +1784,12 @@ function frame(t){
       if(normMag>0.14)p.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;
       const cur=getWorldCoords(),dx=velX*dt,dy=velY*dt;
       setWorldCoords(cur.wx+(dx/96)+(dy/48),cur.wy+(dy/48)-(dx/96));
-      walkPhase+=dt*(5.5+7.5*Math.min(1.4,curSpeed/MAX_SPEED));
-      stepTimer+=dt*(0.55+0.75*Math.min(1.4,curSpeed/MAX_SPEED));
-      if(stepTimer>=0.31){stepTimer=0;sfx.step(stepParity++);}
+      // Advance the gait by distance travelled, not elapsed time. This keeps
+      // the footfall cadence stable across keyboard and variable joystick speeds.
+      // One complete two-pose cycle spans about 180 screen pixels.
+      walkPhase+=curSpeed*dt*(Math.PI/180);
+      stepTimer+=curSpeed*dt/90;
+      if(stepTimer>=1){stepTimer-=1;sfx.step(stepParity++);}
     }else{velX=velY=0;walkPhase=0;stepTimer=0.22;}
 
     updateAmbientFauna(dt);
