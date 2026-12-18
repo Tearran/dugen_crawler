@@ -1667,10 +1667,12 @@ function drawScene(){
     list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
     for(const wall of cryptWalls){
       const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
-      const wallDepth=(a.y+b.y)/2+13;
+      // Sort by the wall's actual floor-contact line. The +13 render offset
+      // belongs only to sprite placement, not depth ordering.
+      const wallDepth=(a.y+b.y)/2;
       list.push({sortY:wallDepth,draw:()=>drawCryptWall(wall)});
     }
-    for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
+    for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else{
     for(const rk of rockLayout){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
     for(const bs of bushLayout){const q=worldToScreen(bs.wx,bs.wy);list.push({sortY:q.y,draw:()=>drawBush(q.x,q.y,bs)});}
