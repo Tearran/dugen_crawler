@@ -1584,7 +1584,7 @@ function drawScene(){
         cobble:9          // row 2, col 2: rough cobble / stone path
       };
       const tileIndex=townTileByType[kind]??0;
-      drawTownSprite(TOWN_GROUND_NAMES[tileIndex],drawX,drawY,96,96);
+      drawTownSprite(TOWN_GROUND_NAMES[tileIndex],Math.round(q.x-48),Math.round(q.y-24),96,48);
     }else{
       const sp=groundSprites.getSprite(kind,a,b);
       ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
