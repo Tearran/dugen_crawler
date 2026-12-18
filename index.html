@@ -1035,14 +1035,35 @@ const townAtlas = new Image();
 townAtlas.src = 'assets/ground_tiles.webp';
 const TOWN_GROUND_NAMES = Array.from({length:16},(_,i)=>'town_ground_'+i);
 const TOWN_PATCH_NAMES = Array.from({length:16},(_,i)=>'town_patch_'+i);
-function drawTownSprite(name,x,y,w=96,h=96){
+const townTileBounds=new Map();
+function getTownTileBounds(cellIndex){
+  if(townTileBounds.has(cellIndex))return townTileBounds.get(cellIndex);
+  const sx=(cellIndex%8)*128,sy=Math.floor(cellIndex/8)*128;
+  const sample=document.createElement('canvas');
+  sample.width=128;sample.height=128;
+  const sampleCtx=sample.getContext('2d',{willReadFrequently:true});
+  sampleCtx.drawImage(townAtlas,sx,sy,128,128,0,0,128,128);
+  const pixels=sampleCtx.getImageData(0,0,128,128).data;
+  let minX=128,minY=128,maxX=-1,maxY=-1;
+  for(let py=0;py<128;py++)for(let px=0;px<128;px++){
+    if(pixels[(py*128+px)*4+3]>8){
+      if(px<minX)minX=px;if(px>maxX)maxX=px;
+      if(py<minY)minY=py;if(py>maxY)maxY=py;
+    }
+  }
+  const bounds=maxX<0?{x:0,y:0,w:128,h:128}:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+  townTileBounds.set(cellIndex,bounds);
+  return bounds;
+}
+function drawTownSprite(name,x,y,w=96,h=48){
   if(!townAtlas.complete||!townAtlas.naturalWidth)return false;
   const isPatch=name.startsWith('town_patch_');
   const index=Number(name.slice(name.lastIndexOf('_')+1));
   if(!Number.isInteger(index)||index<0||index>15)return false;
   const cellIndex=(isPatch?16:0)+index;
-  const sx=(cellIndex%8)*128,sy=Math.floor(cellIndex/8)*128;
-  ctx.drawImage(townAtlas,sx,sy,128,128,x,y,w,h);
+  const cellX=(cellIndex%8)*128,cellY=Math.floor(cellIndex/8)*128;
+  const crop=getTownTileBounds(cellIndex);
+  ctx.drawImage(townAtlas,cellX+crop.x,cellY+crop.y,crop.w,crop.h,x,y,w,h);
   return true;
 }
 const ENVIRONMENT_SPRITE_NAMES = ["stone_std","stone_light","stone_cracked","stone_moss","cobble_old","stone_damp","stone_dirt","stone_broken","stone_worn","stone_moss_heavy","stone_pitted","stone_block","stone_uneven","stone_moss_damp","stone_stained","cobble_fine","patch_dirt_sm","patch_gravel","patch_moss","patch_leaves","patch_bones","patch_rubble","patch_mud","patch_cracks","patch_pebbles","patch_rubble_lg","patch_moss_dirt","patch_dirt_lg","patch_debris","patch_twigs","patch_puddle","patch_roots","wall_left","wall_right","wall_corner_in","wall_corner_out","wall_end_left","wall_end_right","wall_moss_left","wall_moss_right","wall_step_down","wall_crumble_a","wall_crumble_b","wall_crumble_c","wall_archway","wall_damaged","wall_buttress_l","wall_buttress_r","flora_grass","flora_fern","flora_shroom_a","flora_shroom_b","rock_small","rock_medium","rock_large","prop_skull_a","prop_skull_b","prop_bone_sm","prop_bones_pile","prop_ribcage","prop_urn_broken","prop_torch","prop_planks","prop_brick_debris"];
@@ -1581,7 +1602,7 @@ function drawScene(){
         grass:2,          // row 1, col 3: clover grass
         forest_grass:2,   // same grass tile in the outer grass region
         dirt:5,           // row 1, col 6: packed dirt path
-        cobble:9          // row 2, col 2: rough cobble / stone path
+        cobble:8          // row 2, col 1: fine gravel / stone path
       };
       const tileIndex=townTileByType[kind]??0;
       drawTownSprite(TOWN_GROUND_NAMES[tileIndex],Math.round(q.x-48),Math.round(q.y-24),96,48);
