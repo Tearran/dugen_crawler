@@ -579,8 +579,10 @@ const ambientFauna=[
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
 const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'South Bridge',action:'Cross to the Ashen Meadow'};
-// The meadow connection sits on the screen-right edge (dimetric east corner).
+// Bridge sits on the screen-right edge (dimetric east corner).
 const overworldReturn={wx:13.5,wy:-13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
+// Spawn just inside the meadow from the bridge, still on the screen-right side.
+const overworldSpawn={wx:12.7,wy:-12.7};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
 let cryptDescend={wx:5.5,wy:5.5,radius:1.45,colRad:0.45,label:'Lower Stairwell',action:'Descend deeper'};
@@ -1441,9 +1443,9 @@ function generateOverworld(){
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 function enterOverworld(){
   velX=velY=0;generateOverworld();currentFloor='overworld';
-  // Arrive just inside the bridge on the same right-hand edge as the return trigger.
-  p.x=(overworldReturn.wx-overworldReturn.wy)*48;
-  p.y=(overworldReturn.wx+overworldReturn.wy)*24;
+  // Arrive just inside the zone from its right-hand bridge entrance.
+  p.x=(overworldSpawn.wx-overworldSpawn.wy)*48;
+  p.y=(overworldSpawn.wx+overworldSpawn.wy)*24;
   nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){saveOverworld();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
