@@ -126,6 +126,52 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:134px;height:134px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
 #knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
 #tip{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 162px);left:12px;right:12px;text-align:center;color:#dfd0aa;font-size:10px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:9}
+
+/* Mobile touch-friendly HUD sizing */
+#hud-top{left:12px;right:12px;gap:10px}
+#hud-left{max-width:178px;gap:9px}
+#status-panel{min-width:166px;padding:10px 11px;border-radius:10px}
+.bar-row{gap:7px;margin-bottom:7px;font-size:12px;letter-spacing:.4px}
+.bar-label{width:30px}
+.bar-track{height:9px;border-radius:5px}
+.bar-val{width:36px;font-size:12px}
+.stat-mini{margin-top:7px;padding-top:6px;font-size:11px}
+#quest-mini{padding:9px 10px;border-radius:10px;min-height:66px}
+.quest-mini-top{font-size:11px;letter-spacing:.5px}
+.quest-mini-line{font-size:12px;margin-top:5px}
+.quest-mini-sub{font-size:11px;margin-top:3px}
+#title-box{padding-top:4px}
+#title{font-size:13px;letter-spacing:1px}
+#zone{font-size:11px;letter-spacing:.6px}
+#hud-controls{gap:10px}
+.btn-row{gap:10px}
+#quick-heal{min-width:56px;height:54px;padding:0 9px;gap:5px;font-size:18px;border-radius:11px}
+#quick-heal-count{font-size:12px}
+.hud-btn{width:56px;height:54px;font-size:21px;border-radius:11px}
+#minimap-wrap{padding:4px;border-radius:10px}
+#minimap{width:100px;height:100px;border-radius:6px}
+#joy{width:164px;height:164px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
+#knob{left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
+#tip{bottom:calc(env(safe-area-inset-bottom) + 190px);font-size:12px}
+#interact-btn{width:78px;height:78px;font-size:12px;right:calc(env(safe-area-inset-right) + 20px);bottom:calc(env(safe-area-inset-bottom) + 48px)}
+@media(max-width:390px){
+  #hud-top{left:8px;right:8px;gap:6px}
+  #hud-left{max-width:158px}
+  #status-panel{min-width:150px;padding:8px}
+  #minimap{width:88px;height:88px}
+  #quick-heal{min-width:50px;width:50px}
+  .hud-btn{width:50px}
+  .btn-row{gap:6px}
+  #title{font-size:11px}
+  #zone{font-size:10px}
+}
+@media(min-width:700px){
+  #hud-top{left:18px;right:18px;top:calc(env(safe-area-inset-top) + 14px)}
+  #joy{width:176px;height:176px}
+  #knob{width:68px;height:68px}
+  #minimap{width:112px;height:112px}
+}
+
 </style></head><body>
 <canvas id="game"></canvas>
 
@@ -1757,10 +1803,10 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
-function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=45,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left=(41+dx*k)+'px';knob.style.top=(41+dy*k)+'px';}
+function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)';}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e);});
 joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e);});
-function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='39px';knob.style.top='39px';}
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%';}
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
 addEventListener('keyup',e=>keys[e.key]=false);
