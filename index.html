@@ -446,6 +446,8 @@ const colForScreenDirection=[6,7,0,1,2,3,4,5];
 function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8;}
 
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
+const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
+let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set();
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false},keys={};
@@ -539,6 +541,8 @@ const ambientFauna=[
 ];
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
+const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'Old South Bridge',action:'Travel to the Ashen Meadow'};
+const overworldReturn={wx:0,wy:-13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
 let cryptDescend={wx:5.5,wy:5.5,radius:1.45,colRad:0.45,label:'Lower Stairwell',action:'Descend deeper'};
@@ -709,18 +713,22 @@ const ITEMS={
   ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
   ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',ash:30,desc:'Crafting reagent & +30 ASH.'},
-  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'}
+  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
+  ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
+  warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
+  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=8;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},null,null,null];
-const questState={ashesBelow:{status:'available',kills:0}};
+const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 
 const RECIPES=[
   {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
   {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
-  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2}
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2},
+  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -772,26 +780,26 @@ function useQuickHeal(){
 $('quick-heal').addEventListener('click',useQuickHeal);
 
 function getQuestEntries(){
-  const q=questState.ashesBelow;
+  const q=questState.ashesBelow,r=questState.roadsideMaterials;
   const statusText={available:'Not accepted',accepted:`${q.kills}/2 creatures defeated`,ready:'Return to Aldric',complete:'Complete'};
+  const roadText={available:'Not accepted',accepted:`${r.wood}/3 Ashwood · ${r.ore}/3 Iron Ore`,ready:'Return to Torin',complete:'Recipe unlocked'};
   const progress=q.status==='available'?0:q.status==='complete'?2:q.kills;
-  return [{id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt and defeat two creatures. Return to him when the crypt is clear.',reward:'+40 ASH from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status}];
+  return [
+    {id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt and defeat two creatures. Return to him when the crypt is clear.',reward:'+40 ASH from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status},
+    {id:'roadside-materials',title:'The Road Beyond',desc:'Help Torin gather 3 Ashwood and 3 Iron Ore from the Ashen Meadow, then return to the blacksmith.',reward:'Unlocks the Warden’s Edge recipe',cur:Math.min(3,r.wood)+Math.min(3,r.ore),max:6,prog:roadText[r.status],status:r.status}
+  ];
 }
 
 function renderQuests(){
-  const q=questState.ashesBelow,entry=getQuestEntries()[0];
-  const done=q.status==='complete';
-  const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100)));
-  $('quest-mini-count').textContent=done?'1/1':'0/1';
-  $('quest-mini-active').textContent=(done?'✓ ':'')+entry.title;
-  $('quest-mini-sub').textContent=done?'Quest complete':entry.prog;
-  $('qlog-summary').textContent=done?'1 / 1 Complete':entry.prog;
-  $('qlog-list').innerHTML=`<div class="qlog-card${done?' done':''}">
-    <div class="qlog-top"><span>${done?'✓':'•'} ${entry.title}</span><span class="qlog-badge">${done?'DONE':entry.prog}</span></div>
-    <div class="qlog-desc">${entry.desc}</div>
-    <div class="qlog-bar"><div class="qlog-fill" style="width:${pct}%"></div></div>
-    <div class="qlog-reward">Reward: ${entry.reward}</div>
-  </div>`;
+  const entries=getQuestEntries(),done=entries.filter(e=>e.status==='complete').length,active=entries.find(e=>e.status!=='complete')||entries[0];
+  $('quest-mini-count').textContent=`${done}/${entries.length}`;
+  $('quest-mini-active').textContent=(active.status==='complete'?'✓ ':'')+active.title;
+  $('quest-mini-sub').textContent=active.status==='complete'?'All quests complete':active.prog;
+  $('qlog-summary').textContent=`${done} / ${entries.length} Complete`;
+  $('qlog-list').innerHTML=entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return `<div class="qlog-card${isDone?' done':''}">
+    <div class="qlog-top"><span>${isDone?'✓':'•'} ${entry.title}</span><span class="qlog-badge">${isDone?'DONE':entry.prog}</span></div>
+    <div class="qlog-desc">${entry.desc}</div><div class="qlog-bar"><div class="qlog-fill" style="width:${pct}%"></div></div><div class="qlog-reward">Reward: ${entry.reward}</div>
+  </div>`;}).join('');
 }
 
 function closeQuestDialog(){$('quest-dialog').classList.remove('open');}
@@ -808,6 +816,21 @@ function openQuestDialog(title,message,actions){
   }
   $('quest-dialog').classList.add('open');
 }
+function talkToBlacksmith(){
+  const q=questState.roadsideMaterials;
+  if(q.status==='available'){
+    openQuestDialog('The Road Beyond','The old south bridge is passable again, but the meadow beyond has useful timber and iron. Bring me 3 Ashwood and 3 Iron Ore. The materials will let me teach you a new blade pattern.',[
+      {label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: The Road Beyond');sfx.ui('equip');}},
+      {label:'NOT NOW',run:closeQuestDialog}]);
+  }else if(q.status==='accepted'){
+    openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+  }else if(q.status==='ready'){
+    openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and ASH.',[
+      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
+      {label:'LATER',run:closeQuestDialog}]);
+  }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+}
+
 function talkToWarden(){
   const q=questState.ashesBelow;
   if(q.status==='available'){
@@ -946,15 +969,16 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
-function canCraft(r){return p.ash>=r.ashCost&&getItemCount('ash_shard')>=r.shardCost&&getItemCount('crypt_relic')>=r.relicCost;}
+function canCraft(r){return r.unlocked!==false&&p.ash>=r.ashCost&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
   $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')}`;
   const list=$('craft-list');list.innerHTML='';
   for(const r of RECIPES){
+    if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.ashCost&&`${r.ashCost} ASH`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`].filter(Boolean).join(' + ');
+    const costs=[r.ashCost&&`${r.ashCost} ASH`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
@@ -1257,6 +1281,11 @@ function resolveCircleWalls(x,y,r,walls){
 }
 
 function resolveWorldCollisions(wx,wy){
+  if(currentFloor==='overworld'){
+    let x=Math.max(-OVERWORLD_BOUND,Math.min(OVERWORLD_BOUND,wx)),y=Math.max(-OVERWORLD_BOUND,Math.min(OVERWORLD_BOUND,wy));
+    const blockers=overworldResources.filter(n=>!overworldHarvested.has(n.id)).map(n=>({x:n.wx,y:n.wy,r:n.colRad}));
+    const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,blockers);return {wx:pushed.x,wy:pushed.y};
+  }
   if(currentFloor==='crypt'){
     const current=getWorldCoords();
     let x=Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,wx));
@@ -1287,6 +1316,7 @@ function resolveWorldCollisions(wx,wy){
     return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,y))};
   }
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
+  if(Math.abs(y)>10.8&&Math.abs(x)<1.35)y=Math.sign(y)*10.8;
   const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
     {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
     {x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},
@@ -1305,6 +1335,39 @@ function resolveWorldCollisions(wx,wy){
 }
 
 function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r.wy)*48;p.y=(r.wx+r.wy)*24;}
+function hashWorldSeed(value){let h=2166136261;for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function generateOverworld(){
+  overworldSeed=hashWorldSeed(DungeonManager.worldSeed+':'+OVERWORLD_ID+':1');
+  const rand=seededRandom(overworldSeed),trees=[],rocks=[];overworldTiles.clear();overworldHarvested=new Set();
+  try{const saved=JSON.parse(localStorage.getItem('sanctum-overworld-'+OVERWORLD_ID)||'{}');if(saved.seed===overworldSeed)overworldHarvested=new Set(saved.harvested||[]);}catch(err){console.warn('Overworld save could not be read.',err);}
+  // Stable tile and prop rolls: the same world seed and area ID always recreate this map.
+  for(let x=-OVERWORLD_BOUND;x<=OVERWORLD_BOUND;x++)for(let y=-OVERWORLD_BOUND;y<=OVERWORLD_BOUND;y++){
+    const path=Math.abs(x-y*0.15)<1.35||Math.abs(y+13.5)<1.2;
+    const roll=rand();overworldTiles.set(x+','+y,{path,ground:roll});
+  }
+  for(let i=0;i<13;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy+13.5)<3)wy+=4;trees.push({wx,wy,kind:'tree',id:'wood-'+i,colRad:0.38,scale:0.9+rand()*0.35});}
+  for(let i=0;i<11;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy+13.5)<3)wy+=4;rocks.push({wx,wy,kind:'rock',id:'ore-'+i,colRad:0.32,scale:0.85+rand()*0.3});}
+  overworldResources=[...trees,...rocks];
+}
+function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
+function enterOverworld(){
+  velX=velY=0;generateOverworld();currentFloor='overworld';p.x=(0-0)*48;p.y=(0-13.5)*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow');
+}
+function exitOverworld(){saveOverworld();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
+function harvestOverworldResource(node){
+  if(overworldHarvested.has(node.id))return;
+  const itemId=node.kind==='tree'?'ashwood':'iron_ore';
+  if(!addItemToBag(itemId,1)){showToast('Bag full');return;}
+  overworldHarvested.add(node.id);saveOverworld();
+  const q=questState.roadsideMaterials;
+  if(q.status==='accepted'){
+    if(node.kind==='tree')q.wood=Math.min(3,q.wood+1);else q.ore=Math.min(3,q.ore+1);
+    if(q.wood>=3&&q.ore>=3)q.status='ready';
+    renderQuests();
+  }
+  syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);
+}
+
 function loadCryptDepth(depth,spawnAtDown=false){
   velX=velY=0;currentFloor='crypt';
   // Load the generated layout and saved enemy progress, but always arrive at
@@ -1357,7 +1420,7 @@ const WorldTriggers=(()=>{
 WorldTriggers.register({
   id:'town-npc',floor:'town',targets:()=>townNpcs,range:1.75,
   describe:n=>({id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n}),
-  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}n.onInteract();}
+  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}n.onInteract();}
 });
 WorldTriggers.register({
   id:'town-building',floor:'town',targets:()=>townLayout,
@@ -1370,6 +1433,21 @@ WorldTriggers.register({
   },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:'ENTER',sound:d.sound,type:b.type};},
   activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
+});
+WorldTriggers.register({
+  id:'town-gate',floor:'town',targets:()=>[townGate],range:item=>item.radius,
+  describe:()=>({id:'town_gate',label:townGate.label,action:townGate.action,btnLabel:'TRAVEL'}),
+  activate:()=>enterOverworld()
+});
+WorldTriggers.register({
+  id:'overworld-return',floor:'overworld',targets:()=>[overworldReturn],range:item=>item.radius,
+  describe:()=>({id:'overworld_return',label:overworldReturn.label,action:overworldReturn.action,btnLabel:'RETURN'}),
+  activate:()=>exitOverworld()
+});
+WorldTriggers.register({
+  id:'overworld-resource',floor:'overworld',targets:()=>overworldResources.filter(n=>!overworldHarvested.has(n.id)),range:1.25,
+  describe:n=>({id:n.id,label:n.kind==='tree'?'Ashwood Tree':'Iron Outcrop',action:'Gather '+(n.kind==='tree'?'Ashwood':'Iron Ore'),btnLabel:n.kind==='tree'?'GATHER':'MINE',resource:n}),
+  activate:n=>harvestOverworldResource(n)
 });
 WorldTriggers.register({
   id:'crypt-hatch',floor:'town',targets:()=>[cryptHatch],range:item=>item.radius,
@@ -1405,7 +1483,7 @@ function triggerInteract(){
     talkToWarden();sfx.interact(target.sound);return;
   }
   target.activate();
-  if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit'||target.triggerId==='crypt-descend')return;
+  if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit'||target.triggerId==='crypt-descend'||target.triggerId==='town-gate'||target.triggerId==='overworld-return')return;
   syncHudBars();sfx.interact(target.sound);showToast(`${target.label} — ${target.action}`);
 }
 interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -1665,8 +1743,10 @@ function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){const frame=actorFrames['idle_col_'+colForScreenDirection[(npc.col||0)%8]],drawW=80,drawH=72;if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);}}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
+  if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='warden_npc'&&questState.ashesBelow.status!=='complete'){
+    const mark=questState.ashesBelow.status==='ready'?'?':'!';
     const mark=questState.ashesBelow.status==='ready'?'?':'!';
     ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';
     ctx.fillStyle=questState.ashesBelow.status==='ready'?'#86efac':'#f0d18a';
@@ -1733,7 +1813,7 @@ function drawPlayer(x,y){
 }
 
 function drawMinimap(){
-  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=35/bound;
+  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:currentFloor==='overworld'?OVERWORLD_BOUND:TOWN_BOUND,sc=35/bound;
   const pt=(wx,wy)=>({x:mw/2+(wx-wy)*sc,y:mh/2+(wx+wy)*sc*0.5});
   mctx.clearRect(0,0,mw,mh);
   mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
@@ -1750,6 +1830,9 @@ function drawMinimap(){
     const dp=pt(cryptDescend.wx,cryptDescend.wy);mctx.fillStyle='#f0d18a';mctx.fillRect(dp.x-2.2,dp.y-2.2,4.4,4.4);
     for(const wall of cryptWalls){const q=pt(wall.wx,wall.wy);mctx.fillStyle='#494252';mctx.fillRect(q.x-1.35,q.y-1.35,2.7,2.7);}
     for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
+  }else if(currentFloor==='overworld'){
+    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=pt(node.wx,node.wy);ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':'#a49a8b');}
+    const rp=pt(overworldReturn.wx,overworldReturn.wy);mctx.fillStyle='#e6c67c';mctx.fillRect(rp.x-2,rp.y-2,4,4);
   }else{
     mctx.fillStyle='#5c565099';
     const pl0=pt(-3,-2),pl1=pt(1,-2),pl2=pt(1,3),pl3=pt(-3,3);
@@ -1766,6 +1849,7 @@ function drawMinimap(){
     for(const n of townNpcs){const q=pt(n.wx,n.wy);ellipse(mctx,q.x,q.y,2.2,2.2,n.accent,'#141218',0.8);}
     const hp=pt(cryptHatch.wx,cryptHatch.wy);mctx.fillStyle='#c084fc';mctx.fillRect(hp.x-2.2,hp.y-2.2,4.4,4.4);
     const wp=pt(wellPos.wx,wellPos.wy);ellipse(mctx,wp.x,wp.y,2.2,2.2,'#6fa3c7');
+    const gp=pt(townGate.wx,townGate.wy);mctx.fillStyle='#e6c67c';mctx.fillRect(gp.x-2.2,gp.y-2.2,4.4,4.4);
   }
 
   for(const a of ambientFauna){
@@ -1785,7 +1869,7 @@ function drawMinimap(){
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle=currentFloor==='crypt'?'#131118':'#1d241c';ctx.fillRect(0,0,W,H);
-  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:currentFloor==='overworld'?OVERWORLD_BOUND:TOWN_BOUND;
 
   // Draw back-to-front by isometric row so tile bevels overlap correctly.
   const townDecorations=[];
@@ -1793,7 +1877,7 @@ function drawScene(){
     const b=sum-a;if(b<-15||b>15)continue;
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
     const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):Math.abs(a)<=bound&&Math.abs(b)<=bound;
-    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
+    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':currentFloor==='overworld'?'overworld':getTownTileType(a,b));
     const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
     if(currentFloor==='crypt'&&inside&&useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
       const tileIndex=Math.floor(environmentHash(a,b,5)*environmentGroundNames.length);
@@ -1807,6 +1891,11 @@ function drawScene(){
         const flora=floraRoll>0.991?'flora_fern':'flora_shroom_a';
         drawEnvironmentSprite(flora,Math.round(q.x-36),Math.round(q.y-72),72,72);
       }
+    }else if(currentFloor==='overworld'&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
+      const cell=overworldTiles.get(a+','+b)||{path:false,ground:0.5};
+      const tileName=cell.path?'overworld_r1_c5':cell.ground>0.78?'overworld_r2_c2':'overworld_r2_c1';
+      drawTownSprite(tileName,Math.round(q.x-48),Math.round(q.y-24),96,48);
+      if(!cell.path&&environmentHash(a,b,41)>0.94){const prop=environmentHash(a,b,43)>0.5?'overworld_r7_c2':'overworld_r8_c3';townDecorations.push({wx:a,wy:b,name:prop,height:38});}
     }else if(currentFloor==='town'&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
       // Preserve the town's designed path/grass regions. Select the atlas tile
       // by the existing procedural terrain classification, not per-cell randomness.
@@ -1830,7 +1919,7 @@ function drawScene(){
   }
 
   const list=[];
-  if(currentFloor==='town'&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
+  if((currentFloor==='town'||currentFloor==='overworld')&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
     for(const deco of townDecorations){
       const q=worldToScreen(deco.wx,deco.wy);
       list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.name,q.x,q.y+10,deco.height)});
@@ -1857,12 +1946,17 @@ function drawScene(){
       list.push({sortY:wallDepth,draw:()=>drawCryptWall(wall)});
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
+  }else if(currentFloor==='overworld'){
+    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
+    const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);list.push({sortY:rp.y,draw:()=>{ellipse(ctx,rp.x,rp.y,23,10,'#191620');ellipse(ctx,rp.x,rp.y,17,7.5,null,'#e6c67c',1.5);}});
   }else{
     for(const rk of rockLayout){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
     for(const bs of bushLayout){const q=worldToScreen(bs.wx,bs.wy);list.push({sortY:q.y,draw:()=>drawBush(q.x,q.y,bs)});}
     for(const t of treeLayout){const q=worldToScreen(t.wx,t.wy);list.push({sortY:q.y,draw:()=>drawTree(q.x,q.y,t)});}
     for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
+    const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
+    list.push({sortY:gate.y,draw:()=>{if(gateNear)ellipse(ctx,gate.x,gate.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,gate.x,gate.y,23,10,'#302a25');ctx.strokeStyle='#9b7950';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(gate.x-16,gate.y-2);ctx.lineTo(gate.x+16,gate.y-2);ctx.stroke();ctx.fillStyle='#d2b979';ctx.font='700 9px system-ui';ctx.textAlign='center';ctx.fillText('MEADOW',gate.x,gate.y-18);}});
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
@@ -1900,7 +1994,7 @@ function frame(t){
     updateCryptCombatAndAi(dt);
     const prevNear=nearTarget?nearTarget.id:null;nearTarget=findNearestLandmark();const curNear=nearTarget?nearTarget.id:null;
     if(nearTarget){zoneEl.textContent=nearTarget.label.toUpperCase();interactBtn.textContent=nearTarget.btnLabel||'ENTER';interactBtn.classList.add('active');if(curNear!==prevNear)sfx.prompt();}
-    else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT · DEPTH '+DungeonManager.depth:'ASHEN CROSSING';interactBtn.classList.remove('active');}
+    else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT · DEPTH '+DungeonManager.depth:currentFloor==='overworld'?'ASHEN MEADOW':'ASHEN CROSSING';interactBtn.classList.remove('active');}
     drawScene();
   }catch(err){
     zoneEl.textContent='ERR: '+(err&&err.message?err.message:'LOOP');
