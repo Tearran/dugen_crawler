@@ -1,0 +1,530 @@
+{
+  "source": "assets/overworld.webp",
+  "source_size": [
+    1024,
+    1024
+  ],
+  "grid": {
+    "columns": 8,
+    "rows": 8
+  },
+  "cell_size": [
+    128,
+    128
+  ],
+  "extraction": "Each sprite occupies one 128x128 source cell. Draw directly from the source atlas with Canvas drawImage source rectangles.",
+  "sprites": [
+    {
+      "name": "overworld_r1_c1",
+      "category": "ground",
+      "x": 0,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c2",
+      "category": "ground",
+      "x": 128,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c3",
+      "category": "ground",
+      "x": 256,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c4",
+      "category": "ground",
+      "x": 384,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c5",
+      "category": "ground",
+      "x": 512,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c6",
+      "category": "ground",
+      "x": 640,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c7",
+      "category": "ground",
+      "x": 768,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r1_c8",
+      "category": "ground",
+      "x": 896,
+      "y": 0,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c1",
+      "category": "ground",
+      "x": 0,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c2",
+      "category": "ground",
+      "x": 128,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c3",
+      "category": "ground",
+      "x": 256,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c4",
+      "category": "ground",
+      "x": 384,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c5",
+      "category": "ground",
+      "x": 512,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c6",
+      "category": "ground",
+      "x": 640,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c7",
+      "category": "ground",
+      "x": 768,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r2_c8",
+      "category": "ground",
+      "x": 896,
+      "y": 128,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c1",
+      "category": "ground_decorations",
+      "x": 0,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c2",
+      "category": "ground_decorations",
+      "x": 128,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c3",
+      "category": "ground_decorations",
+      "x": 256,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c4",
+      "category": "ground_decorations",
+      "x": 384,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c5",
+      "category": "ground_decorations",
+      "x": 512,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c6",
+      "category": "ground_decorations",
+      "x": 640,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c7",
+      "category": "ground_decorations",
+      "x": 768,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r3_c8",
+      "category": "ground_decorations",
+      "x": 896,
+      "y": 256,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c1",
+      "category": "ground_decorations",
+      "x": 0,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c2",
+      "category": "ground_decorations",
+      "x": 128,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c3",
+      "category": "ground_decorations",
+      "x": 256,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c4",
+      "category": "ground_decorations",
+      "x": 384,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c5",
+      "category": "ground_decorations",
+      "x": 512,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c6",
+      "category": "ground_decorations",
+      "x": 640,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c7",
+      "category": "ground_decorations",
+      "x": 768,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r4_c8",
+      "category": "ground_decorations",
+      "x": 896,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c1",
+      "category": "buildings_and_trees",
+      "x": 0,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c2",
+      "category": "buildings_and_trees",
+      "x": 128,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c3",
+      "category": "buildings_and_trees",
+      "x": 256,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c4",
+      "category": "buildings_and_trees",
+      "x": 384,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c5",
+      "category": "buildings_and_trees",
+      "x": 512,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c6",
+      "category": "buildings_and_trees",
+      "x": 640,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c7",
+      "category": "buildings_and_trees",
+      "x": 768,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r5_c8",
+      "category": "buildings_and_trees",
+      "x": 896,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c1",
+      "category": "buildings_and_trees",
+      "x": 0,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c2",
+      "category": "buildings_and_trees",
+      "x": 128,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c3",
+      "category": "buildings_and_trees",
+      "x": 256,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c4",
+      "category": "buildings_and_trees",
+      "x": 384,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c5",
+      "category": "buildings_and_trees",
+      "x": 512,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c6",
+      "category": "buildings_and_trees",
+      "x": 640,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c7",
+      "category": "buildings_and_trees",
+      "x": 768,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r6_c8",
+      "category": "buildings_and_trees",
+      "x": 896,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c1",
+      "category": "vegetation_and_props",
+      "x": 0,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c2",
+      "category": "vegetation_and_props",
+      "x": 128,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c3",
+      "category": "vegetation_and_props",
+      "x": 256,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c4",
+      "category": "vegetation_and_props",
+      "x": 384,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c5",
+      "category": "vegetation_and_props",
+      "x": 512,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c6",
+      "category": "vegetation_and_props",
+      "x": 640,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c7",
+      "category": "vegetation_and_props",
+      "x": 768,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r7_c8",
+      "category": "vegetation_and_props",
+      "x": 896,
+      "y": 768,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c1",
+      "category": "vegetation_and_props",
+      "x": 0,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c2",
+      "category": "vegetation_and_props",
+      "x": 128,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c3",
+      "category": "vegetation_and_props",
+      "x": 256,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c4",
+      "category": "vegetation_and_props",
+      "x": 384,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c5",
+      "category": "vegetation_and_props",
+      "x": 512,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c6",
+      "category": "vegetation_and_props",
+      "x": 640,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c7",
+      "category": "vegetation_and_props",
+      "x": 768,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "overworld_r8_c8",
+      "category": "vegetation_and_props",
+      "x": 896,
+      "y": 896,
+      "width": 128,
+      "height": 128
+    }
+  ]
+}

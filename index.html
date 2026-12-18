@@ -1106,11 +1106,11 @@ const groundSprites=(()=>{
 
 // Environmental atlas: 8 columns x 8 rows, each sprite in a 128x128 cell.
 const environmentAtlas = new Image();
-environmentAtlas.src = 'assets/environmental.webp';
+environmentAtlas.src = 'assets/underworld.webp';
 
 // Outdoor town ground atlas: environmental.webp remains dedicated to crypt assets.
 const townAtlas = new Image();
-townAtlas.src = 'assets/ground_tiles.webp';
+townAtlas.src = 'assets/overworld.webp';
 const TOWN_GROUND_NAMES = Array.from({length:16},(_,i)=>'town_ground_'+i);
 const TOWN_PATCH_NAMES = Array.from({length:16},(_,i)=>'town_patch_'+i);
 const townTileBounds=new Map();
