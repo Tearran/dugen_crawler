@@ -237,6 +237,16 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="tip-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
       <div class="setting-row">
+        <div><div class="setting-title">Debug Tools</div><div class="setting-sub">Collision, anchors &amp; layout diagnostics</div></div>
+        <button id="debug-menu-btn" class="toggle-btn" type="button">OPEN</button>
+      </div>
+    </div>
+    <div id="debug-view" class="settings-list" style="display:none">
+      <div class="setting-row">
+        <div><div class="setting-title">Debug Tools</div><div class="setting-sub">Developer overlays and alignment tools</div></div>
+        <button id="debug-back-btn" class="toggle-btn" type="button">BACK</button>
+      </div>
+      <div class="setting-row">
         <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
@@ -906,9 +916,18 @@ const UI=(()=>{
 
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
-UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>updateAlignReadout());
+UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
 $('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
+
+function showSettingsView(view){
+  const main=$('opt-drawer').querySelector('.settings-list');
+  const debug=$('debug-view');
+  main.style.display=view==='main'?'flex':'none';
+  debug.style.display=view==='debug'?'flex':'none';
+}
+$('debug-menu-btn').addEventListener('click',()=>{showSettingsView('debug');sfx.ui();});
+$('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.ui();});
 
 function updateAlignReadout(){
   const d=BUILDING_DEFS[$('bldg-select').value];
