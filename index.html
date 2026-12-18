@@ -812,11 +812,11 @@ function talkToWarden(){
   const q=questState.ashesBelow;
   if(q.status==='available'){
     openQuestDialog('A Warden’s Request',
-      'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\\n\\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 ASH.',
+      'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\n\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 ASH.',
       [{label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: Ashes Below');sfx.ui('equip');}},
        {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
-    openQuestDialog('Ashes Below',`The crypt is still unsettled. Defeat two creatures and return to me.\\n\\nProgress: ${q.kills}/2`,
+    openQuestDialog('Ashes Below',`The crypt is still unsettled. Defeat two creatures and return to me.\n\nProgress: ${q.kills}/2`,
       [{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
     openQuestDialog('Ashes Below · Return','You have done what I asked. The crypt is quiet—for now. Take this payment, and keep your blade ready.',
