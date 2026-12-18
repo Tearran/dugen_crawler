@@ -1499,7 +1499,7 @@ function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
   if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}
-  ellipse(ctx,x,y-72,4,4,npc.accent);
+  if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
 }
