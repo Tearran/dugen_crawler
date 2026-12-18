@@ -938,7 +938,7 @@ function updateAlignReadout(){
   $('align-readout').textContent=`${$('bldg-select').value}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
 $('sprite-toggle').addEventListener('click',()=>{
-  useCharacterSprites=!useCharacterSprites;
+  useSpriteSheets=!useCharacterSprites;
   $('sprite-toggle').textContent=useCharacterSprites?'ON':'OFF';
   $('sprite-toggle').classList.toggle('active',useCharacterSprites);
   sfx.ui();showToast(useCharacterSprites?'Character sprites: ON':'Procedural characters: ON');
