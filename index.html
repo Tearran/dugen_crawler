@@ -1575,12 +1575,16 @@ function drawScene(){
         drawEnvironmentSprite(flora,Math.round(q.x-36),Math.round(q.y-72),72,72);
       }
     }else if(currentFloor==='town'&&inside&&townAtlas.complete&&townAtlas.naturalWidth){
-      const tileIndex=Math.floor(environmentHash(a,b,71)*TOWN_GROUND_NAMES.length);
+      // Preserve the town's designed path/grass regions. Select the atlas tile
+      // by the existing procedural terrain classification, not per-cell randomness.
+      const townTileByType={
+        grass:0,          // lush meadow
+        forest_grass:4,   // mossy forest floor with roots
+        dirt:5,           // packed dirt
+        cobble:7          // stone-edged dirt path
+      };
+      const tileIndex=townTileByType[kind]??0;
       drawTownSprite(TOWN_GROUND_NAMES[tileIndex],drawX,drawY,96,96);
-      if(environmentHash(a,b,83)>0.91){
-        const patchIndex=Math.floor(environmentHash(a,b,89)*TOWN_PATCH_NAMES.length);
-        drawTownSprite(TOWN_PATCH_NAMES[patchIndex],drawX,drawY,96,96);
-      }
     }else{
       const sp=groundSprites.getSprite(kind,a,b);
       ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
