@@ -1387,6 +1387,32 @@ function updateAmbientFauna(dt){
   }
 }
 
+function findCryptPathStep(startX,startY,targetX,targetY){
+  const sx=Math.round(startX),sy=Math.round(startY);
+  const tx=Math.round(targetX),ty=Math.round(targetY);
+  const start=cryptCellKey(sx,sy),goal=cryptCellKey(tx,ty);
+  if(!cryptFloorCells.has(start)||!cryptFloorCells.has(goal))return null;
+  if(start===goal)return {x:tx,y:ty};
+  const queue=[[sx,sy]],cameFrom=new Map([[start,null]]);
+  const directions=[[1,0],[-1,0],[0,1],[0,-1]];
+  let found=false;
+  for(let head=0;head<queue.length&&!found;head++){
+    const [x,y]=queue[head];
+    for(const [dx,dy] of directions){
+      const nx=x+dx,ny=y+dy,key=cryptCellKey(nx,ny);
+      if(cameFrom.has(key)||!cryptFloorCells.has(key))continue;
+      cameFrom.set(key,cryptCellKey(x,y));
+      if(key===goal){found=true;break;}
+      queue.push([nx,ny]);
+    }
+  }
+  if(!found)return null;
+  let key=goal,previous=cameFrom.get(key);
+  while(previous&&previous!==start){key=previous;previous=cameFrom.get(key);}
+  const [x,y]=key.split(',').map(Number);
+  return {x,y};
+}
+
 function updateCryptCombatAndAi(dt){
   if(attackCooldown>0)attackCooldown=Math.max(0,attackCooldown-dt);
   if(swingTimer>0)swingTimer=Math.max(0,swingTimer-dt);
@@ -1404,17 +1430,35 @@ function updateCryptCombatAndAi(dt){
     if(d<=e.aggroRad&&d>PLAYER_COL_RAD+e.colRad+0.12){tx=wx;ty=wy;move=true;}
     else if(Math.hypot(e.homeX-e.wx,e.homeY-e.wy)>0.2)move=true;
     if(move){
-      const ang=Math.atan2(ty-e.wy,tx-e.wx),stepD=e.speed*dt;
-      const nx=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,e.wx+Math.cos(ang)*stepD));
-      const ny=Math.max(-CRYPT_BOUND+0.5,Math.min(CRYPT_BOUND-0.5,e.wy+Math.sin(ang)*stepD));
-      const res=resolveCircleList(nx,ny,e.colRad,[
-        {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
-        {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
-        ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
-        {x:wx,y:wy,r:PLAYER_COL_RAD}
-      ]);
-      const wallSafe=resolveCircleWalls(res.x,res.y,e.colRad,cryptWalls);
-      e.wx=wallSafe.x;e.wy=wallSafe.y;
+      // Follow the shortest route through connected floor cells instead of
+      // walking directly into walls. The waypoint is the next grid cell.
+      const waypoint=findCryptPathStep(e.wx,e.wy,tx,ty);
+      const goal=waypoint||{x:tx,y:ty};
+      const dx=goal.x-e.wx,dy=goal.y-e.wy,dist=Math.hypot(dx,dy);
+      const stepD=Math.min(e.speed*dt,dist);
+      if(dist>0.0001){
+        const vx=dx/dist*stepD,vy=dy/dist*stepD;
+        const blockers=[
+          {x:cryptExit.wx,y:cryptExit.wy,r:cryptExit.colRad},
+          {x:cryptDescend.wx,y:cryptDescend.wy,r:cryptDescend.colRad},
+          ...cryptEnemies.filter(o=>o.id!==e.id&&o.hp>0).map(o=>({x:o.wx,y:o.wy,r:o.colRad})),
+          {x:wx,y:wy,r:PLAYER_COL_RAD}
+        ];
+        const safeMove=(cx,cy)=>{
+          const wallSafe=resolveCircleWalls(cx,cy,e.colRad,cryptWalls);
+          const separated=resolveCircleList(wallSafe.x,wallSafe.y,e.colRad,blockers);
+          return isCryptFloorAt(separated.x,separated.y)?separated:null;
+        };
+        let next=safeMove(e.wx+vx,e.wy+vy);
+        if(!next){
+          // Try each axis separately so an edge contact can become a slide.
+          const slideX=safeMove(e.wx+vx,e.wy),slideY=safeMove(e.wx,e.wy+vy);
+          const movedX=slideX?Math.hypot(slideX.x-e.wx,slideX.y-e.wy):0;
+          const movedY=slideY?Math.hypot(slideY.x-e.wx,slideY.y-e.wy):0;
+          next=movedX>=movedY?slideX:slideY;
+        }
+        if(next){e.wx=next.x;e.wy=next.y;}
+      }
     }
     const movedX=e.wx-startX,movedY=e.wy-startY;
     e.moving=Math.hypot(movedX,movedY)>0.0005;
