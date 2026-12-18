@@ -1481,18 +1481,13 @@ function drawNpcSprite(x,y,npc,isNear){
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
 }
 
-function drawCryptWall(wall,playerScreenX,playerScreenY){
+function drawCryptWall(wall){
   const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
-  const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
-  const top=Math.min(a.y,b.y)-70,bottom=Math.max(a.y,b.y);
-  const overlapsPlayer=right>playerScreenX-36&&left<playerScreenX+36&&bottom>playerScreenY-76&&top<playerScreenY+12;
   const midX=(a.x+b.x)/2,midY=(a.y+b.y)/2;
-  // Boundary edges parallel to world Y and X use the matching atlas wall orientation.
+  // Sort walls by their floor contact point, just like characters and mobs.
+  // The wall sprite may extend upward, but its depth is determined at its base.
   const spriteName=Math.abs(wall.ax-wall.bx)<0.001?'wall_left':'wall_right';
-  ctx.save();
-  if(overlapsPlayer)ctx.globalAlpha=0.06;
   const wallScale=0.62,wallSize=128*wallScale;
-  // Lower the atlas sprite so its visible stone footing meets the floor.
   const wallBottom=midY+13;
   if(!drawEnvironmentSprite(spriteName,midX-wallSize/2,wallBottom-wallSize,wallSize,wallSize)){
     ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();
@@ -1500,7 +1495,6 @@ function drawCryptWall(wall,playerScreenX,playerScreenY){
     ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y-15);ctx.lineTo(a.x,a.y-15);ctx.closePath();
     ctx.fillStyle='#514a5c';ctx.fill();ctx.strokeStyle='#777083';ctx.lineWidth=1;ctx.stroke();
   }
-  ctx.restore();
 }
 
 function drawCryptPillar(x,y,pt){
@@ -1671,10 +1665,10 @@ function drawScene(){
     list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
     const dn=worldToScreen(cryptDescend.wx,cryptDescend.wy),nearDown=nearTarget&&nearTarget.id==='crypt_descend';
     list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
-    const playerScreenX=W/2,playerScreenY=H*0.42;
     for(const wall of cryptWalls){
       const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
-      list.push({sortY:Math.max(a.y,b.y)+8,draw:()=>drawCryptWall(wall,playerScreenX,playerScreenY)});
+      const wallDepth=(a.y+b.y)/2+13;
+      list.push({sortY:wallDepth,draw:()=>drawCryptWall(wall)});
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else{
