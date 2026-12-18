@@ -1511,7 +1511,7 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  if(useCharacterSprites&&sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
+  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
@@ -1548,7 +1548,7 @@ function drawEnemy(x,y,e){
   const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
   ellipse(ctx,x,y+2,16,7,'#09070ba8');
   if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
-  if(useCharacterSprites&&cryptMobAtlas.complete&&cryptMobAtlas.naturalWidth){
+  if(useSpriteSheets&&cryptMobAtlas.complete&&cryptMobAtlas.naturalWidth){
     const isSkeleton=e.name==='Ash Stalker';
     const row=isSkeleton?0:3;
     const angle=Math.atan2(wy-e.wy,wx-e.wx);
