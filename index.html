@@ -247,7 +247,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="debug-back-btn" class="toggle-btn" type="button">BACK</button>
       </div>
       <div class="setting-row">
-        <div><div class="setting-title">Character Sprites</div><div class="setting-sub">Use sprite artwork instead of procedural figures</div></div>
+        <div><div class="setting-title">Sprite Sheets</div><div class="setting-sub">Toggle all character, building and environment atlases</div></div>
         <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
       <div class="setting-row">
@@ -379,7 +379,7 @@ const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
 const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
-let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useCharacterSprites=true,walkPhase=0;
+let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false},keys={};
@@ -735,7 +735,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
   c.save();
   c.translate(ox,oy);
 
-  if(useCharacterSprites&&sheet.complete&&sheet.naturalWidth>0){
+  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     const frameRow=swingProg>0?1:(moving?1:0);
     const strideFrame=moving?Math.floor(phase/(Math.PI*0.5))%4:0;
     const frameCol=colForScreenDirection[dir];
@@ -1090,7 +1090,7 @@ function getTownTileBounds(cellIndex){
   return bounds;
 }
 function drawTownAtlasCell(cellIndex,x,y,w,h){
-  if(!townAtlas.complete||!townAtlas.naturalWidth||cellIndex<0||cellIndex>=TOWN_ATLAS_COLS*TOWN_ATLAS_ROWS)return false;
+  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||cellIndex<0||cellIndex>=TOWN_ATLAS_COLS*TOWN_ATLAS_ROWS)return false;
   const cellX=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W,cellY=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
   const crop=getTownTileBounds(cellIndex);
   ctx.drawImage(townAtlas,cellX+crop.x*TOWN_CELL_W/128,cellY+crop.y*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),crop.w*TOWN_CELL_W/128,crop.h*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),x,y,w,h);
@@ -1103,7 +1103,7 @@ function drawTownSprite(name,x,y,w=96,h=48){
   return drawTownAtlasCell((isPatch?16:0)+index,x,y,w,h);
 }
 function drawTownDecoration(cellIndex,centerX,baseY,height){
-  if(!townAtlas.complete||!townAtlas.naturalWidth)return false;
+  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth)return false;
   const crop=getTownTileBounds(cellIndex);
   const sourceW=crop.w*TOWN_CELL_W/128,sourceH=crop.h*TOWN_CELL_H/Math.ceil(TOWN_CELL_H);
   const width=height*(sourceW/sourceH);
@@ -1117,7 +1117,7 @@ function environmentHash(a,b,salt=0){
   return n-Math.floor(n);
 }
 function drawEnvironmentSprite(name,x,y,w=96,h=96){
-  if(!environmentAtlas.complete||!environmentAtlas.naturalWidth)return false;
+  if(!useSpriteSheets||!environmentAtlas.complete||!environmentAtlas.naturalWidth)return false;
   const index=ENVIRONMENT_SPRITE_NAMES.indexOf(name);
   if(index<0)return false;
   const sx=(index%8)*128,sy=Math.floor(index/8)*128;
@@ -1432,11 +1432,14 @@ function drawIsoWallBlock(x,y,isCrypt,isPillar){
 
 function drawBuildingSprite(x,y,b){
   const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-  if(buildingSheet.complete&&buildingSheet.naturalWidth>0){
+  if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth>0){
     const cw=buildingSheet.naturalWidth/3,ch=buildingSheet.naturalHeight/2,s=def.scale*b.scale;
     const dw=Math.round(cw*s),dh=Math.round(ch*s),dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(buildingSheet,def.col*cw,def.row*ch,cw,ch,dx,dy,dw,dh);
     if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.footprintHalfW,def.footprintHalfD,'#38bdf8');drawBoxDebug(b.wx,b.wy,def.footprintHalfW+def.triggerPadding,def.footprintHalfD+def.triggerPadding,'#f0d18a99');}
+  }else{
+    // Simple procedural building placeholder when sprite sheets are disabled.
+    drawIsoWallBlock(x,y,false,true);
   }
 }
 
@@ -1641,7 +1644,7 @@ function drawScene(){
     const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):Math.abs(a)<=bound&&Math.abs(b)<=bound;
     const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
     const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
-    if(currentFloor==='crypt'&&inside&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
+    if(currentFloor==='crypt'&&inside&&useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
       const tileIndex=Math.floor(environmentHash(a,b,5)*ENVIRONMENT_GROUND_NAMES.length);
       drawEnvironmentSprite(ENVIRONMENT_GROUND_NAMES[tileIndex],drawX,drawY,96,96);
       if(environmentHash(a,b,19)>0.82){
@@ -1653,7 +1656,7 @@ function drawScene(){
         const flora=floraRoll>0.991?'flora_fern':'flora_shroom_a';
         drawEnvironmentSprite(flora,Math.round(q.x-36),Math.round(q.y-72),72,72);
       }
-    }else if(currentFloor==='town'&&inside&&townAtlas.complete&&townAtlas.naturalWidth){
+    }else if(currentFloor==='town'&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
       // Preserve the town's designed path/grass regions. Select the atlas tile
       // by the existing procedural terrain classification, not per-cell randomness.
       const townTileByType={
@@ -1679,7 +1682,7 @@ function drawScene(){
   }
 
   const list=[];
-  if(currentFloor==='town'&&townAtlas.complete&&townAtlas.naturalWidth){
+  if(currentFloor==='town'&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
     for(const deco of townDecorations){
       const q=worldToScreen(deco.wx,deco.wy);
       list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.cell,q.x,q.y+10,deco.height)});
