@@ -129,6 +129,21 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .quest-dialog-actions button{min-height:42px;padding:0 15px;border-radius:7px;border:1px solid #a78b56;background:#29232c;color:#f3e4c3;font-size:12px;font-weight:700;letter-spacing:.4px}
 .quest-dialog-actions button.primary{background:linear-gradient(180deg,#705326,#3b2b18);border-color:#f0d18a;color:#fff0c4}
 .quest-dialog-actions button:active{transform:scale(.97)}
+#quest-dialog.merchant-mode .quest-dialog-card{width:min(620px,100%);max-height:min(82dvh,760px);display:flex;flex-direction:column;padding:0;overflow:hidden;border-color:#9b7845;background:linear-gradient(145deg,#332a22,#19171a 58%);}
+#quest-dialog.merchant-mode .merchant-head{padding:17px 19px 13px;background:linear-gradient(110deg,#493522,#25202a);border-bottom:1px solid #8f704b;}
+#quest-dialog.merchant-mode .quest-dialog-title{margin-top:5px;font-size:21px;}
+#quest-dialog.merchant-mode .quest-dialog-text{margin:0;padding:12px 19px;color:#cbbd9f;font-size:12px;}
+.merchant-balance{padding:8px 19px;color:#f0d18a;font-size:12px;font-weight:800;letter-spacing:.6px;border-block:1px solid #6e593c66;background:#151319;}
+.merchant-list{overflow-y:auto;min-height:0;padding:8px 12px;display:flex;flex-direction:column;gap:6px;}
+.merchant-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid #67543c88;border-radius:7px;background:linear-gradient(90deg,#302a2b,#211e23);}
+.merchant-item-name{font-size:13px;font-weight:800;color:#f0e2c4;}
+.merchant-item-meta{font-size:10px;color:#aa9a7c;margin-top:3px;}
+.merchant-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.merchant-actions button{min-height:36px;padding:0 10px;border-radius:6px;border:1px solid #a58a58;background:#2c2925;color:#f1dfb9;font-size:10px;font-weight:800;}
+.merchant-actions button.sell{background:linear-gradient(180deg,#66502d,#382a1b);border-color:#d0ad69;}
+.merchant-actions button.salvage{background:linear-gradient(180deg,#42344e,#28202f);border-color:#9b7bb0;}
+#quest-dialog.merchant-mode .quest-dialog-actions{margin:0;padding:10px 14px;border-top:1px solid #6e593c66;justify-content:flex-end;}
+@media(max-width:480px){.merchant-row{grid-template-columns:1fr;}.merchant-actions{justify-content:flex-start;}#quest-dialog.merchant-mode .quest-dialog-card{max-height:86dvh;}}
 
 #interact-btn{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 48px);width:68px;height:68px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:10px;font-weight:700;letter-spacing:.7px;box-shadow:0 6px 18px #000b,0 0 12px #e68a2e44;cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transform:scale(.88);transition:opacity .18s ease,transform .18s ease;z-index:11}
 #interact-btn.active{opacity:1;pointer-events:auto;transform:scale(1)}
@@ -344,9 +359,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <div id="toast"></div>
 <div id="quest-dialog" role="dialog" aria-modal="true" aria-labelledby="quest-dialog-title">
   <div class="quest-dialog-card">
-    <div class="quest-dialog-kicker">ASHEN CROSSING · WARDEN'S HALL</div>
-    <div id="quest-dialog-title" class="quest-dialog-title">A Warden's Request</div>
+    <div class="merchant-head"><div class="quest-dialog-kicker" id="quest-dialog-kicker">ASHEN CROSSING · WARDEN'S HALL</div>
+    <div id="quest-dialog-title" class="quest-dialog-title">A Warden's Request</div></div>
     <div id="quest-dialog-text" class="quest-dialog-text"></div>
+    <div id="merchant-balance" class="merchant-balance" style="display:none"></div>
+    <div id="merchant-list" class="merchant-list" style="display:none"></div>
     <div id="quest-dialog-actions" class="quest-dialog-actions"></div>
   </div>
 </div>
@@ -530,7 +547,7 @@ let cryptRocks=[
 const townNpcs=[
   {id:'innkeeper',name:'Maren · Innkeeper',wx:3.1,wy:-4.3,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
   {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:3.9,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
-  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:4.1,wy:4.2,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
+  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:6.0,wy:5.9,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
   {id:'warden_npc',name:'Aldric · Warden',wx:-4.1,wy:-3.4,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
 ];
 
@@ -806,7 +823,7 @@ function renderQuests(){
   </div>`;}).join('');
 }
 
-function closeQuestDialog(){$('quest-dialog').classList.remove('open');}
+function closeQuestDialog(){$('quest-dialog').classList.remove('open','merchant-mode');$('merchant-list').style.display='none';$('merchant-balance').style.display='none';$('quest-dialog-actions').style.display='flex';$('quest-dialog-kicker').textContent="ASHEN CROSSING · WARDEN'S HALL";}
 function openQuestDialog(title,message,actions){
   $('quest-dialog-title').textContent=title;
   $('quest-dialog-text').textContent=message;
@@ -837,13 +854,33 @@ function talkToBlacksmith(){
 
 function merchantSellPrice(item){if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
 function openMerchantTrade(){
-  const actions=[];let count=0;
-  bagSlots.forEach((entry,index)=>{if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;count++;const price=merchantSellPrice(item);
-    actions.push({label:`SELL 1 ${item.name} · ${price} COINS`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;p.coins+=price;saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Sold ${item.name} for ${price} Coins`);sfx.ui('equip');}});
-    if(item.slot)actions.push({label:`SALVAGE 1 ${item.name} · 1 EMBER SHARD`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;addItemToBag('ash_shard',1);syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Salvaged ${item.name} into an Ember Shard`);sfx.ui('equip');}});
-  });
-  if(!count)actions.push({label:'NOTHING TO TRADE',run:closeQuestDialog});actions.push({label:'CLOSE',run:closeQuestDialog});
-  openQuestDialog('Bram · Quartermaster','Sell unwanted items for Coins, or salvage unequipped equipment into an Ember Shard. Each action processes one item.',actions);
+  const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions');
+  dialog.classList.add('merchant-mode');
+  $('quest-dialog-kicker').textContent='ASHEN CROSSING · QUARTERMASTER';
+  $('quest-dialog-title').textContent='Bram’s Trading Post';
+  $('quest-dialog-text').textContent='Sell unwanted gear and supplies for Coins, or salvage equipment into Ember Shards.';
+  $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='none';
+  function refresh(){
+    $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';let count=0;
+    bagSlots.forEach((entry,index)=>{
+      if(!entry||entry.qty<=0)return;
+      const item=ITEMS[entry.itemId];if(!item)return;count++;
+      const row=document.createElement('div');row.className='merchant-row';
+      const info=document.createElement('div');
+      const name=document.createElement('div');name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
+      const meta=document.createElement('div');meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
+      const controls=document.createElement('div');controls.className='merchant-actions';
+      const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+merchantSellPrice(item)+' COINS';
+      sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;p.coins+=merchantSellPrice(item);saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
+      controls.appendChild(sell);
+      if(item.slot){const salvage=document.createElement('button');salvage.className='salvage';salvage.textContent='SALVAGE · 1 SHARD';salvage.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;addItemToBag('ash_shard',1);syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');refresh();});controls.appendChild(salvage);}
+      row.append(info,controls);list.appendChild(row);
+    });
+    if(!count){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent='Your bag is empty. Nothing to trade.';list.appendChild(empty);}
+  }
+  refresh();actions.innerHTML='';
+  const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);
+  dialog.classList.add('open');
 }
 
 function talkToWarden(){
