@@ -433,15 +433,17 @@ const stick={x:0,y:0,down:false},keys={};
 const sheet=new Image();
 sheet.src='assets/actor_mannequin.webp';
 const buildingSheet=new Image();
-buildingSheet.src='assets/1797470301064.png';
+buildingSheet.src='assets/structures.webp';
 
+const STRUCTURE_CELL_W=buildingSheet.naturalWidth/4;
+const STRUCTURE_CELL_H=buildingSheet.naturalHeight/4;
 const BUILDING_DEFS={
-  inn:{col:0,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
-  general_store:{col:1,row:0,anchorX:0.5,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
-  blacksmith:{col:2,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
-  town_hall:{col:0,row:1,anchorX:0.5,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
-  chapel:{col:1,row:1,anchorX:0.5,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
-  house:{col:2,row:1,anchorX:0.5,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'}
+  inn:{col:1,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
+  general_store:{col:2,row:0,anchorX:0.5,anchorY:0.86,scale:0.44,baseScale:0.44,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
+  blacksmith:{col:3,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
+  town_hall:{col:2,row:1,anchorX:0.5,anchorY:0.88,scale:0.52,baseScale:0.52,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
+  chapel:{col:0,row:1,anchorX:0.5,anchorY:0.86,scale:0.48,baseScale:0.48,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
+  house:{col:0,row:0,anchorX:0.5,anchorY:0.86,scale:0.42,baseScale:0.42,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'}
 };
 
 const townLayout=[
@@ -1484,7 +1486,7 @@ function drawIsoWallBlock(x,y,isCrypt,isPillar){
 function drawBuildingSprite(x,y,b){
   const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
   if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth>0){
-    const cw=buildingSheet.naturalWidth/3,ch=buildingSheet.naturalHeight/2,s=def.scale*b.scale;
+    const cw=buildingSheet.naturalWidth/4,ch=buildingSheet.naturalHeight/4,s=def.scale*b.scale;
     const dw=Math.round(cw*s),dh=Math.round(ch*s),dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
     ctx.imageSmoothingEnabled=false;ctx.drawImage(buildingSheet,def.col*cw,def.row*ch,cw,ch,dx,dy,dw,dh);
     if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.footprintHalfW,def.footprintHalfD,'#38bdf8');drawBoxDebug(b.wx,b.wy,def.footprintHalfW+def.triggerPadding,def.footprintHalfD+def.triggerPadding,'#f0d18a99');}
