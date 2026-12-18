@@ -1511,14 +1511,30 @@ function drawCryptPillar(x,y,pt){
   if(alignMode)drawCircleDebug(pt.wx,pt.wy,pt.colRad,'#fb923c');
 }
 
+const cryptMobAtlas=new Image();
+cryptMobAtlas.src='assets/crypt_mobs.webp';
+
 function drawEnemy(x,y,e){
   const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
   ellipse(ctx,x,y+2,16,7,'#09070ba8');
   if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
-  ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
-  ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
+  if(cryptMobAtlas.complete&&cryptMobAtlas.naturalWidth){
+    const isSkeleton=e.name==='Ash Stalker';
+    const row=isSkeleton?0:3;
+    const angle=Math.atan2(wy-e.wy,wx-e.wx);
+    const direction=(Math.round(angle/(Math.PI/4))+8)%8;
+    const frameW=cryptMobAtlas.naturalWidth/8,frameH=cryptMobAtlas.naturalHeight/6;
+    const drawW=66,drawH=66;
+    ctx.save();
+    if(e.hitFlash>0)ctx.filter='brightness(1.8)';
+    ctx.drawImage(cryptMobAtlas,direction*frameW,row*frameH,frameW,frameH,x-drawW/2,y-drawH+8,drawW,drawH);
+    ctx.restore();
+  }else{
+    ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
+    ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
+  }
   const bw=28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
-  ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,y-42,bw,4);ctx.fillStyle='#d9483b';ctx.fillRect(x-bw/2,y-42,bw*pct,4);
+  ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,y-72,bw,4);ctx.fillStyle='#d9483b';ctx.fillRect(x-bw/2,y-72,bw*pct,4);
   if(alignMode)drawCircleDebug(e.wx,e.wy,e.colRad,'#f87171');
 }
 
