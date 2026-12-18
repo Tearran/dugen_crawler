@@ -111,10 +111,17 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .setting-sub{font-size:9px;color:#b8a582;margin-top:1px}
 .toggle-btn{height:32px;min-width:56px;background:#2a2530;border:1px solid #8f774999;color:#ead9b5;font-size:9.5px;font-weight:700;letter-spacing:.6px;border-radius:6px;cursor:pointer}
 .toggle-btn.active{background:linear-gradient(180deg,#473924,#2b2216);border-color:#f0d18a;color:#ffe6a6}
-.align-box{background:#18151d;border:1px solid #6d5b3d77;border-radius:8px;padding:8px 10px;color:#ead9b5;font-size:10px}
-.align-box select,.align-box button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:4px 7px;font-size:10px;cursor:pointer}
-.nudge-row{display:flex;align-items:center;gap:4px;margin-top:6px;flex-wrap:wrap}
-#align-readout{margin-top:5px;font-family:monospace;font-size:9.5px;color:#cbb587}
+.move-tool-popup{display:none;position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 72px);z-index:45;width:min(286px,calc(100vw - 24px));padding:10px;background:linear-gradient(180deg,#29232eF5,#17141bf7);border:1px solid #c4a76b;border-radius:10px;box-shadow:0 10px 32px #000c;color:#ead9b5;font-size:11px}
+.move-tool-popup.open{display:block}
+.move-tool-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.move-tool-head strong{display:block;color:#ffe6a6;font-size:12px}
+.move-tool-head span{display:block;color:#b8a582;font-size:9px;margin-top:2px}
+#move-tool-close{width:26px;height:26px;border:1px solid #8f774988;border-radius:6px;background:#2a2530;color:#f3e4c3;font-size:18px;line-height:1;cursor:pointer}
+.move-tool-popup label{display:block;margin-bottom:4px;color:#d8c49b}
+.move-tool-popup select,.move-tool-popup .nudge-row button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:6px 7px;font-size:10px;cursor:pointer}
+.move-tool-popup select{width:100%}
+.nudge-row{display:flex;align-items:center;gap:4px;margin-top:7px;flex-wrap:wrap}
+#align-readout{margin-top:7px;padding-top:6px;border-top:1px solid #6d5b3d77;font-family:monospace;font-size:9.5px;color:#cbb587}
 
 /* Toast, Interact, Joystick & Tip */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:10px;letter-spacing:.7px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 14px #000b;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;white-space:nowrap;z-index:16}
@@ -326,34 +333,42 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
-      <div class="align-box">
-        <div>
-          <label for="bldg-select">Building Tune:</label>
-          <select id="bldg-select">
-            <option value="inn">Ashfall Inn</option>
-            <option value="general_store">Relic &amp; Sundries</option>
-            <option value="blacksmith">Cinder Forge</option>
-            <option value="town_hall">Warden Hall</option>
-            <option value="chapel">Saint’s Chapel</option>
-            <option value="house">Stone Cottage</option>
-            <option value="portal">Waygate</option>
-          </select>
-        </div>
-        <div class="nudge-row">
-          <button type="button" data-dx="-4">← -4</button>
-          <button type="button" data-dx="-1">← -1</button>
-          <button type="button" data-dy="-4">↑ -4</button>
-          <button type="button" data-dy="4">↓ +4</button>
-          <button type="button" data-dx="1">+1 →</button>
-          <button type="button" data-dx="4">+4 →</button>
-          <button type="button" data-ds="-0.03">Scale -</button>
-          <button type="button" data-ds="0.03">Scale +</button>
-          <button type="button" id="reset-offset">Reset</button>
-        </div>
-        <div id="align-readout"></div>
+      <div class="setting-row">
+        <div><div class="setting-title">Move Tool</div><div class="setting-sub">Open a floating editor without hiding the world</div></div>
+        <button id="move-tool-open" class="toggle-btn" type="button">OPEN</button>
       </div>
     </div>
   </div>
+</div>
+
+<div id="move-tool-popup" class="move-tool-popup" role="dialog" aria-label="Structure move tool" aria-hidden="true">
+  <div class="move-tool-head">
+    <div><strong>Structure Move Tool</strong><span>Adjust position and size</span></div>
+    <button id="move-tool-close" type="button" aria-label="Close move tool">×</button>
+  </div>
+  <label for="bldg-select">Structure in this scene</label>
+  <select id="bldg-select">
+    <option value="inn">Ashfall Inn</option>
+    <option value="general_store">Relic &amp; Sundries</option>
+    <option value="blacksmith">Cinder Forge</option>
+    <option value="town_hall">Warden Hall</option>
+    <option value="chapel">Saint’s Chapel</option>
+    <option value="house">Stone Cottage</option>
+    <option value="portal">Waygate</option>
+    <option value="bridge">Town Bridge</option>
+  </select>
+  <div class="nudge-row">
+    <button type="button" data-dx="-4">← -4</button>
+    <button type="button" data-dx="-1">← -1</button>
+    <button type="button" data-dy="-4">↑ -4</button>
+    <button type="button" data-dy="4">↓ +4</button>
+    <button type="button" data-dx="1">+1 →</button>
+    <button type="button" data-dx="4">+4 →</button>
+    <button type="button" data-ds="-0.03">Scale −</button>
+    <button type="button" data-ds="0.03">Scale +</button>
+    <button type="button" id="reset-offset">Reset</button>
+  </div>
+  <div id="align-readout"></div>
 </div>
 
 <div id="toast"></div>
@@ -501,6 +516,7 @@ const BUILDING_DEFS={
   portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
 };
 
+const bridgeTune={ox:0,oy:0,scale:1};
 const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
@@ -1127,9 +1143,13 @@ function showSettingsView(view){
 $('debug-menu-btn').addEventListener('click',()=>{showSettingsView('debug');sfx.ui();});
 $('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.ui();});
 
+function getSelectedTune(){
+  const key=$('bldg-select').value;
+  return key==='bridge'?bridgeTune:BUILDING_DEFS[key];
+}
 function updateAlignReadout(){
-  const d=BUILDING_DEFS[$('bldg-select').value];
-  $('align-readout').textContent=`${$('bldg-select').value}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
+  const key=$('bldg-select').value,d=getSelectedTune();
+  $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
 $('sprite-toggle').addEventListener('click',()=>{
   useSpriteSheets=!useSpriteSheets;
@@ -1142,14 +1162,30 @@ $('align-toggle').addEventListener('click',()=>{
   sfx.ui();showToast(alignMode?'Overlays: ON':'Overlays: OFF');
 });
 $('bldg-select').addEventListener('change',updateAlignReadout);
-$('opt-drawer').querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>btn.addEventListener('click',()=>{
-  const d=BUILDING_DEFS[$('bldg-select').value];
+$('move-tool-open').addEventListener('click',()=>{
+  $('move-tool-popup').classList.add('open');
+  $('move-tool-popup').setAttribute('aria-hidden','false');
+  UI.close('opt');updateAlignReadout();sfx.ui();
+});
+$('move-tool-close').addEventListener('click',()=>{
+  $('move-tool-popup').classList.remove('open');
+  $('move-tool-popup').setAttribute('aria-hidden','true');sfx.ui();
+});
+$('move-tool-popup').querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>btn.addEventListener('click',()=>{
+  const key=$('bldg-select').value,d=getSelectedTune();
   if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
   if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
-  if(btn.dataset.ds)d.scale=Math.max(0.25,Math.min(0.85,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
+  if(btn.dataset.ds){
+    const min=key==='bridge'?0.5:0.25,max=key==='bridge'?1.5:0.85;
+    d.scale=Math.max(min,Math.min(max,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
+  }
   sfx.ui();updateAlignReadout();
 }));
-$('reset-offset').addEventListener('click',()=>{const d=BUILDING_DEFS[$('bldg-select').value];d.ox=0;d.oy=44;d.scale=d.baseScale;sfx.ui();updateAlignReadout();});
+$('reset-offset').addEventListener('click',()=>{
+  const key=$('bldg-select').value,d=getSelectedTune();
+  d.ox=0;d.oy=key==='bridge'?0:44;d.scale=key==='bridge'?1:d.baseScale;
+  sfx.ui();updateAlignReadout();
+});
 
 syncHudBars();renderGearAndInventory();renderQuests();
 
@@ -2013,7 +2049,7 @@ function drawScene(){
     for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
     const gate=worldToScreen(townGate.wx,12),gateNear=nearTarget&&nearTarget.id==='town_gate';
-    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('bridge',gate.x,gate.y+18,232,232);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y+2,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
+    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('bridge',gate.x+bridgeTune.ox,gate.y+18+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y+2,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
