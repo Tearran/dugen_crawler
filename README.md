@@ -1,43 +1,47 @@
-# Dugen Crawler
+# Sanctum of Ash
 
-A small, playable town prototype built with HTML Canvas, CSS and vanilla JavaScript.
+A browser-based, top-down action RPG in active development.
 
-## Run
+The project is being built as a solo-first adventure, with exploration, combat, equipment, items, crafting, quests, and a growing world. The longer-term direction includes optional co-op play, but multiplayer is not implemented yet.
 
-Open `index.html` in a modern browser, or serve this directory with a static HTTP server. It is suitable for GitHub Pages. There is no build step, backend or external library.
+## Run the game
+
+The game uses HTML, CSS, JavaScript, Canvas, and local JSON/image assets. There is no build step or framework.
+
+Because the game loads sprite manifests and other assets, run it through a local web server rather than opening `index.html` directly.
+
+For example, from the project directory:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open [http://localhost:8000](http://localhost:8000) in a modern browser.
+
+The project can also be hosted on a static web host such as GitHub Pages.
 
 ## Controls
 
-- Desktop: WASD or arrow keys to move; click nearby town objects to interact.
-- Mobile: use the on-screen joystick; tap nearby town objects.
-- Pack: inspect, equip, use or drop items.
-- Tasks: view and accept the town delivery job.
-- Attack: strike the training dummy at close range.
-- Ability: release an expanding area damage field around the player.
-- Save: write progress to versioned browser storage. The game loads a valid save automatically.
+- **Move:** WASD or arrow keys.
+- **Interact:** E or Space when near an interaction.
+- **Mobile:** use the on-screen joystick and touch controls.
 
-## Implemented
+Some controls and interface details may change during development.
 
-- 2:1 dimetric-style town ground, three buildings, task board, training dummy, herb patch, ore vein and road toward future dungeon content.
-- Camera follow, depth sorting, keyboard and touch movement, building collision and tap interaction.
-- Starter clothing, leather armour, hammer, three healing potions and one ability potion.
-- Separate item definitions and UUID item instances. Items retain their identity as they move between inventory, equipment and merchant stock.
-- Equipment slots for body armour, weapon and trinket.
-- Healing and energy consumables.
-- Copper, silver and gold denominations represented as a single integer currency balance.
-- Merchant stock, limited merchant funds, configurable 30% markup, 25% resale value and a transaction ledger.
-- Reusable timed damage-volume implementation with shape, expansion, duration, tick interval, damage and target filtering. Ability visuals are rendered separately from damage application.
-- Town activity flags, an accepted, repeatable herb-gathering and delivery job, and progress tracking for the tutorial activities, including talking, equipping, trading, attacking, using consumables, gathering, delivery and exploration.
-- Versioned localStorage save/load with structural validation and recovery from invalid save data.
+## Development
 
-## Known limitations
+This is an evolving game project, not a finished release. Features, balance, art, maps, and interface are actively being built and revised.
 
-- This is a town prototype, not a complete RPG. There are no dungeon levels, hostile enemies, character classes, sound, animations beyond the test ability field, or online co-op.
-- The task system currently demonstrates the town tutorial and one gather-and-deliver job; it is not yet a general-purpose quest editor.
-- Resource nodes become available again after a short delay while the page remains open.
-- Graphics are readable placeholder shapes, not final art.
-- Browser storage is local to the browser and device. Clearing site data removes local saves.
+Art assets are stored in `assets/`. Sprite atlas definitions are maintained in JSON manifests alongside their related asset folders. The game reads these manifests at runtime so sprite regions and names can be adjusted without hardcoding atlas coordinates throughout the renderer.
 
-## Testing status
+There is currently no formal release schedule or compatibility guarantee. Saves are stored locally in the browser and may not remain compatible between development versions.
 
-JavaScript syntax and a simulated browser run were checked after the rebuild. The simulation verified startup, Pack opening, hammer equipping, saving, keyboard movement and area-ability damage to the dummy. Functional testing in a real Android browser has not yet been completed.
+## Project structure
+
+- `index.html` — game interface, rendering, and game logic.
+- `assets/` — sprite atlases and related art.
+- `assets/*/manifest.json` — named sprite and animation-frame definitions.
+
+## Contributing and feedback
+
+Development is currently focused on building and testing the core game. Bug reports, gameplay feedback, and suggestions are welcome through the repository's GitHub issues.
