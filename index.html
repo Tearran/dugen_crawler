@@ -1152,11 +1152,15 @@ function resolveWorldCollisions(wx,wy){
       else if(canY)x=current.wx;
       else{x=current.wx;y=current.wy;}
     }
+    // Crypt wall segments are physical obstacles, not just artwork.
+    const againstWalls=resolveCircleWalls(x,y,PLAYER_COL_RAD,cryptWalls);
+    x=againstWalls.x;y=againstWalls.y;
+    // Keep the player on carved floor after wall collision resolution.
+    if(!isCryptFloorAt(x,y)){x=current.wx;y=current.wy;}
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
       ...cryptEnemies.filter(e=>e.hp>0).map(e=>({x:e.wx,y:e.wy,r:e.colRad}))
     ]);
     x=pushed.x;y=pushed.y;
-    // Never allow obstacle resolution to push the player off the carved floor.
     if(!isCryptFloorAt(x,y)){x=current.wx;y=current.wy;}
     return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,y))};
   }
@@ -1541,7 +1545,7 @@ function drawPlayer(x,y){
     ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,swingAng-0.65,swingAng+0.65);ctx.stroke();ctx.restore();
   }
   const {wx,wy}=getWorldCoords();
-  if(currentFloor==='crypt'||alignMode)drawCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
+  if(alignMode)drawCircleDebug(wx,wy,PLAYER_TRIG_RAD,'#f0d18a99',true);
   if(alignMode)drawCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80');
 }
 
