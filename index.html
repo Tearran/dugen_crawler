@@ -542,7 +542,7 @@ const ambientFauna=[
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
 const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'Old South Bridge',action:'Travel to the Ashen Meadow'};
-const overworldReturn={wx:0,wy:-13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
+const overworldReturn={wx:0,wy:13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
 let cryptDescend={wx:5.5,wy:5.5,radius:1.45,colRad:0.45,label:'Lower Stairwell',action:'Descend deeper'};
@@ -1342,16 +1342,16 @@ function generateOverworld(){
   try{const saved=JSON.parse(localStorage.getItem('sanctum-overworld-'+OVERWORLD_ID)||'{}');if(saved.seed===overworldSeed)overworldHarvested=new Set(saved.harvested||[]);}catch(err){console.warn('Overworld save could not be read.',err);}
   // Stable tile and prop rolls: the same world seed and area ID always recreate this map.
   for(let x=-OVERWORLD_BOUND;x<=OVERWORLD_BOUND;x++)for(let y=-OVERWORLD_BOUND;y<=OVERWORLD_BOUND;y++){
-    const path=Math.abs(x-y*0.15)<1.35||Math.abs(y+13.5)<1.2;
+    const path=Math.abs(x-y*0.15)<1.35||Math.abs(y-13.5)<1.2;
     const roll=rand();overworldTiles.set(x+','+y,{path,ground:roll});
   }
-  for(let i=0;i<13;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy+13.5)<3)wy+=4;trees.push({wx,wy,kind:'tree',id:'wood-'+i,colRad:0.38,scale:0.9+rand()*0.35});}
+  for(let i=0;i<13;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy-13.5)<3)wy-=4;trees.push({wx,wy,kind:'tree',id:'wood-'+i,colRad:0.38,scale:0.9+rand()*0.35});}
   for(let i=0;i<11;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy+13.5)<3)wy+=4;rocks.push({wx,wy,kind:'rock',id:'ore-'+i,colRad:0.32,scale:0.85+rand()*0.3});}
   overworldResources=[...trees,...rocks];
 }
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 function enterOverworld(){
-  velX=velY=0;generateOverworld();currentFloor='overworld';p.x=(0-(-13.5))*48;p.y=(0+(-13.5))*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow');
+  velX=velY=0;generateOverworld();currentFloor='overworld';p.x=(0-13.5)*48;p.y=(0+13.5)*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){saveOverworld();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 function harvestOverworldResource(node){
