@@ -191,7 +191,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <div id="status-panel">
       <div class="bar-row"><span class="bar-label">HP</span><div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div><span id="hp-val" class="bar-val">100</span></div>
       <div class="bar-row"><span class="bar-label">ASH</span><div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div><span id="ash-val" class="bar-val">65</span></div>
-      <div class="stat-mini"><span id="atk-stat">ATK 14</span><span id="def-stat">DEF 10</span></div>
+      <div class="stat-mini"><span id="atk-stat">ATK 14</span><span id="def-stat">DEF 10</span><span id="coin-stat">COIN 50</span></div>
     </div>
     <div id="quest-mini" role="button" tabindex="0" aria-label="Expand Quest Log">
       <div class="quest-mini-top"><span>📜 QUESTS</span><span id="quest-mini-count">0/3</span></div>
@@ -235,7 +235,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
       <span id="drawer-atk">ATK 14</span>
       <span id="drawer-def">DEF 10</span>
       <span id="drawer-hp">HP 75/100</span>
-      <span id="drawer-ash">ASH 65/100</span>
+      <span id="drawer-ash">ASH 65/100</span><span id="drawer-coins">COIN 50</span>
     </div>
     <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
@@ -267,12 +267,12 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     </div>
     <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
       <div class="drawer-stats">
-        <span id="craft-ash">ASH 65</span>
+        <span id="craft-ash">ASH 65</span><span id="craft-coins">COIN 50</span>
         <span id="craft-shard">SHARD ×2</span>
         <span id="craft-relic">RELIC ×1</span>
       </div>
       <div id="craft-list" class="craft-list"></div>
-      <div id="craft-detail">Use Ember Shards, Ash, and Crypt Relics to forge upgrades and draughts.</div>
+      <div id="craft-detail">Use Coins, Ember Shards, and Crypt Relics to forge upgrades and draughts.</div>
     </div>
   </div>
 </div>
@@ -450,7 +450,10 @@ let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,a
 const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
 let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set();
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
-const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
+const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
+const COIN_STORAGE_KEY="sanctum-coins-v1";
+try{const savedCoins=Number(localStorage.getItem(COIN_STORAGE_KEY));if(Number.isFinite(savedCoins)&&savedCoins>=0)p.coins=Math.floor(savedCoins);}catch(err){console.warn("Coin balance could not be loaded.",err);}
+function saveCoins(){try{localStorage.setItem(COIN_STORAGE_KEY,String(p.coins));}catch(err){console.warn("Coin balance could not be saved.",err);}}
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
@@ -473,9 +476,9 @@ loadSpriteManifest('assets/actors/manifest.json',actorFrames,'frames');
 
 const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
-  general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
-  blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
-  town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
+  general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'ASH replenished (+15)',ash:15},
+  blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'ASH replenished (+20)',ash:20,sound:'forge'},
+  town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'ASH replenished (+10)',ash:10},
   chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
   house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
   portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
@@ -526,9 +529,9 @@ let cryptRocks=[
 
 const townNpcs=[
   {id:'innkeeper',name:'Maren · Innkeeper',wx:3.1,wy:-4.3,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
-  {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:3.9,col:1,accent:'#d9483b',sound:'forge',actionText:'Tempered edge (+20 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
-  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:4.1,wy:4.2,col:4,accent:'#6fa3c7',actionText:'Ash rations (+15 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
-  {id:'warden_npc',name:'Aldric · Warden',wx:-4.1,wy:-3.4,col:6,accent:'#c084fc',sound:'blessing',actionText:'Sanctum lore (+10 ASH)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
+  {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:3.9,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
+  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:4.1,wy:4.2,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
+  {id:'warden_npc',name:'Aldric · Warden',wx:-4.1,wy:-3.4,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
 ];
 
 const ambientFauna=[
@@ -713,7 +716,7 @@ const ITEMS={
   sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
   ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
-  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',ash:30,desc:'Crafting reagent & +30 ASH.'},
+  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',desc:'A warm crafting reagent recovered from salvaged equipment.'},
   crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
@@ -726,10 +729,10 @@ const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{ite
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 
 const RECIPES=[
-  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
-  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
-  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2},
-  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
+  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',coinCost:15,shardCost:1,relicCost:0},
+  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',coinCost:25,shardCost:2,relicCost:1},
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',coinCost:30,shardCost:2,relicCost:2},
+  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',coinCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -764,7 +767,7 @@ function syncHudBars(){
   $('ash-val').textContent=Math.round(p.ash);
   $('atk-stat').textContent=`ATK ${atk}`;$('def-stat').textContent=`DEF ${def}`;
   $('drawer-atk').textContent=`ATK ${atk}`;$('drawer-def').textContent=`DEF ${def}`;
-  $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;
+  $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
 }
 
 function useQuickHeal(){
@@ -786,7 +789,7 @@ function getQuestEntries(){
   const roadText={available:'Not accepted',accepted:`${r.wood}/3 Ashwood · ${r.ore}/3 Iron Ore`,ready:'Return to Torin',complete:'Recipe unlocked'};
   const progress=q.status==='available'?0:q.status==='complete'?2:q.kills;
   return [
-    {id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt and defeat two creatures. Return to him when the crypt is clear.',reward:'+40 ASH from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status},
+    {id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt and defeat two creatures. Return to him when the crypt is clear.',reward:'+40 Coins from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status},
     {id:'roadside-materials',title:'The Road Beyond',desc:'Help Torin gather 3 Ashwood and 3 Iron Ore from the Ashen Meadow, then return to the blacksmith.',reward:'Unlocks the Warden’s Edge recipe',cur:Math.min(3,r.wood)+Math.min(3,r.ore),max:6,prog:roadText[r.status],status:r.status}
   ];
 }
@@ -826,7 +829,7 @@ function talkToBlacksmith(){
   }else if(q.status==='accepted'){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
-    openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and ASH.',[
+    openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and Coins.',[
       {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
@@ -836,18 +839,18 @@ function merchantSellPrice(item){if(item.slot)return Math.max(8,(item.atk||0)*2+
 function openMerchantTrade(){
   const actions=[];let count=0;
   bagSlots.forEach((entry,index)=>{if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;count++;const price=merchantSellPrice(item);
-    actions.push({label:`SELL 1 ${item.name} · ${price} ASH`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;p.ash=Math.min(p.maxAsh,p.ash+price);syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Sold ${item.name} for ${price} ASH`);sfx.ui('equip');}});
+    actions.push({label:`SELL 1 ${item.name} · ${price} COINS`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;p.coins+=price;saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Sold ${item.name} for ${price} Coins`);sfx.ui('equip');}});
     if(item.slot)actions.push({label:`SALVAGE 1 ${item.name} · 1 EMBER SHARD`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;addItemToBag('ash_shard',1);syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Salvaged ${item.name} into an Ember Shard`);sfx.ui('equip');}});
   });
   if(!count)actions.push({label:'NOTHING TO TRADE',run:closeQuestDialog});actions.push({label:'CLOSE',run:closeQuestDialog});
-  openQuestDialog('Bram · Quartermaster','Sell unwanted items for ASH, or salvage unequipped equipment into an Ember Shard. Each action processes one item.',actions);
+  openQuestDialog('Bram · Quartermaster','Sell unwanted items for Coins, or salvage unequipped equipment into an Ember Shard. Each action processes one item.',actions);
 }
 
 function talkToWarden(){
   const q=questState.ashesBelow;
   if(q.status==='available'){
     openQuestDialog('A Warden’s Request',
-      'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\n\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 ASH.',
+      'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\n\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 Coins.',
       [{label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: Ashes Below');sfx.ui('equip');}},
        {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
@@ -855,8 +858,8 @@ function talkToWarden(){
       [{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
     openQuestDialog('Ashes Below · Return','You have done what I asked. The crypt is quiet—for now. Take this payment, and keep your blade ready.',
-      [{label:'CLAIM 40 ASH',primary:true,run:()=>{
-        p.ash=Math.min(p.maxAsh,p.ash+40);q.status='complete';renderQuests();syncHudBars();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · +40 ASH');
+      [{label:'CLAIM 40 COINS',primary:true,run:()=>{
+        p.coins+=40;saveCoins();q.status='complete';renderQuests();syncHudBars();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · +40 Coins');
       }},{label:'LATER',run:closeQuestDialog}]);
   }else{
     openQuestDialog('A Warden’s Thanks','You have my thanks. The crypt is quieter because of you.',
@@ -981,22 +984,22 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
-function canCraft(r){return r.unlocked!==false&&p.ash>=r.ashCost&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
+function canCraft(r){return r.unlocked!==false&&p.coins>=(r.coinCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
-  $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;
+  $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
   $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')}`;
   const list=$('craft-list');list.innerHTML='';
   for(const r of RECIPES){
     if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.ashCost&&`${r.ashCost} ASH`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+    const costs=[r.coinCost&&`${r.coinCost} Coins`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
       if(!canCraft(r))return;
       if(!addItemToBag(r.outputId,r.outputQty)){sfx.ui();showToast('Bag full');return;}
-      p.ash=Math.max(0,p.ash-r.ashCost);
+      p.coins=Math.max(0,p.coins-(r.coinCost||0));saveCoins();
       if(r.shardCost)consumeItem('ash_shard',r.shardCost);
       if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
       
