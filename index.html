@@ -1590,23 +1590,20 @@ function drawCryptPillar(x,y,pt){
   if(alignMode)drawCircleDebug(pt.wx,pt.wy,pt.colRad,'#fb923c');
 }
 
-const cryptMobAtlas=new Image();
-cryptMobAtlas.src='assets/crypt_mobs.webp';
-
 function drawEnemy(x,y,e){
   const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
   ellipse(ctx,x,y+2,16,7,'#09070ba8');
   if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
-  if(useSpriteSheets&&cryptMobAtlas.complete&&cryptMobAtlas.naturalWidth){
-    const isSkeleton=e.name==='Ash Stalker';
-    const row=isSkeleton?0:3;
+  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
+    // Crypt enemies use the same shared humanoid base atlas as the player and NPCs.
+    // Keep the current facing calculation; movement and attack animation are a later pass.
     const angle=Math.atan2(wy-e.wy,wx-e.wx);
     const direction=(Math.round(angle/(Math.PI/4))+8)%8;
-    const frameW=cryptMobAtlas.naturalWidth/8,frameH=cryptMobAtlas.naturalHeight/6;
-    const drawW=66,drawH=66;
+    const frameW=sheet.naturalWidth/8,frameH=sheet.naturalHeight/5;
+    const drawW=76,drawH=72;
     ctx.save();
     if(e.hitFlash>0)ctx.filter='brightness(1.8)';
-    ctx.drawImage(cryptMobAtlas,direction*frameW,row*frameH,frameW,frameH,x-drawW/2,y-drawH+8,drawW,drawH);
+    ctx.drawImage(sheet,direction*frameW,0,frameW,frameH,x-drawW/2,y-drawH+4,drawW,drawH);
     ctx.restore();
   }else{
     ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
