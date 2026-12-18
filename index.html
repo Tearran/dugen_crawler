@@ -579,7 +579,8 @@ const ambientFauna=[
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
 const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'South Bridge',action:'Cross to the Ashen Meadow'};
-const overworldReturn={wx:0,wy:13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
+// The meadow connection sits on the screen-right edge (dimetric east corner).
+const overworldReturn={wx:13.5,wy:-13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
 let cryptDescend={wx:5.5,wy:5.5,radius:1.45,colRad:0.45,label:'Lower Stairwell',action:'Descend deeper'};
@@ -1439,7 +1440,11 @@ function generateOverworld(){
 }
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 function enterOverworld(){
-  velX=velY=0;generateOverworld();currentFloor='overworld';p.x=(0-13.5)*48;p.y=(0+13.5)*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow');
+  velX=velY=0;generateOverworld();currentFloor='overworld';
+  // Arrive just inside the bridge on the same right-hand edge as the return trigger.
+  p.x=(overworldReturn.wx-overworldReturn.wy)*48;
+  p.y=(overworldReturn.wx+overworldReturn.wy)*24;
+  nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){saveOverworld();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 function harvestOverworldResource(node){
@@ -2041,7 +2046,13 @@ function drawScene(){
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='overworld'){
     for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
-    const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);list.push({sortY:rp.y,draw:()=>{ellipse(ctx,rp.x,rp.y,23,10,'#191620');ellipse(ctx,rp.x,rp.y,17,7.5,null,'#e6c67c',1.5);}});
+    const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);
+    list.push({sortY:rp.y+8,draw:()=>{
+      drawStructureSprite('bridge',rp.x+bridgeTune.ox,rp.y+18+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale);
+      ellipse(ctx,rp.x,rp.y,23,10,'#191620');
+      ellipse(ctx,rp.x,rp.y,17,7.5,null,'#e6c67c',1.5);
+      if(alignMode){drawCircleDebug(overworldReturn.wx,overworldReturn.wy,overworldReturn.colRad,'#fb923c');drawCircleDebug(overworldReturn.wx,overworldReturn.wy,overworldReturn.radius,'#f0d18a99',true);}
+    }});
   }else{
     for(const rk of rockLayout){const q=worldToScreen(rk.wx,rk.wy);list.push({sortY:q.y,draw:()=>drawRock(q.x,q.y,rk)});}
     for(const bs of bushLayout){const q=worldToScreen(bs.wx,bs.wy);list.push({sortY:q.y,draw:()=>drawBush(q.x,q.y,bs)});}
