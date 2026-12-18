@@ -247,6 +247,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="debug-back-btn" class="toggle-btn" type="button">BACK</button>
       </div>
       <div class="setting-row">
+        <div><div class="setting-title">Character Sprites</div><div class="setting-sub">Use sprite artwork instead of procedural figures</div></div>
+        <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
         <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
@@ -375,7 +379,7 @@ const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
 const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
 
-let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,walkPhase=0;
+let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useCharacterSprites=true,walkPhase=0;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false},keys={};
@@ -731,7 +735,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
   c.save();
   c.translate(ox,oy);
 
-  if(sheet.complete&&sheet.naturalWidth>0){
+  if(useCharacterSprites&&sheet.complete&&sheet.naturalWidth>0){
     const frameRow=swingProg>0?1:(moving?1:0);
     const strideFrame=moving?Math.floor(phase/(Math.PI*0.5))%4:0;
     const frameCol=colForScreenDirection[dir];
@@ -933,6 +937,12 @@ function updateAlignReadout(){
   const d=BUILDING_DEFS[$('bldg-select').value];
   $('align-readout').textContent=`${$('bldg-select').value}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
+$('sprite-toggle').addEventListener('click',()=>{
+  useCharacterSprites=!useCharacterSprites;
+  $('sprite-toggle').textContent=useCharacterSprites?'ON':'OFF';
+  $('sprite-toggle').classList.toggle('active',useCharacterSprites);
+  sfx.ui();showToast(useCharacterSprites?'Character sprites: ON':'Procedural characters: ON');
+});
 $('align-toggle').addEventListener('click',()=>{
   alignMode=!alignMode;$('align-toggle').textContent=alignMode?'ON':'OFF';$('align-toggle').classList.toggle('active',alignMode);
   sfx.ui();showToast(alignMode?'Overlays: ON':'Overlays: OFF');
@@ -1498,7 +1508,7 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  if(sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}
+  if(useCharacterSprites&&sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
@@ -1535,7 +1545,7 @@ function drawEnemy(x,y,e){
   const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
   ellipse(ctx,x,y+2,16,7,'#09070ba8');
   if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
-  if(cryptMobAtlas.complete&&cryptMobAtlas.naturalWidth){
+  if(useCharacterSprites&&cryptMobAtlas.complete&&cryptMobAtlas.naturalWidth){
     const isSkeleton=e.name==='Ash Stalker';
     const row=isSkeleton?0:3;
     const angle=Math.atan2(wy-e.wy,wx-e.wx);
