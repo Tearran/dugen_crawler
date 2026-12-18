@@ -425,6 +425,7 @@ $('tip-toggle').addEventListener('click',()=>{
 const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
 const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
 const colForScreenDirection=[2,1,0,7,6,5,4,3];
+function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8;}
 
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
@@ -548,7 +549,7 @@ function createCryptEnemies(seed=1,depth=1){
     let wx=0,wy=0,tries=0;
     do{wx=-6.2+rand()*12.4;wy=-6.2+rand()*12.4;tries++;}
     while(tries<100&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.2||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<1.5)));
-    enemies.push({id:'e'+(i+1),name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*scale),maxHp:Math.round(type.hp*scale),atk:Math.round(type.atk*scale),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,color:type.color});
+    enemies.push({id:'e'+(i+1),name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*scale),maxHp:Math.round(type.hp*scale),atk:Math.round(type.atk*scale),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color});
   }
   return enemies;
 }
@@ -783,7 +784,7 @@ function renderQuests(){
 }
 
 // --- Sprite-Only Character & Gear Accents (No Double Body) ---
-function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swingAngle=0){
+function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swingAngle=0,showGear=true){
   const bob=moving?Math.abs(Math.sin(phase))*3*scale:0;
   const lunge=swingProg>0?Math.sin(swingProg*Math.PI)*4*scale:0;
   const ox=cx+Math.cos(swingAngle)*lunge;
@@ -813,21 +814,21 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
   }
 
   // Subtle equipped gear trim/accent cues anchored to the sprite
-  if(helmItem&&helmItem.trimCol){
+  if(showGear&&helmItem&&helmItem.trimCol){
     c.fillStyle=helmItem.trimCol;
     c.beginPath();c.arc(0,-42*scale,3.2*scale,0,Math.PI*2);c.fill();
   }
-  if(armorItem&&armorItem.trimCol){
+  if(showGear&&armorItem&&armorItem.trimCol){
     c.strokeStyle=armorItem.trimCol;
     c.lineWidth=1.4*scale;
     c.beginPath();c.arc(0,-22*scale,10*scale,Math.PI*0.15,Math.PI*0.85);c.stroke();
   }
-  if(relicItem){
+  if(showGear&&relicItem){
     const lx=-16*scale,ly=-18*scale+Math.sin(phase*1.5)*1.5*scale;
     c.fillStyle=relicItem.bladeCol||'#ffb347';
     c.beginPath();c.arc(lx,ly,3*scale,0,Math.PI*2);c.fill();
   }
-  if(weaponItem&&swingProg>0){
+  if(showGear&&weaponItem&&swingProg>0){
     const ang=swingAngle-0.75+swingProg*1.5;
     c.save();c.translate(0,-20*scale);c.rotate(ang);
     c.strokeStyle=weaponItem.bladeCol||'#e6c67c';
@@ -1390,7 +1391,8 @@ function updateCryptCombatAndAi(dt){
     if(e.hp<=0)continue;
     if(e.hitFlash>0)e.hitFlash=Math.max(0,e.hitFlash-dt);
     if(e.atkCd>0)e.atkCd=Math.max(0,e.atkCd-dt);
-    const d=Math.hypot(wx-e.wx,wy-e.wy);
+    if(e.attackAnim>0)e.attackAnim=Math.max(0,e.attackAnim-dt);
+    const d=Math.hypot(wx-e.wx,wy-e.wy),startX=e.wx,startY=e.wy;
     if(d<=PLAYER_TRIG_RAD+e.colRad&&d<bestD){bestD=d;nearest=e;}
     let tx=e.homeX,ty=e.homeY,move=false;
     if(d<=e.aggroRad&&d>PLAYER_COL_RAD+e.colRad+0.12){tx=wx;ty=wy;move=true;}
@@ -1408,8 +1410,12 @@ function updateCryptCombatAndAi(dt){
       const wallSafe=resolveCircleWalls(res.x,res.y,e.colRad,cryptWalls);
       e.wx=wallSafe.x;e.wy=wallSafe.y;
     }
+    const movedX=e.wx-startX,movedY=e.wy-startY;
+    e.moving=Math.hypot(movedX,movedY)>0.0005;
+    if(e.moving){e.dir=screenDirectionFromWorld(movedX,movedY);e.walkPhase+=dt*7.2;}
+    else{e.walkPhase=0;if(d<=e.aggroRad)e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);}
     if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
-      e.atkCd=1.15;
+      e.atkCd=1.15;e.attackAnim=0.18;e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
       p.hp=Math.max(0,p.hp-taken);syncHudBars();sfx.swing(false);showToast(`${e.name} -${taken} HP`);
       if(p.hp<=0){
@@ -1589,12 +1595,11 @@ function drawEnemy(x,y,e){
   ellipse(ctx,x,y+2,16,7,'#09070ba8');
   if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
-    // Crypt enemies use the same shared humanoid base atlas as the player and NPCs.
-    // Keep the current facing calculation; movement and attack animation are a later pass.
-    const angle=Math.atan2(wy-e.wy,wx-e.wx);
-    const direction=(Math.round(angle/(Math.PI/4))+8)%8;
-    const frame=actorFrames['idle_col_'+direction],drawW=76,drawH=72;
-    if(frame){ctx.save();if(e.hitFlash>0)ctx.filter='brightness(1.8)';ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);ctx.restore();}
+    const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
+    ctx.save();
+    if(e.hitFlash>0)ctx.filter='brightness(1.8)';
+    drawSpriteCharacter(ctx,x,y+2,0.95,e.dir??2,e.moving,e.walkPhase,swingProg,(e.dir??2)*(Math.PI/4),false);
+    ctx.restore();
   }else{
     ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
     ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
