@@ -431,7 +431,7 @@ const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100};
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
-sheet.src='assets/paladin-mannequin.png';
+sheet.src='assets/actor_mannequin.webp';
 const buildingSheet=new Image();
 buildingSheet.src='assets/1797470301064.png';
 
@@ -782,12 +782,15 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
   c.translate(ox,oy);
 
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
-    const frameRow=swingProg>0?1:(moving?1:0);
-    const strideFrame=moving?Math.floor(phase/(Math.PI*0.5))%4:0;
+    // Shared humanoid atlas: 8 directions across, 5 animation rows.
+    // Row 0 = idle, rows 1-2 = alternating walk frames, row 3 = action,
+    // row 4 = knockdown/death (reserved for future use).
+    const frameRow=swingProg>0?3:(moving?1+(Math.floor(phase/(Math.PI*0.5))%2):0);
     const frameCol=colForScreenDirection[dir];
-    const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/2,sz=64*scale;
+    const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/5;
+    const drawW=80*scale,drawH=72*scale;
     c.imageSmoothingEnabled=false;
-    c.drawImage(sheet,frameCol*fw,frameRow*fh,fw,fh,-sz/2,-sz+4*scale,sz,sz);
+    c.drawImage(sheet,frameCol*fw,frameRow*fh,fw,fh,-drawW/2,-drawH+4*scale,drawW,drawH);
   }else{
     c.fillStyle='#8c96a6';
     c.beginPath();c.roundRect(-10*scale,-28*scale,20*scale,26*scale,5*scale);c.fill();
@@ -1557,7 +1560,7 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,npc.col*64,0,64,64,x-40,y-74,80,80);}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
+  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/5,frameCol=colForScreenDirection[(npc.col||0)%8],drawW=80,drawH=72;ctx.drawImage(sheet,frameCol*fw,0,fw,fh,x-drawW/2,y-drawH+4,drawW,drawH);}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
