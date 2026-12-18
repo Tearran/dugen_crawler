@@ -2,132 +2,155 @@
   "atlas": "structures.webp",
   "width": 1254,
   "height": 1254,
-  "format": "WebP",
-  "colorMode": "RGBA",
-  "grid": {
-    "columns": 4,
-    "rows": 4,
-    "cellWidth": 313.5,
-    "cellHeight": 313.5,
-    "origin": "top-left",
-    "indexing": "zero-based row-major"
-  },
+  "columns": 4,
+  "rows": 4,
+  "cellWidth": 313.5,
+  "cellHeight": 313.5,
+  "coordinateSystem": "Zero-based row and column; source rectangles use fractional cell boundaries.",
   "sprites": [
     {
-      "index": 0,
       "name": "cottage",
-      "col": 0,
       "row": 0,
-      "usage": "small residential building"
+      "column": 0,
+      "x": 0,
+      "y": 0,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 1,
       "name": "inn",
-      "col": 1,
       "row": 0,
-      "usage": "town inn"
+      "column": 1,
+      "x": 313.5,
+      "y": 0,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 2,
       "name": "market",
-      "col": 2,
       "row": 0,
-      "usage": "market or general store"
+      "column": 2,
+      "x": 627,
+      "y": 0,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 3,
       "name": "forge",
-      "col": 3,
       "row": 0,
-      "usage": "blacksmith or forge"
+      "column": 3,
+      "x": 940.5,
+      "y": 0,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 4,
       "name": "chapel",
-      "col": 0,
       "row": 1,
-      "usage": "healer or chapel"
+      "column": 0,
+      "x": 0,
+      "y": 313.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 5,
       "name": "stable",
-      "col": 1,
       "row": 1,
-      "usage": "stable"
+      "column": 1,
+      "x": 313.5,
+      "y": 313.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 6,
       "name": "guildhall",
-      "col": 2,
       "row": 1,
-      "usage": "town hall or guildhall"
+      "column": 2,
+      "x": 627,
+      "y": 313.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 7,
       "name": "watchtower",
-      "col": 3,
       "row": 1,
-      "usage": "town watchtower"
+      "column": 3,
+      "x": 940.5,
+      "y": 313.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 8,
       "name": "portal",
-      "col": 0,
       "row": 2,
-      "usage": "magical portal"
+      "column": 0,
+      "x": 0,
+      "y": 627,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 9,
       "name": "waystone",
-      "col": 1,
       "row": 2,
-      "usage": "rune waystone"
+      "column": 1,
+      "x": 313.5,
+      "y": 627,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 10,
       "name": "shrine",
-      "col": 2,
       "row": 2,
-      "usage": "roadside shrine"
+      "column": 2,
+      "x": 627,
+      "y": 627,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 11,
       "name": "bridge",
-      "col": 3,
       "row": 2,
-      "usage": "stone road bridge"
+      "column": 3,
+      "x": 940.5,
+      "y": 627,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 12,
       "name": "town_gate",
-      "col": 0,
       "row": 3,
-      "usage": "town entrance gate"
+      "column": 0,
+      "x": 0,
+      "y": 940.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 13,
       "name": "lookout_post",
-      "col": 1,
       "row": 3,
-      "usage": "roadside lookout post"
+      "column": 1,
+      "x": 313.5,
+      "y": 940.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 14,
       "name": "campsite",
-      "col": 2,
       "row": 3,
-      "usage": "roadside campsite"
+      "column": 2,
+      "x": 627,
+      "y": 940.5,
+      "width": 313.5,
+      "height": 313.5
     },
     {
-      "index": 15,
       "name": "signpost",
-      "col": 3,
       "row": 3,
-      "usage": "direction signpost"
+      "column": 3,
+      "x": 940.5,
+      "y": 940.5,
+      "width": 313.5,
+      "height": 313.5
     }
-  ],
-  "notes": [
-    "Source cells are fractional 313.5 x 313.5 pixels because the 1254px atlas divides evenly into four columns and rows.",
-    "Draw using source rectangles; do not round the cell boundaries independently."
   ]
 }
