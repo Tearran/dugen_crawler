@@ -1155,8 +1155,7 @@ function drawTownDecoration(index,centerX,baseY,height){
   const crop=getTownTileBounds(index),width=height*(crop.w/crop.h);
   return drawTownAtlasCell(index,Math.round(centerX-width/2),Math.round(baseY-height),Math.round(width),Math.round(height));
 }
-const ENVIRONMENT_GROUND_NAMES=Object.values(environmentSprites).filter(sprite=>sprite.category==='ground').map(sprite=>sprite.name);
-const ENVIRONMENT_PATCH_NAMES=Object.values(environmentSprites).filter(sprite=>sprite.category==='patches').map(sprite=>sprite.name);
+function getEnvironmentSpriteNames(category){return Object.values(environmentSprites).filter(sprite=>sprite.category===category).map(sprite=>sprite.name);}
 function environmentHash(a,b,salt=0){const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;return n-Math.floor(n);}
 function drawEnvironmentSprite(name,x,y,w=96,h=96){
   const sprite=environmentSprites[name];
@@ -1680,10 +1679,10 @@ function drawScene(){
     const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
     const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
     if(currentFloor==='crypt'&&inside&&useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
-      const tileIndex=Math.floor(environmentHash(a,b,5)*ENVIRONMENT_GROUND_NAMES.length);
-      drawEnvironmentSprite(ENVIRONMENT_GROUND_NAMES[tileIndex],drawX,drawY,96,96);
+      const tileIndex=Math.floor(environmentHash(a,b,5)*getEnvironmentSpriteNames('ground').length);
+      drawEnvironmentSprite(getEnvironmentSpriteNames('ground')[tileIndex],drawX,drawY,96,96);
       if(environmentHash(a,b,19)>0.82){
-        const patch=ENVIRONMENT_PATCH_NAMES[Math.floor(environmentHash(a,b,31)*ENVIRONMENT_PATCH_NAMES.length)];
+        const patch=getEnvironmentSpriteNames('patches')[Math.floor(environmentHash(a,b,31)*getEnvironmentSpriteNames('patches').length)];
         drawEnvironmentSprite(patch,drawX,drawY,96,96);
       }
       const floraRoll=environmentHash(a,b,47);
