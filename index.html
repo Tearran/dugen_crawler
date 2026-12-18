@@ -118,6 +118,16 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 /* Toast, Interact, Joystick & Tip */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:10px;letter-spacing:.7px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 14px #000b;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;white-space:nowrap;z-index:16}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#quest-dialog{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;padding:22px;background:#08070bd9;touch-action:auto}
+#quest-dialog.open{display:flex}
+.quest-dialog-card{width:min(440px,100%);padding:20px;background:linear-gradient(180deg,#29232e,#17141b);border:1px solid #c4a76b;border-radius:12px;box-shadow:0 14px 42px #000e;color:#f3e4c3}
+.quest-dialog-kicker{font-size:10px;letter-spacing:1.3px;color:#d2b979;font-weight:700}
+.quest-dialog-title{font-size:19px;font-weight:800;margin-top:9px}
+.quest-dialog-text{font-size:14px;line-height:1.5;color:#d7c9aa;margin-top:12px;white-space:pre-line}
+.quest-dialog-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.quest-dialog-actions button{min-height:42px;padding:0 15px;border-radius:7px;border:1px solid #a78b56;background:#29232c;color:#f3e4c3;font-size:12px;font-weight:700;letter-spacing:.4px}
+.quest-dialog-actions button.primary{background:linear-gradient(180deg,#705326,#3b2b18);border-color:#f0d18a;color:#fff0c4}
+.quest-dialog-actions button:active{transform:scale(.97)}
 
 #interact-btn{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 48px);width:68px;height:68px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:10px;font-weight:700;letter-spacing:.7px;box-shadow:0 6px 18px #000b,0 0 12px #e68a2e44;cursor:pointer;touch-action:manipulation;opacity:0;pointer-events:none;transform:scale(.88);transition:opacity .18s ease,transform .18s ease;z-index:11}
 #interact-btn.active{opacity:1;pointer-events:auto;transform:scale(1)}
@@ -331,6 +341,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 </div>
 
 <div id="toast"></div>
+<div id="quest-dialog" role="dialog" aria-modal="true" aria-labelledby="quest-dialog-title">
+  <div class="quest-dialog-card">
+    <div class="quest-dialog-kicker">ASHEN CROSSING · WARDEN'S HALL</div>
+    <div id="quest-dialog-title" class="quest-dialog-title">A Warden's Request</div>
+    <div id="quest-dialog-text" class="quest-dialog-text"></div>
+    <div id="quest-dialog-actions" class="quest-dialog-actions"></div>
+  </div>
+</div>
 <button id="interact-btn" type="button">INSPECT</button>
 <div id="tip">Joystick or WASD/Arrows · Follow paths to NPCs, Forge, or Crypt</div>
 <div id="joy"><div id="knob"></div></div>
@@ -697,7 +715,7 @@ const ITEMS={
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=8;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},null,null,null];
-const questState={talkedNpcs:new Set(),cryptKills:0,craftedCount:0};
+const questState={ashesBelow:{status:'available',kills:0}};
 
 const RECIPES=[
   {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
@@ -754,33 +772,61 @@ function useQuickHeal(){
 $('quick-heal').addEventListener('click',useQuickHeal);
 
 function getQuestEntries(){
-  return [
-    {id:'q1',title:'Ashen Greeting',desc:'Speak with town NPCs around Ashen Crossing (Maren, Torin, Bram, Aldric).',reward:'Builds town ties & ASH',cur:Math.min(2,questState.talkedNpcs.size),max:2,prog:`${Math.min(2,questState.talkedNpcs.size)}/2 NPCs`},
-    {id:'q2',title:'Cleanse the Crypt',desc:'Descend the Crypt Hatch and defeat foes for Ember Shards & Crypt Relics.',reward:'Crypt Relics & Ember Shards',cur:Math.min(2,questState.cryptKills),max:2,prog:`${Math.min(2,questState.cryptKills)}/2 Foes`},
-    {id:'q3',title:'Ember Smithing',desc:'Open Cinder Forge inside Bag & Forge and craft gear or draughts.',reward:'Forged Gear & Draughts',cur:Math.min(1,questState.craftedCount),max:1,prog:`${Math.min(1,questState.craftedCount)}/1 Crafted`}
-  ];
+  const q=questState.ashesBelow;
+  const statusText={available:'Not accepted',accepted:`${q.kills}/2 creatures defeated`,ready:'Return to Aldric',complete:'Complete'};
+  const progress=q.status==='available'?0:q.status==='complete'?2:q.kills;
+  return [{id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt and defeat two creatures. Return to him when the crypt is clear.',reward:'+40 ASH from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status}];
 }
 
 function renderQuests(){
-  const entries=getQuestEntries();
-  const doneCount=entries.filter(q=>q.cur>=q.max).length;
-  const active=entries.find(q=>q.cur<q.max)||entries[entries.length-1];
+  const q=questState.ashesBelow,entry=getQuestEntries()[0];
+  const done=q.status==='complete';
+  const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100)));
+  $('quest-mini-count').textContent=done?'1/1':'0/1';
+  $('quest-mini-active').textContent=(done?'✓ ':'')+entry.title;
+  $('quest-mini-sub').textContent=done?'Quest complete':entry.prog;
+  $('qlog-summary').textContent=done?'1 / 1 Complete':entry.prog;
+  $('qlog-list').innerHTML=`<div class="qlog-card${done?' done':''}">
+    <div class="qlog-top"><span>${done?'✓':'•'} ${entry.title}</span><span class="qlog-badge">${done?'DONE':entry.prog}</span></div>
+    <div class="qlog-desc">${entry.desc}</div>
+    <div class="qlog-bar"><div class="qlog-fill" style="width:${pct}%"></div></div>
+    <div class="qlog-reward">Reward: ${entry.reward}</div>
+  </div>`;
+}
 
-  $('quest-mini-count').textContent=`${doneCount}/${entries.length}`;
-  $('quest-mini-active').textContent=(active.cur>=active.max?'✓ ':'')+active.title;
-  $('quest-mini-sub').textContent=active.cur>=active.max?'All quests complete · Tap':`${active.prog} · Tap log`;
-
-  $('qlog-summary').textContent=`${doneCount} / ${entries.length} Complete`;
-  $('qlog-list').innerHTML=entries.map(q=>{
-    const done=q.cur>=q.max;
-    const pct=Math.max(0,Math.min(100,Math.round(q.cur/q.max*100)));
-    return `<div class="qlog-card${done?' done':''}">
-      <div class="qlog-top"><span>${done?'✓':'•'} ${q.title}</span><span class="qlog-badge">${done?'DONE':q.prog}</span></div>
-      <div class="qlog-desc">${q.desc}</div>
-      <div class="qlog-bar"><div class="qlog-fill" style="width:${pct}%"></div></div>
-      <div class="qlog-reward">Loot / Goal: ${q.reward}</div>
-    </div>`;
-  }).join('');
+function closeQuestDialog(){$('quest-dialog').classList.remove('open');}
+function openQuestDialog(title,message,actions){
+  $('quest-dialog-title').textContent=title;
+  $('quest-dialog-text').textContent=message;
+  $('quest-dialog-actions').innerHTML='';
+  for(const action of actions){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=action.label;
+    if(action.primary)button.className='primary';
+    button.addEventListener('click',action.run);
+    $('quest-dialog-actions').appendChild(button);
+  }
+  $('quest-dialog').classList.add('open');
+}
+function talkToWarden(){
+  const q=questState.ashesBelow;
+  if(q.status==='available'){
+    openQuestDialog('A Warden’s Request',
+      'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\\n\\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 ASH.',
+      [{label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: Ashes Below');sfx.ui('equip');}},
+       {label:'NOT NOW',run:closeQuestDialog}]);
+  }else if(q.status==='accepted'){
+    openQuestDialog('Ashes Below',`The crypt is still unsettled. Defeat two creatures and return to me.\\n\\nProgress: ${q.kills}/2`,
+      [{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+  }else if(q.status==='ready'){
+    openQuestDialog('Ashes Below · Return','You have done what I asked. The crypt is quiet—for now. Take this payment, and keep your blade ready.',
+      [{label:'CLAIM 40 ASH',primary:true,run:()=>{
+        p.ash=Math.min(p.maxAsh,p.ash+40);q.status='complete';renderQuests();syncHudBars();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · +40 ASH');
+      }},{label:'LATER',run:closeQuestDialog}]);
+  }else{
+    openQuestDialog('A Warden’s Thanks','You have my thanks. The crypt is quieter because of you.',
+      [{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+  }
 }
 
 // --- Sprite-Only Character & Gear Accents (No Double Body) ---
@@ -917,7 +963,7 @@ function renderCrafting(){
       p.ash=Math.max(0,p.ash-r.ashCost);
       if(r.shardCost)consumeItem('ash_shard',r.shardCost);
       if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
-      questState.craftedCount++;
+      
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;
     });
@@ -1311,7 +1357,7 @@ const WorldTriggers=(()=>{
 WorldTriggers.register({
   id:'town-npc',floor:'town',targets:()=>townNpcs,range:1.75,
   describe:n=>({id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n}),
-  activate:n=>{n.onInteract();questState.talkedNpcs.add(n.id);renderQuests();}
+  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}n.onInteract();}
 });
 WorldTriggers.register({
   id:'town-building',floor:'town',targets:()=>townLayout,
@@ -1355,6 +1401,9 @@ function triggerInteract(){
   if(!nearTarget)return;
   const target=nearTarget;
   GameEvents.emit('world:interact',{target,floor:currentFloor,triggerId:target.triggerId});
+  if(target.triggerId==='town-npc'&&target.source.id==='warden_npc'){
+    talkToWarden();sfx.interact(target.sound);return;
+  }
   target.activate();
   if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit'||target.triggerId==='crypt-descend')return;
   syncHudBars();sfx.interact(target.sound);showToast(`${target.label} — ${target.action}`);
@@ -1486,7 +1535,12 @@ function updateCryptCombatAndAi(dt){
       attackCooldown=0.55;swingTimer=0.18;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
       nearest.hp=Math.max(0,nearest.hp-stats.atk);nearest.hitFlash=0.14;sfx.swing(true);
       if(nearest.hp<=0){
-        p.ash=Math.min(p.maxAsh,p.ash+12);questState.cryptKills++;
+        p.ash=Math.min(p.maxAsh,p.ash+12);
+        const quest=questState.ashesBelow;
+        if(quest.status==='accepted'){
+          quest.kills=Math.min(2,quest.kills+1);
+          if(quest.kills>=2)quest.status='ready';
+        }
         const drops=[];
         if(Math.random()<0.65){addItemToBag('crypt_relic',1);drops.push('Relic');}
         if(Math.random()<0.55){addItemToBag('ash_shard',1);drops.push('Shard');}
@@ -1612,6 +1666,12 @@ function drawNpcSprite(x,y,npc,isNear){
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){const frame=actorFrames['idle_col_'+colForScreenDirection[(npc.col||0)%8]],drawW=80,drawH=72;if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);}}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
+  if(npc.id==='warden_npc'&&questState.ashesBelow.status!=='complete'){
+    const mark=questState.ashesBelow.status==='ready'?'?':'!';
+    ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';
+    ctx.fillStyle=questState.ashesBelow.status==='ready'?'#86efac':'#f0d18a';
+    ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;
+  }
   if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
 }
