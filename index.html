@@ -424,7 +424,7 @@ $('tip-toggle').addEventListener('click',()=>{
 // --- Constants & World Data ---
 const TOWN_BOUND=11.2,CRYPT_BOUND=8.5,PLAYER_COL_RAD=0.34,PLAYER_TRIG_RAD=1.25;
 const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
-const colForScreenDirection=[2,1,0,7,6,5,4,3];
+const colForScreenDirection=[6,3,0,5,2,1,4,7];
 function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8;}
 
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
