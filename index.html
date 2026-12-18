@@ -1030,9 +1030,9 @@ const groundSprites=(()=>{
 const environmentAtlas = new Image();
 environmentAtlas.src = 'assets/environmental.webp';
 
-// Separate town atlas: environmental.webp remains dedicated to crypt assets.
+// Outdoor town ground atlas: environmental.webp remains dedicated to crypt assets.
 const townAtlas = new Image();
-townAtlas.src = 'assets/town_tiles.webp';
+townAtlas.src = 'assets/ground_tiles.webp';
 const TOWN_GROUND_NAMES = Array.from({length:16},(_,i)=>'town_ground_'+i);
 const TOWN_PATCH_NAMES = Array.from({length:16},(_,i)=>'town_patch_'+i);
 function drawTownSprite(name,x,y,w=96,h=96){
