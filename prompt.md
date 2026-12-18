@@ -1,121 +1,68 @@
-# Build: Mobile-First Fantasy Dungeon Crawler Prototype
+# Sanctum of Ash — AI Development Brief
 
-Act as lead developer. Inspect the existing repository before making changes. Build a working browser game, not a mockup or design document.
+Act as the lead developer on the existing **Sanctum of Ash** project. This is an ongoing game, not a request to build a new prototype from scratch.
 
-## Technology
-- HTML5, CSS and vanilla JavaScript.
-- HTML Canvas rendering.
-- No frameworks, external dependencies or backend.
-- Compatible with Android mobile browsers and desktop.
-- Suitable for static hosting (GitHub Pages).
-- Modular code; separate game mechanics from content.
-- Use versioned localStorage for saves.
+## First: inspect before changing anything
 
-## Game and World
-Create a Diablo-inspired, top-down 2:1 dimetric (isometric-style) game.
+- Read the current code and relevant asset manifests before editing.
+- Treat the repository as the source of truth. This brief gives direction; it does not override what the code actually does.
+- Preserve working features and existing player progress. Avoid replacing systems just to simplify implementation.
+- Make the smallest coherent change that solves the requested task.
+- Do not claim a feature works or has been tested unless it has actually been verified.
 
-Build a small town square with three buildings:
-1. **Inn:** Innkeeper, starting point, tutorial and quests.
-2. **Blacksmith:** Weapons, armour and equipment.
-3. **General Store:** Potions, materials, buying and selling.
+## Project and technology
 
-Include a task board, training dummy, gathering objects and a road leading toward future dungeon content.
+- Browser-based, top-down 2:1 dimetric action RPG inspired by classic Diablo.
+- HTML, CSS, vanilla JavaScript and Canvas.
+- No frameworks, runtime dependencies, or backend unless explicitly approved.
+- Designed for Android mobile browsers and desktop; static hosting is supported.
+- Keep code straightforward and maintainable. Separate systems where useful without introducing unnecessary architecture.
 
-The town is a safe zone.
+## Current game structure
 
-Use simple, readable placeholder graphics. Implement ground tiles, collision, depth sorting and a camera that follows the player.
+The game already has a playable overworld town, an entrance to the Cinder Crypt, and procedurally generated dungeon depths. The town includes multiple buildings and landmarks; it is no longer limited to the original three-building prototype.
 
-## Controls
-Desktop: WASD/arrows to move in all eight screen directions: up, down, left, right and the four diagonals. Mouse to interact.
+Existing code includes game events, player movement and interaction, camera/rendering, town and dungeon environments, enemy AI and combat, inventory/equipment and item handling, quests/tasks, merchants/economy, and browser-based persistence. Inspect the current implementation before changing or describing any of these systems.
 
-Mobile: Touch-friendly joystick with eight-direction movement, a contextual Action button for nearby gathering nodes/NPCs/buildings, tap interactions and large interface buttons. Combat is automatic: when a valid hostile target enters attack range, the player repeatedly attacks it at a controlled attack interval without any attack button or player input. Attacks stop when no valid target is in range. Diagonal movement must be normalized so it is not faster than straight movement. In the dimetric view, directional input should align with the screen directions (including true horizontal and vertical movement), not just the isometric grid axes. Design inventory and menus for small screens.
+There is also a separate `testing.html` page for development/testing. Keep it working when changes affect shared game behavior.
 
-## Player and Inventory
-Create one playable character with equipment slots.
+## Graphics and asset pipeline
 
-Item categories:
-- Clothing and armour.
-- Weapons (swords, hammers, axes).
-- Trinkets (rings, amulets).
-- Consumables (healing, ability and special potions).
-- Tools, materials and quest items.
+The game uses sprite atlases with JSON manifests:
 
-Starting inventory:
-- Basic clothing and leather armour.
-- Basic hammer.
-- Three healing potions.
-- One ability potion.
-- Empty trinket slot.
+- `assets/overworld.webp` — `assets/overworld/manifest.json`
+- `assets/structures.webp` — `assets/structures/manifest.json`
+- `assets/actor_mannequin.webp` — `assets/actors/manifest.json`
+- `assets/underworld.webp` — `assets/underworld/manifest.json`
 
-Support picking up, inspecting, equipping, unequipping, using and dropping items.
+Use the manifests as the source of truth for sprite names, categories, and frame rectangles. Do not reintroduce hardcoded atlas-grid coordinates or duplicate sprite definitions in rendering code.
 
-Separate item definitions from individual item instances. Give every item instance a UUID. Preserve its identity when ownership changes.
+Prefer the current sprite assets over deprecated or obsolete PNG artwork. Keep sprite selection separate from gameplay properties where practical. Preserve correct anchors, scale, depth sorting, transparency, and collision/interaction footprints. Mirroring and rotation may be added when a task calls for them, but do not add them speculatively.
 
-## Combat and Damage
-Build one reusable damage-volume system. All damage must use it.
+For new art, prioritize consistent perspective, scale, palette, and readable silhouettes so assets fit the existing world. Distinguish concept art from sprites that are actually ready to use in the game.
 
-Each damage volume supports:
-- Shape, size and position.
-- Expansion and contraction.
-- Duration and tick interval.
-- Configurable damage per tick.
-- Valid target types.
+## Development priorities
 
-Visual effects must be independent of damage logic. Support different appearances such as hammer effects, player auras, poison, fire and magical fields.
+1. Improve the playable world and its visual consistency.
+2. Make town buildings, props, paths, and environmental details use the current manifest-driven sprite pipeline.
+3. Improve dungeon presentation and combat readability without breaking gameplay.
+4. Fix concrete bugs and rough interactions as they are encountered.
+5. Keep mobile controls and small-screen UI usable alongside desktop controls.
 
-Prevent duplicate damage to the same target during a single tick.
+Do not broaden a task into unrelated redesigns. Ask one direct question only when a missing decision blocks implementation.
 
-Implement a test ability that damages the training dummy through an adjustable area around the player. Basic attacks use the same reusable damage-volume system. Basic attacks happen automatically and repeatedly when valid targets are in range; there is no attack button or toggle. The town training dummy is the current test target; future hostile mobs must use the same target interface.
+## Validation
 
-## Economy
-Use one currency with copper, silver and gold denominations.
+After a change:
 
-Merchants have limited funds and inventory. Players can buy and sell items.
+- Check JavaScript syntax and relevant references/manifest entries.
+- Check that asset paths and sprite names match the manifests.
+- Review affected interactions and rendering paths for regressions.
+- Use a browser or the existing test page for visual/behavioral verification when available.
+- Clearly state what was changed, what was actually tested, and any remaining limitation.
 
-Example: merchant buys an item for 100 units and resells it for 130.
+## Cooperative play
 
-Use configurable pricing and markup. Transactions must move existing item instances rather than create duplicates. Keep a basic transaction ledger.
+Invited co-op is a future direction, not a current implementation requirement. Do not add networking, accounts, servers, or multiplayer infrastructure unless explicitly requested.
 
-## Quests and Tutorial
-Teach gameplay through town activities:
-
-1. Meet the innkeeper and learn movement.
-2. Visit the blacksmith and equip equipment.
-3. Visit the general store and buy or sell something.
-4. Attack the training dummy.
-5. Test the special ability.
-6. Complete a collection and delivery task.
-
-Build a reusable, data-driven task system supporting talking, collecting, delivering, equipping, using items, attacking and exploring. Include repeatable town jobs.
-
-## Saving
-Persist character state, inventory, equipment, currency, quests, merchant stock and relevant town state.
-
-Keep storage independent of game logic. Validate saved data and handle corrupted or missing saves gracefully.
-
-## Future Cooperative Design
-Do not implement networking yet.
-
-Keep the architecture compatible with optional invited co-op:
-- One player hosts and controls the session.
-- Guests use host-provided characters and equipment.
-- Host validates item creation, loot and transactions.
-- Item identity and ownership remain separate concepts.
-
-## Completion Requirements
-The game must actually allow me to:
-1. Open and play in a browser.
-2. Move around town.
-3. Interact with all three buildings and NPCs.
-4. Use inventory and equipment.
-5. Buy and sell items.
-6. Use potions.
-7. Attack the training dummy and test damage volumes.
-8. Accept and complete a task.
-9. Save, reload and retain progress.
-
-Test the game and fix errors before declaring completion.
-
-Provide a README with launch instructions, a list of changed files, implemented features and known limitations.
-
-**Priority: Deliver a small, genuinely playable game. Avoid unnecessary complexity and keep the architecture expandable.**
+**Working rule:** build on the game that exists. Preserve working behavior, use the current assets and manifests, and keep each change focused.
