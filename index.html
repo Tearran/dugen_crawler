@@ -436,15 +436,17 @@ sheet.src='assets/actor_mannequin.webp';
 const buildingSheet=new Image();
 buildingSheet.src='assets/structures.webp';
 
-// The atlas manifest is the source of truth for structure sprite rectangles.
-// Gameplay names stay separate so buildings can share or change artwork freely.
-let structureSprites={};
-fetch('assets/structures/manifest.json')
-  .then(response=>{if(!response.ok)throw new Error('Structure manifest HTTP '+response.status);return response.json();})
-  .then(manifest=>{
-    for(const sprite of manifest.sprites||[])structureSprites[sprite.name]=sprite;
-  })
-  .catch(error=>console.warn('Could not load structure manifest:',error));
+// Every atlas rectangle and animation frame is resolved from its manifest.
+const structureSprites={},townSprites={},environmentSprites={},actorFrames={};
+function loadSpriteManifest(path,target,collection){
+  fetch(path).then(response=>{if(!response.ok)throw new Error(path+' HTTP '+response.status);return response.json();})
+    .then(manifest=>{for(const item of manifest[collection]||[])target[item.name]=item;})
+    .catch(error=>console.warn('Could not load sprite manifest:',error));
+}
+loadSpriteManifest('assets/structures/manifest.json',structureSprites,'sprites');
+loadSpriteManifest('assets/overworld/manifest.json',townSprites,'sprites');
+loadSpriteManifest('assets/underworld/manifest.json',environmentSprites,'sprites');
+loadSpriteManifest('assets/actors/manifest.json',actorFrames,'frames');
 
 const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
@@ -800,10 +802,10 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     // row 4 = knockdown/death (reserved for future use).
     const frameRow=swingProg>0?3:(moving?1+(Math.floor(phase/(Math.PI*0.5))%2):0);
     const frameCol=colForScreenDirection[dir];
-    const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/5;
+    const rowName=['idle','walk_a','walk_b','action','knockdown_death'][frameRow];
+    const frame=actorFrames[rowName+'_col_'+frameCol];
     const drawW=80*scale,drawH=72*scale;
-    c.imageSmoothingEnabled=false;
-    c.drawImage(sheet,frameCol*fw,frameRow*fh,fw,fh,-drawW/2,-drawH+4*scale,drawW,drawH);
+    if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
   }else{
     c.fillStyle='#8c96a6';
     c.beginPath();c.roundRect(-10*scale,-28*scale,20*scale,26*scale,5*scale);c.fill();
@@ -1124,69 +1126,42 @@ environmentAtlas.src = 'assets/underworld.webp';
 // Outdoor town ground atlas: environmental.webp remains dedicated to crypt assets.
 const townAtlas = new Image();
 townAtlas.src = 'assets/overworld.webp';
-const TOWN_GROUND_NAMES = Array.from({length:16},(_,i)=>'town_ground_'+i);
-const TOWN_PATCH_NAMES = Array.from({length:16},(_,i)=>'town_patch_'+i);
 const townTileBounds=new Map();
-// The overworld atlas is an 8x8 grid of 128px cells.
-const TOWN_ATLAS_COLS=8;
-const TOWN_ATLAS_ROWS=8;
-const TOWN_CELL_SIZE=128;
-const TOWN_CELL_W=TOWN_CELL_SIZE;
-const TOWN_CELL_H=TOWN_CELL_SIZE;
-function getTownTileBounds(cellIndex){
-  if(townTileBounds.has(cellIndex))return townTileBounds.get(cellIndex);
-  const sx=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W;
-  const sy=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
-  const sample=document.createElement('canvas');
-  sample.width=TOWN_CELL_SIZE;sample.height=TOWN_CELL_SIZE;
-  const sampleCtx=sample.getContext('2d',{willReadFrequently:true});
-  sampleCtx.drawImage(townAtlas,sx,sy,TOWN_CELL_SIZE,TOWN_CELL_SIZE,0,0,sample.width,sample.height);
-  const pixels=sampleCtx.getImageData(0,0,sample.width,sample.height).data;
-  let minX=sample.width,minY=sample.height,maxX=-1,maxY=-1;
-  for(let py=0;py<sample.height;py++)for(let px=0;px<sample.width;px++){
-    if(pixels[(py*sample.width+px)*4+3]>8){
-      if(px<minX)minX=px;if(px>maxX)maxX=px;
-      if(py<minY)minY=py;if(py>maxY)maxY=py;
-    }
-  }
-  const bounds=maxX<0?{x:0,y:0,w:sample.width,h:sample.height}:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
-  townTileBounds.set(cellIndex,bounds);
-  return bounds;
+function townSpriteForCell(index){return townSprites['overworld_r'+(Math.floor(index/8)+1)+'_c'+((index%8)+1)];}
+function getTownTileBounds(index){
+  if(townTileBounds.has(index))return townTileBounds.get(index);
+  const sprite=townSpriteForCell(index);
+  if(!sprite||!townAtlas.complete||!townAtlas.naturalWidth)return {x:0,y:0,w:128,h:128};
+  const sample=document.createElement('canvas');sample.width=128;sample.height=128;
+  const g=sample.getContext('2d',{willReadFrequently:true});
+  g.drawImage(townAtlas,sprite.x,sprite.y,sprite.width,sprite.height,0,0,128,128);
+  const pixels=g.getImageData(0,0,128,128).data;let minX=128,minY=128,maxX=-1,maxY=-1;
+  for(let py=0;py<128;py++)for(let px=0;px<128;px++)if(pixels[(py*128+px)*4+3]>8){minX=Math.min(minX,px);minY=Math.min(minY,py);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py);}
+  const bounds=maxX<0?{x:0,y:0,w:128,h:128}:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+  townTileBounds.set(index,bounds);return bounds;
 }
-function drawTownAtlasCell(cellIndex,x,y,w,h){
-  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||cellIndex<0||cellIndex>=TOWN_ATLAS_COLS*TOWN_ATLAS_ROWS)return false;
-  const cellX=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W,cellY=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
-  const crop=getTownTileBounds(cellIndex);
-  ctx.drawImage(townAtlas,cellX+crop.x,cellY+crop.y,crop.w,crop.h,x,y,w,h);
-  return true;
+function drawTownAtlasCell(index,x,y,w,h){
+  const sprite=townSpriteForCell(index);
+  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
+  const crop=getTownTileBounds(index);
+  ctx.drawImage(townAtlas,sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,x,y,w,h);return true;
 }
 function drawTownSprite(name,x,y,w=96,h=48){
-  const isPatch=name.startsWith('town_patch_');
-  const index=Number(name.slice(name.lastIndexOf('_')+1));
-  if(!Number.isInteger(index)||index<0||index>15)return false;
-  return drawTownAtlasCell((isPatch?16:0)+index,x,y,w,h);
+  const sprite=townSprites[name];
+  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
+  ctx.drawImage(townAtlas,sprite.x,sprite.y,sprite.width,sprite.height,x,y,w,h);return true;
 }
-function drawTownDecoration(cellIndex,centerX,baseY,height){
-  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth)return false;
-  const crop=getTownTileBounds(cellIndex);
-  const sourceW=crop.w,sourceH=crop.h;
-  const width=height*(sourceW/sourceH);
-  return drawTownAtlasCell(cellIndex,Math.round(centerX-width/2),Math.round(baseY-height),Math.round(width),Math.round(height));
+function drawTownDecoration(index,centerX,baseY,height){
+  const crop=getTownTileBounds(index),width=height*(crop.w/crop.h);
+  return drawTownAtlasCell(index,Math.round(centerX-width/2),Math.round(baseY-height),Math.round(width),Math.round(height));
 }
-const ENVIRONMENT_SPRITE_NAMES = ["stone_std","stone_light","stone_cracked","stone_moss","cobble_old","stone_damp","stone_dirt","stone_broken","stone_worn","stone_moss_heavy","stone_pitted","stone_block","stone_uneven","stone_moss_damp","stone_stained","cobble_fine","patch_dirt_sm","patch_gravel","patch_moss","patch_leaves","patch_bones","patch_rubble","patch_mud","patch_cracks","patch_pebbles","patch_rubble_lg","patch_moss_dirt","patch_dirt_lg","patch_debris","patch_twigs","patch_puddle","patch_roots","wall_left","wall_right","wall_corner_in","wall_corner_out","wall_end_left","wall_end_right","wall_moss_left","wall_moss_right","wall_step_down","wall_crumble_a","wall_crumble_b","wall_crumble_c","wall_archway","wall_damaged","wall_buttress_l","wall_buttress_r","flora_grass","flora_fern","flora_shroom_a","flora_shroom_b","rock_small","rock_medium","rock_large","prop_skull_a","prop_skull_b","prop_bone_sm","prop_bones_pile","prop_ribcage","prop_urn_broken","prop_torch","prop_planks","prop_brick_debris"];
-const ENVIRONMENT_GROUND_NAMES = ENVIRONMENT_SPRITE_NAMES.slice(0,16);
-const ENVIRONMENT_PATCH_NAMES = ENVIRONMENT_SPRITE_NAMES.slice(16,32);
-function environmentHash(a,b,salt=0){
-  const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;
-  return n-Math.floor(n);
-}
+const ENVIRONMENT_GROUND_NAMES=Object.values(environmentSprites).filter(sprite=>sprite.category==='ground').map(sprite=>sprite.name);
+const ENVIRONMENT_PATCH_NAMES=Object.values(environmentSprites).filter(sprite=>sprite.category==='patches').map(sprite=>sprite.name);
+function environmentHash(a,b,salt=0){const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;return n-Math.floor(n);}
 function drawEnvironmentSprite(name,x,y,w=96,h=96){
-  if(!useSpriteSheets||!environmentAtlas.complete||!environmentAtlas.naturalWidth)return false;
-  const index=ENVIRONMENT_SPRITE_NAMES.indexOf(name);
-  if(index<0)return false;
-  const sx=(index%8)*128,sy=Math.floor(index/8)*128;
-  ctx.drawImage(environmentAtlas,sx,sy,128,128,x,y,w,h);
-  return true;
+  const sprite=environmentSprites[name];
+  if(!useSpriteSheets||!environmentAtlas.complete||!environmentAtlas.naturalWidth||!sprite)return false;
+  ctx.drawImage(environmentAtlas,sprite.x,sprite.y,sprite.width,sprite.height,x,y,w,h);return true;
 }
 
 function getPerimeterWallCells(floor){
@@ -1578,7 +1553,7 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){ctx.imageSmoothingEnabled=false;const fw=sheet.naturalWidth/8,fh=sheet.naturalHeight/5,frameCol=colForScreenDirection[(npc.col||0)%8],drawW=80,drawH=72;ctx.drawImage(sheet,frameCol*fw,0,fw,fh,x-drawW/2,y-drawH+4,drawW,drawH);}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
+  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){const frame=actorFrames['idle_col_'+colForScreenDirection[(npc.col||0)%8]],drawW=80,drawH=72;if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);}}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(isNear){ctx.font='700 10px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle='#f9eccb';ctx.fillText(npc.name,x,y-80);}
   if(alignMode){drawCircleDebug(npc.wx,npc.wy,0.34,'#fb923c');drawCircleDebug(npc.wx,npc.wy,1.75,'#f0d18a99',true);}
@@ -1617,12 +1592,8 @@ function drawEnemy(x,y,e){
     // Keep the current facing calculation; movement and attack animation are a later pass.
     const angle=Math.atan2(wy-e.wy,wx-e.wx);
     const direction=(Math.round(angle/(Math.PI/4))+8)%8;
-    const frameW=sheet.naturalWidth/8,frameH=sheet.naturalHeight/5;
-    const drawW=76,drawH=72;
-    ctx.save();
-    if(e.hitFlash>0)ctx.filter='brightness(1.8)';
-    ctx.drawImage(sheet,direction*frameW,0,frameW,frameH,x-drawW/2,y-drawH+4,drawW,drawH);
-    ctx.restore();
+    const frame=actorFrames['idle_col_'+direction],drawW=76,drawH=72;
+    if(frame){ctx.save();if(e.hitFlash>0)ctx.filter='brightness(1.8)';ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);ctx.restore();}
   }else{
     ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
     ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
@@ -1725,21 +1696,15 @@ function drawScene(){
       // by the existing procedural terrain classification, not per-cell randomness.
       // Terrain tiles from rows 1-2 of the current overworld atlas.
       // Cell indices are zero-based: row 1 = 0-7, row 2 = 8-15.
-      const townTileByType={
-        grass:8,          // mossy stone ground
-        forest_grass:8,   // mossy ground around the town edge
-        dirt:4,           // packed earth
-        cobble:0          // dark stone paving
-      };
-      const tileIndex=townTileByType[kind]??8;
-      drawTownAtlasCell(tileIndex,Math.round(q.x-48),Math.round(q.y-24),96,48);
+      const townTileByType={grass:'overworld_r2_c1',forest_grass:'overworld_r2_c1',dirt:'overworld_r1_c5',cobble:'overworld_r1_c1'};
+      drawTownSprite(townTileByType[kind]||'overworld_r2_c1',Math.round(q.x-48),Math.round(q.y-24),96,48);
       if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
         const roll=environmentHash(a,b,83);
         if(roll>0.925){
           // Outdoor foliage and small props from rows 7-8 of overworld.webp.
-          const choices=[{cell:48,height:46},{cell:49,height:44},{cell:50,height:48},{cell:51,height:50},{cell:52,height:48},{cell:53,height:36},{cell:54,height:42},{cell:55,height:38},{cell:56,height:34},{cell:57,height:34},{cell:58,height:36},{cell:59,height:34}];
+          const choices=[{name:'overworld_r7_c1',height:46},{name:'overworld_r7_c2',height:44},{name:'overworld_r7_c3',height:48},{name:'overworld_r7_c4',height:50},{name:'overworld_r7_c5',height:48},{name:'overworld_r7_c6',height:36},{name:'overworld_r7_c7',height:42},{name:'overworld_r7_c8',height:38},{name:'overworld_r8_c1',height:34},{name:'overworld_r8_c2',height:34},{name:'overworld_r8_c3',height:36},{name:'overworld_r8_c4',height:34}];
           const pick=choices[Math.floor(environmentHash(a,b,97)*choices.length)];
-          townDecorations.push({wx:a,wy:b,cell:pick.cell,height:pick.height});
+          townDecorations.push({wx:a,wy:b,name:pick.name,height:pick.height});
         }
       }
     }else{
@@ -1752,7 +1717,7 @@ function drawScene(){
   if(currentFloor==='town'&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
     for(const deco of townDecorations){
       const q=worldToScreen(deco.wx,deco.wy);
-      list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.cell,q.x,q.y+10,deco.height)});
+      list.push({sortY:q.y+10,draw:()=>{const sprite=townSprites[deco.name];if(sprite){const width=deco.height*(sprite.width/sprite.height);drawTownSprite(deco.name,Math.round(q.x-width/2),Math.round(q.y+10-deco.height),Math.round(width),deco.height);}}});
     }
   }
   if(currentFloor==='town')for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,false,wc.pillar)});}
