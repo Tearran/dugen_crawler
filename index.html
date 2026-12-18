@@ -1060,16 +1060,25 @@ function getTownTileBounds(cellIndex){
   townTileBounds.set(cellIndex,bounds);
   return bounds;
 }
+function drawTownAtlasCell(cellIndex,x,y,w,h){
+  if(!townAtlas.complete||!townAtlas.naturalWidth||cellIndex<0||cellIndex>=TOWN_ATLAS_COLS*TOWN_ATLAS_ROWS)return false;
+  const cellX=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W,cellY=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
+  const crop=getTownTileBounds(cellIndex);
+  ctx.drawImage(townAtlas,cellX+crop.x*TOWN_CELL_W/128,cellY+crop.y*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),crop.w*TOWN_CELL_W/128,crop.h*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),x,y,w,h);
+  return true;
+}
 function drawTownSprite(name,x,y,w=96,h=48){
-  if(!townAtlas.complete||!townAtlas.naturalWidth)return false;
   const isPatch=name.startsWith('town_patch_');
   const index=Number(name.slice(name.lastIndexOf('_')+1));
   if(!Number.isInteger(index)||index<0||index>15)return false;
-  const cellIndex=(isPatch?16:0)+index;
-  const cellX=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W,cellY=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
+  return drawTownAtlasCell((isPatch?16:0)+index,x,y,w,h);
+}
+function drawTownDecoration(cellIndex,centerX,baseY,height){
+  if(!townAtlas.complete||!townAtlas.naturalWidth)return false;
   const crop=getTownTileBounds(cellIndex);
-  ctx.drawImage(townAtlas,cellX+crop.x* TOWN_CELL_W/128,cellY+crop.y*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),crop.w*TOWN_CELL_W/128,crop.h*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),x,y,w,h);
-  return true;
+  const sourceW=crop.w*TOWN_CELL_W/128,sourceH=crop.h*TOWN_CELL_H/Math.ceil(TOWN_CELL_H);
+  const width=height*(sourceW/sourceH);
+  return drawTownAtlasCell(cellIndex,Math.round(centerX-width/2),Math.round(baseY-height),Math.round(width),Math.round(height));
 }
 const ENVIRONMENT_SPRITE_NAMES = ["stone_std","stone_light","stone_cracked","stone_moss","cobble_old","stone_damp","stone_dirt","stone_broken","stone_worn","stone_moss_heavy","stone_pitted","stone_block","stone_uneven","stone_moss_damp","stone_stained","cobble_fine","patch_dirt_sm","patch_gravel","patch_moss","patch_leaves","patch_bones","patch_rubble","patch_mud","patch_cracks","patch_pebbles","patch_rubble_lg","patch_moss_dirt","patch_dirt_lg","patch_debris","patch_twigs","patch_puddle","patch_roots","wall_left","wall_right","wall_corner_in","wall_corner_out","wall_end_left","wall_end_right","wall_moss_left","wall_moss_right","wall_step_down","wall_crumble_a","wall_crumble_b","wall_crumble_c","wall_archway","wall_damaged","wall_buttress_l","wall_buttress_r","flora_grass","flora_fern","flora_shroom_a","flora_shroom_b","rock_small","rock_medium","rock_large","prop_skull_a","prop_skull_b","prop_bone_sm","prop_bones_pile","prop_ribcage","prop_urn_broken","prop_torch","prop_planks","prop_brick_debris"];
 const ENVIRONMENT_GROUND_NAMES = ENVIRONMENT_SPRITE_NAMES.slice(0,16);
@@ -1582,6 +1591,7 @@ function drawScene(){
   const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
 
   // Draw back-to-front by isometric row so tile bevels overlap correctly.
+  const townDecorations=[];
   for(let sum=-29;sum<=29;sum++)for(let a=-14;a<=14;a++){
     const b=sum-a;if(b<-15||b>15)continue;
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
@@ -1611,6 +1621,14 @@ function drawScene(){
       };
       const tileIndex=townTileByType[kind]??0;
       drawTownSprite(TOWN_GROUND_NAMES[tileIndex],Math.round(q.x-48),Math.round(q.y-24),96,48);
+      if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
+        const roll=environmentHash(a,b,83);
+        if(roll>0.925){
+          const choices=[{cell:19,height:38},{cell:38,height:46},{cell:39,height:34},{cell:36,height:42},{cell:41,height:40}];
+          const pick=choices[Math.floor(environmentHash(a,b,97)*choices.length)];
+          townDecorations.push({wx:a,wy:b,cell:pick.cell,height:pick.height});
+        }
+      }
     }else{
       const sp=groundSprites.getSprite(kind,a,b);
       ctx.drawImage(sp,Math.round(q.x-48),Math.round(q.y-24));
@@ -1618,6 +1636,12 @@ function drawScene(){
   }
 
   const list=[];
+  if(currentFloor==='town'&&townAtlas.complete&&townAtlas.naturalWidth){
+    for(const deco of townDecorations){
+      const q=worldToScreen(deco.wx,deco.wy);
+      list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.cell,q.x,q.y+10,deco.height)});
+    }
+  }
   if(currentFloor==='town')for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,false,wc.pillar)});}
 
   for(const af of ambientFauna){
