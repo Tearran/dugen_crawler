@@ -562,7 +562,7 @@ const ambientFauna=[
 ];
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
-const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'Old South Bridge',action:'Travel to the Ashen Meadow'};
+const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'South Bridge',action:'Cross to the Ashen Meadow'};
 const overworldReturn={wx:0,wy:13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
@@ -1725,6 +1725,12 @@ function drawBuildingSprite(x,y,b){
     drawIsoWallBlock(x,y,false,true);
   }
 }
+function drawStructureSprite(name,x,y,w,h){
+  const sprite=structureSprites[name];
+  if(!useSpriteSheets||!buildingSheet.complete||!buildingSheet.naturalWidth||!sprite)return false;
+  ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,x-w/2,y-h,w,h);
+  return true;
+}
 
 function drawTree(x,y,t){
   ctx.save();ctx.translate(x,y);ctx.scale(t.scale,t.scale);
@@ -2006,8 +2012,8 @@ function drawScene(){
     for(const t of treeLayout){const q=worldToScreen(t.wx,t.wy);list.push({sortY:q.y,draw:()=>drawTree(q.x,q.y,t)});}
     for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
-    const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
-    list.push({sortY:gate.y,draw:()=>{if(gateNear)ellipse(ctx,gate.x,gate.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,gate.x,gate.y,23,10,'#302a25');ctx.strokeStyle='#9b7950';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(gate.x-16,gate.y-2);ctx.lineTo(gate.x+16,gate.y-2);ctx.stroke();ctx.fillStyle='#d2b979';ctx.font='700 9px system-ui';ctx.textAlign='center';ctx.fillText('MEADOW',gate.x,gate.y-18);}});
+    const gate=worldToScreen(townGate.wx,12),gateNear=nearTarget&&nearTarget.id==='town_gate';
+    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('bridge',gate.x,gate.y+18,232,232);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y+2,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
