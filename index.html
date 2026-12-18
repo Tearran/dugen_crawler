@@ -436,14 +436,24 @@ sheet.src='assets/actor_mannequin.webp';
 const buildingSheet=new Image();
 buildingSheet.src='assets/structures.webp';
 
+// The atlas manifest is the source of truth for structure sprite rectangles.
+// Gameplay names stay separate so buildings can share or change artwork freely.
+let structureSprites={};
+fetch('assets/structures/manifest.json')
+  .then(response=>{if(!response.ok)throw new Error('Structure manifest HTTP '+response.status);return response.json();})
+  .then(manifest=>{
+    for(const sprite of manifest.sprites||[])structureSprites[sprite.name]=sprite;
+  })
+  .catch(error=>console.warn('Could not load structure manifest:',error));
+
 const BUILDING_DEFS={
-  inn:{col:1,row:0,anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
-  general_store:{col:2,row:0,anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
-  blacksmith:{col:3,row:0,anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
-  town_hall:{col:2,row:1,anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
-  chapel:{col:0,row:1,anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
-  house:{col:0,row:0,anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
-  portal:{col:0,row:2,anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
+  inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
+  general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Provisions (+15 ASH)',ash:15},
+  blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Tempered blade (+20 ASH)',ash:20,sound:'forge'},
+  town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Reviewed writs (+10 ASH)',ash:10},
+  chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
+  house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
+  portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
 };
 
 const townLayout=[
@@ -1486,13 +1496,16 @@ function drawIsoWallBlock(x,y,isCrypt,isPillar){
 
 function drawBuildingSprite(x,y,b){
   const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;
-  if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth>0){
-    const cw=buildingSheet.naturalWidth/4,ch=buildingSheet.naturalHeight/4,s=def.scale*b.scale;
-    const dw=Math.round(cw*s),dh=Math.round(ch*s),dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(buildingSheet,def.col*cw,def.row*ch,cw,ch,dx,dy,dw,dh);
+  const sprite=structureSprites[def.sprite];
+  if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth>0&&sprite){
+    const s=def.scale*b.scale;
+    const dw=Math.round(sprite.width*s),dh=Math.round(sprite.height*s);
+    const dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,dx,dy,dw,dh);
     if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.footprintHalfW,def.footprintHalfD,'#38bdf8');drawBoxDebug(b.wx,b.wy,def.footprintHalfW+def.triggerPadding,def.footprintHalfD+def.triggerPadding,'#f0d18a99');}
   }else{
-    // Simple procedural building placeholder when sprite sheets are disabled.
+    // Keep a visible placeholder while the manifest or atlas is unavailable.
     drawIsoWallBlock(x,y,false,true);
   }
 }
