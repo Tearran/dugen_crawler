@@ -1351,7 +1351,7 @@ function generateOverworld(){
 }
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 function enterOverworld(){
-  velX=velY=0;generateOverworld();currentFloor='overworld';p.x=(0-0)*48;p.y=(0-13.5)*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow');
+  velX=velY=0;generateOverworld();currentFloor='overworld';p.x=(0-(-13.5))*48;p.y=(0+(-13.5))*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){saveOverworld();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 function harvestOverworldResource(node){
@@ -1746,7 +1746,6 @@ function drawNpcSprite(x,y,npc,isNear){
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='warden_npc'&&questState.ashesBelow.status!=='complete'){
-    const mark=questState.ashesBelow.status==='ready'?'?':'!';
     const mark=questState.ashesBelow.status==='ready'?'?':'!';
     ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';
     ctx.fillStyle=questState.ashesBelow.status==='ready'?'#86efac':'#f0d18a';
