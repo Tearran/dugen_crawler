@@ -72,7 +72,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 /* Paper Doll + Gear + Bag */
 .doll-section,.bag-section{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:8px}
 .doll-section{flex-shrink:0}
-.bag-section{flex:1;min-height:120px;display:flex;flex-direction:column}
+.bag-section{flex:1;min-height:120px;display:flex;flex-direction:column;max-height:310px;overflow:hidden}
+  #inv-grid{overflow-y:auto;min-height:0;padding-right:3px;overscroll-behavior:contain}
 .section-label{font-size:8.5px;font-weight:700;letter-spacing:.8px;color:#b8a582;text-transform:uppercase;margin-bottom:6px}
 .doll-grid{display:grid;grid-template-columns:82px 1fr 82px;gap:7px;align-items:center}
 .slot-col{display:flex;flex-direction:column;gap:7px}
@@ -259,7 +260,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         </div>
       </div>
       <div class="bag-section">
-        <div class="section-label">Inventory (8 Slots)</div>
+        <div class="section-label">Inventory (24 Slots)</div>
         <div id="inv-grid" class="inv-grid"></div>
       </div>
       <div id="item-detail">Tap an equipped slot to unequip or a bag slot to equip or use.</div>
@@ -720,8 +721,8 @@ const ITEMS={
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
-const BAG_CAPACITY=8;
-const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},null,null,null];
+const BAG_CAPACITY=24;
+const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 
 const RECIPES=[
@@ -829,6 +830,17 @@ function talkToBlacksmith(){
       {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+}
+
+function merchantSellPrice(item){if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
+function openMerchantTrade(){
+  const actions=[];let count=0;
+  bagSlots.forEach((entry,index)=>{if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;count++;const price=merchantSellPrice(item);
+    actions.push({label:`SELL 1 ${item.name} · ${price} ASH`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;p.ash=Math.min(p.maxAsh,p.ash+price);syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Sold ${item.name} for ${price} ASH`);sfx.ui('equip');}});
+    if(item.slot)actions.push({label:`SALVAGE 1 ${item.name} · 1 EMBER SHARD`,run:()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;addItemToBag('ash_shard',1);syncHudBars();renderGearAndInventory();renderCrafting();closeQuestDialog();showToast(`Salvaged ${item.name} into an Ember Shard`);sfx.ui('equip');}});
+  });
+  if(!count)actions.push({label:'NOTHING TO TRADE',run:closeQuestDialog});actions.push({label:'CLOSE',run:closeQuestDialog});
+  openQuestDialog('Bram · Quartermaster','Sell unwanted items for ASH, or salvage unequipped equipment into an Ember Shard. Each action processes one item.',actions);
 }
 
 function talkToWarden(){
@@ -1420,7 +1432,7 @@ const WorldTriggers=(()=>{
 WorldTriggers.register({
   id:'town-npc',floor:'town',targets:()=>townNpcs,range:1.75,
   describe:n=>({id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n}),
-  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}n.onInteract();}
+  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}if(n.id==='quartermaster_npc'){openMerchantTrade();return;}n.onInteract();}
 });
 WorldTriggers.register({
   id:'town-building',floor:'town',targets:()=>townLayout,
