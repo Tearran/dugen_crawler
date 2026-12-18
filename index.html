@@ -1602,7 +1602,7 @@ function drawScene(){
         grass:2,          // row 1, col 3: clover grass
         forest_grass:2,   // same grass tile in the outer grass region
         dirt:5,           // row 1, col 6: packed dirt path
-        cobble:8          // row 2, col 1: fine gravel / stone path
+        cobble:9          // row 2, col 2: rough cobble / stone path
       };
       const tileIndex=townTileByType[kind]??0;
       drawTownSprite(TOWN_GROUND_NAMES[tileIndex],Math.round(q.x-48),Math.round(q.y-24),96,48);
