@@ -1441,7 +1441,9 @@ function drawCryptWall(wall,playerScreenX,playerScreenY){
   ctx.save();
   if(overlapsPlayer)ctx.globalAlpha=0.06;
   const wallScale=0.62,wallSize=128*wallScale;
-  if(!drawEnvironmentSprite(spriteName,midX-wallSize/2,midY-wallSize,wallSize,wallSize)){
+  // Lower the atlas sprite so its visible stone footing meets the floor.
+  const wallBottom=midY+13;
+  if(!drawEnvironmentSprite(spriteName,midX-wallSize/2,wallBottom-wallSize,wallSize,wallSize)){
     ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y);ctx.lineTo(a.x,a.y);ctx.closePath();
     ctx.fillStyle='#292531';ctx.fill();ctx.strokeStyle='#17141d';ctx.lineWidth=1.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(a.x,a.y-19);ctx.lineTo(b.x,b.y-19);ctx.lineTo(b.x,b.y-15);ctx.lineTo(a.x,a.y-15);ctx.closePath();
@@ -1543,13 +1545,21 @@ function drawScene(){
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
     const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):Math.abs(a)<=bound&&Math.abs(b)<=bound;
     const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':getTownTileType(a,b));
-    if(currentFloor==='crypt'&&inside&&drawEnvironmentSprite(ENVIRONMENT_GROUND_NAMES[Math.floor(environmentHash(a,b,5)*ENVIRONMENT_GROUND_NAMES.length)],Math.round(q.x-48),Math.round(q.y-48),96,96)){
-      if(environmentHash(a,b,19)>0.82){
+    const useAtlasGround=inside&&(currentFloor==='crypt'||currentFloor==='town');
+    if(useAtlasGround&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
+      const tileRoll=environmentHash(a,b,currentFloor==='crypt'?5:71);
+      const townTiles=[0,1,4,8,9,11,12,15];
+      const tileIndex=currentFloor==='crypt'
+        ?Math.floor(tileRoll*ENVIRONMENT_GROUND_NAMES.length)
+        :townTiles[Math.floor(tileRoll*townTiles.length)];
+      drawEnvironmentSprite(ENVIRONMENT_GROUND_NAMES[tileIndex],Math.round(q.x-48),Math.round(q.y-48),96,96);
+      const patchRoll=environmentHash(a,b,currentFloor==='crypt'?19:83);
+      if(patchRoll>(currentFloor==='crypt'?0.82:0.91)){
         const patch=ENVIRONMENT_PATCH_NAMES[Math.floor(environmentHash(a,b,31)*ENVIRONMENT_PATCH_NAMES.length)];
         drawEnvironmentSprite(patch,Math.round(q.x-48),Math.round(q.y-48),96,96);
       }
-      const floraRoll=environmentHash(a,b,47);
-      if(floraRoll>0.982){
+      const floraRoll=environmentHash(a,b,currentFloor==='crypt'?47:97);
+      if(floraRoll>(currentFloor==='crypt'?0.982:0.994)){
         const flora=floraRoll>0.991?'flora_fern':'flora_shroom_a';
         drawEnvironmentSprite(flora,Math.round(q.x-36),Math.round(q.y-72),72,72);
       }
