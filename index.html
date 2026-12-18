@@ -938,10 +938,10 @@ function updateAlignReadout(){
   $('align-readout').textContent=`${$('bldg-select').value}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
 $('sprite-toggle').addEventListener('click',()=>{
-  useSpriteSheets=!useCharacterSprites;
-  $('sprite-toggle').textContent=useCharacterSprites?'ON':'OFF';
-  $('sprite-toggle').classList.toggle('active',useCharacterSprites);
-  sfx.ui();showToast(useCharacterSprites?'Character sprites: ON':'Procedural characters: ON');
+  useSpriteSheets=!useSpriteSheets;
+  $('sprite-toggle').textContent=useSpriteSheets?'ON':'OFF';
+  $('sprite-toggle').classList.toggle('active',useSpriteSheets);
+  sfx.ui();showToast(useSpriteSheets?'Sprite sheets: ON':'Procedural graphics: ON');
 });
 $('align-toggle').addEventListener('click',()=>{
   alignMode=!alignMode;$('align-toggle').textContent=alignMode?'ON':'OFF';$('align-toggle').classList.toggle('active',alignMode);
