@@ -1036,22 +1036,27 @@ townAtlas.src = 'assets/ground_tiles.webp';
 const TOWN_GROUND_NAMES = Array.from({length:16},(_,i)=>'town_ground_'+i);
 const TOWN_PATCH_NAMES = Array.from({length:16},(_,i)=>'town_patch_'+i);
 const townTileBounds=new Map();
+const TOWN_ATLAS_COLS=8;
+const TOWN_ATLAS_ROWS=6;
+const TOWN_CELL_W=townAtlas.width/TOWN_ATLAS_COLS;
+const TOWN_CELL_H=townAtlas.height/TOWN_ATLAS_ROWS;
 function getTownTileBounds(cellIndex){
   if(townTileBounds.has(cellIndex))return townTileBounds.get(cellIndex);
-  const sx=(cellIndex%8)*128,sy=Math.floor(cellIndex/8)*128;
+  const sx=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W;
+  const sy=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
   const sample=document.createElement('canvas');
-  sample.width=128;sample.height=128;
+  sample.width=128;sample.height=Math.ceil(TOWN_CELL_H);
   const sampleCtx=sample.getContext('2d',{willReadFrequently:true});
-  sampleCtx.drawImage(townAtlas,sx,sy,128,128,0,0,128,128);
-  const pixels=sampleCtx.getImageData(0,0,128,128).data;
-  let minX=128,minY=128,maxX=-1,maxY=-1;
-  for(let py=0;py<128;py++)for(let px=0;px<128;px++){
-    if(pixels[(py*128+px)*4+3]>8){
+  sampleCtx.drawImage(townAtlas,sx,sy,TOWN_CELL_W,TOWN_CELL_H,0,0,sample.width,sample.height);
+  const pixels=sampleCtx.getImageData(0,0,sample.width,sample.height).data;
+  let minX=sample.width,minY=sample.height,maxX=-1,maxY=-1;
+  for(let py=0;py<sample.height;py++)for(let px=0;px<sample.width;px++){
+    if(pixels[(py*sample.width+px)*4+3]>8){
       if(px<minX)minX=px;if(px>maxX)maxX=px;
       if(py<minY)minY=py;if(py>maxY)maxY=py;
     }
   }
-  const bounds=maxX<0?{x:0,y:0,w:128,h:128}:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+  const bounds=maxX<0?{x:0,y:0,w:sample.width,h:sample.height}:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
   townTileBounds.set(cellIndex,bounds);
   return bounds;
 }
@@ -1061,9 +1066,9 @@ function drawTownSprite(name,x,y,w=96,h=48){
   const index=Number(name.slice(name.lastIndexOf('_')+1));
   if(!Number.isInteger(index)||index<0||index>15)return false;
   const cellIndex=(isPatch?16:0)+index;
-  const cellX=(cellIndex%8)*128,cellY=Math.floor(cellIndex/8)*128;
+  const cellX=(cellIndex%TOWN_ATLAS_COLS)*TOWN_CELL_W,cellY=Math.floor(cellIndex/TOWN_ATLAS_COLS)*TOWN_CELL_H;
   const crop=getTownTileBounds(cellIndex);
-  ctx.drawImage(townAtlas,cellX+crop.x,cellY+crop.y,crop.w,crop.h,x,y,w,h);
+  ctx.drawImage(townAtlas,cellX+crop.x* TOWN_CELL_W/128,cellY+crop.y*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),crop.w*TOWN_CELL_W/128,crop.h*TOWN_CELL_H/Math.ceil(TOWN_CELL_H),x,y,w,h);
   return true;
 }
 const ENVIRONMENT_SPRITE_NAMES = ["stone_std","stone_light","stone_cracked","stone_moss","cobble_old","stone_damp","stone_dirt","stone_broken","stone_worn","stone_moss_heavy","stone_pitted","stone_block","stone_uneven","stone_moss_damp","stone_stained","cobble_fine","patch_dirt_sm","patch_gravel","patch_moss","patch_leaves","patch_bones","patch_rubble","patch_mud","patch_cracks","patch_pebbles","patch_rubble_lg","patch_moss_dirt","patch_dirt_lg","patch_debris","patch_twigs","patch_puddle","patch_roots","wall_left","wall_right","wall_corner_in","wall_corner_out","wall_end_left","wall_end_right","wall_moss_left","wall_moss_right","wall_step_down","wall_crumble_a","wall_crumble_b","wall_crumble_c","wall_archway","wall_damaged","wall_buttress_l","wall_buttress_r","flora_grass","flora_fern","flora_shroom_a","flora_shroom_b","rock_small","rock_medium","rock_large","prop_skull_a","prop_skull_b","prop_bone_sm","prop_bones_pile","prop_ribcage","prop_urn_broken","prop_torch","prop_planks","prop_brick_debris"];
