@@ -859,7 +859,7 @@ function openMerchantTrade(){
   $('quest-dialog-kicker').textContent='ASHEN CROSSING · QUARTERMASTER';
   $('quest-dialog-title').textContent='Bram’s Trading Post';
   $('quest-dialog-text').textContent='Sell unwanted gear and supplies for Coins, or salvage equipment into Ember Shards.';
-  $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='none';
+  $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='flex';
   function refresh(){
     $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';let count=0;
     bagSlots.forEach((entry,index)=>{
