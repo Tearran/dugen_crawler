@@ -1718,7 +1718,7 @@ function drawScene(){
   if(currentFloor==='town'&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
     for(const deco of townDecorations){
       const q=worldToScreen(deco.wx,deco.wy);
-      list.push({sortY:q.y+10,draw:()=>{const sprite=townSprites[deco.name];if(sprite){const width=deco.height*(sprite.width/sprite.height);drawTownSprite(deco.name,Math.round(q.x-width/2),Math.round(q.y+10-deco.height),Math.round(width),deco.height);}}});
+      list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.name,q.x,q.y+10,deco.height)});
     }
   }
   if(currentFloor==='town')for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,false,wc.pillar)});}
