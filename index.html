@@ -1498,9 +1498,18 @@ function drawTownSprite(name,x,y,w=96,h=48){
   return drawTownAtlasCell(townCellIndex(sprite),x,y,w,h);
 }
 function drawTownDecoration(name,centerX,baseY,height){
-  const sprite=townSprites[name];if(!sprite)return false;
-  const crop=getTownTileBounds(townCellIndex(sprite)),width=height*(crop.w/crop.h);
-  return drawTownSprite(name,Math.round(centerX-width/2),Math.round(baseY-height),Math.round(width),Math.round(height));
+  const sprite=townSprites[name];
+  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
+  // Crop transparent atlas padding before scaling. The visible artwork,
+  // not the 128px source cell, is aligned to the shared ground-foot anchor.
+  const crop=getTownTileBounds(townCellIndex(sprite));
+  const width=height*(crop.w/crop.h);
+  const dx=Math.round(centerX-width/2),dy=Math.round(baseY-height);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(townAtlas,
+    sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,
+    dx,dy,Math.round(width),Math.round(height));
+  return true;
 }
 function environmentHash(a,b,salt=0){const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;return n-Math.floor(n);}
 function drawEnvironmentSprite(name,x,y,w=96,h=96){
