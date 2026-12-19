@@ -49,10 +49,11 @@ let lastFrame=0,velX=0,velY=0;
 // Each sprite is a 384px cell in the 4x4 structure atlas.
 // Anchor is the centre of the building's ground footprint, not its visual centre.
 const buildings=[
- {name:'MARKET',x:-7,y:-6,col:2,row:0,footW:4.8,footD:3.8},
- {name:'INN',x:7,y:-6,col:1,row:0,footW:4.8,footD:4.1},
- {name:'BLACKSMITH',x:-7,y:6,col:3,row:0,footW:5.0,footD:4.2},
- {name:'GUILD HALL',x:7,y:6,col:2,row:1,footW:5.2,footD:4.5}
+ // Source cells are the four atlas columns; footprints describe only ground-contact area.
+ {name:'MARKET',x:-7,y:-6,col:2,row:0,footW:3.8,footD:3.0,anchorX:0,anchorY:0},
+ {name:'INN',x:7,y:-6,col:0,row:0,footW:3.8,footD:3.0,anchorX:0,anchorY:0},
+ {name:'BLACKSMITH',x:-7,y:6,col:3,row:0,footW:4.0,footD:3.2,anchorX:0,anchorY:0},
+ {name:'GUILD HALL',x:7,y:6,col:2,row:1,footW:4.0,footD:3.2,anchorX:0,anchorY:0}
 ];
 const routes=[
  {name:'DUNGEON',x:0,y:-16,color:'#d2a66b'},
@@ -92,12 +93,11 @@ function ground(){
  for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)groundTile(x,y,13);
 }
 function drawBuilding(b){
- const p=iso(b.x,b.y);
+ const p=iso(b.x+b.anchorX,b.y+b.anchorY);
  if(!structureAtlas.complete||!structureAtlas.naturalWidth)return;
- // The atlas is a 4x4 grid; derive exact cell size from its real dimensions.
  const cellW=structureAtlas.naturalWidth/4,cellH=structureAtlas.naturalHeight/4;
  const sx=b.col*cellW,sy=b.row*cellH;
- // Draw the complete cell with its bottom-centre aligned to the building's ground anchor.
+ // Keep the atlas cell intact; its bottom centre is the shared ground anchor.
  const h=scale*8.2,w=h*(cellW/cellH);
  ctx.drawImage(structureAtlas,sx,sy,cellW,cellH,p.x-w*.5,p.y-h,w,h);
 }
@@ -150,10 +150,12 @@ function draw(){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
  ctx.fillStyle='#20271f';ctx.fillRect(0,0,W,H);
  ground();
- // Draw objects in ground-depth order so nearer buildings cover distant scenery.
- buildings.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(drawBuilding);
+ // Sort by isometric ground depth. A player behind a building is drawn first;
+ // a player in front is drawn after it, so walls naturally occlude the character.
+ const depthObjects=buildings.map(b=>({depth:b.x+b.y,draw:()=>drawBuilding(b)}));
+ depthObjects.push({depth:player.x+player.y,draw:drawPlayer});
+ depthObjects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
  routes.forEach(drawRoute);
- drawPlayer();
  debugOverlay();
 }
 function updateStick(e){
