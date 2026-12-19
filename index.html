@@ -1772,12 +1772,12 @@ WorldTriggers.register({
 WorldTriggers.register({
   id:'town-gate',floor:'town',targets:()=>[townGate],range:item=>item.radius,
   describe:()=>({id:'town_gate',label:townGate.label,action:townGate.action,btnLabel:'TRAVEL'}),
-  activate:()=>enterOverworld()
+  activate:()=>WorldLocations.travel('ashen-crossing.bridge')
 });
 WorldTriggers.register({
   id:'overworld-return',floor:'overworld',targets:()=>[overworldReturn],range:item=>item.radius,
   describe:()=>({id:'overworld_return',label:overworldReturn.label,action:overworldReturn.action,btnLabel:'RETURN'}),
-  activate:()=>exitOverworld()
+  activate:()=>WorldLocations.travel('ashen-meadow.return')
 });
 WorldTriggers.register({
   id:'overworld-resource',floor:'overworld',targets:()=>overworldResources.filter(n=>!overworldHarvested.has(n.id)),range:1.25,
@@ -1787,7 +1787,7 @@ WorldTriggers.register({
 WorldTriggers.register({
   id:'crypt-hatch',floor:'town',targets:()=>[cryptHatch],range:item=>item.radius,
   describe:()=>({id:'crypt_hatch',label:'Crypt Descent',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt'}),
-  activate:()=>enterCrypt()
+  activate:()=>WorldLocations.travel('ashen-crossing.crypt-entrance')
 });
 WorldTriggers.register({
   id:'ash-well',floor:'town',targets:()=>[wellPos],range:item=>item.radius,
@@ -1797,12 +1797,12 @@ WorldTriggers.register({
 WorldTriggers.register({
   id:'crypt-exit',floor:'crypt',targets:()=>[cryptExit],range:item=>item.radius,
   describe:()=>({id:'crypt_exit',label:cryptExit.label,action:cryptExit.action,btnLabel:'ASCEND'}),
-  activate:()=>exitCrypt()
+  activate:()=>WorldLocations.travel('cinder-crypt.upper-stairs')
 });
 WorldTriggers.register({
   id:'crypt-descend',floor:'crypt',targets:()=>[cryptDescend],range:item=>item.radius,
   describe:()=>({id:'crypt_descend',label:cryptDescend.label,action:cryptDescend.action,btnLabel:'DESCEND'}),
-  activate:()=>descendCrypt()
+  activate:()=>WorldLocations.travel('cinder-crypt.lower-stairs')
 });
 
 // Crossing either bridge is automatic once the player reaches its deck.
