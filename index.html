@@ -1705,6 +1705,17 @@ WorldTriggers.register({
   activate:()=>descendCrypt()
 });
 
+// Crossing either bridge is automatic once the player reaches its deck.
+function checkBridgeAutoTransition(){
+  const point=currentFloor==='town'?townGate:currentFloor==='overworld'?overworldReturn:null;
+  if(!point)return false;
+  const {wx,wy}=getWorldCoords();
+  if(Math.hypot(wx-point.wx,wy-point.wy)>0.72)return false;
+  if(currentFloor==='town')enterOverworld();
+  else exitOverworld();
+  return true;
+}
+
 function findNearestLandmark(){
   const {wx,wy}=getWorldCoords();
   return WorldTriggers.findNearest(currentFloor,wx,wy);
@@ -2279,6 +2290,7 @@ function frame(t){
     updateAmbientFauna(dt);
     updateTownNpcs(dt);
     updateCryptCombatAndAi(dt);
+    checkBridgeAutoTransition();
     const prevNear=nearTarget?nearTarget.id:null;nearTarget=findNearestLandmark();const curNear=nearTarget?nearTarget.id:null;
     if(nearTarget){zoneEl.textContent=nearTarget.label.toUpperCase();interactBtn.textContent=nearTarget.btnLabel||'ENTER';interactBtn.classList.add('active');if(curNear!==prevNear)sfx.prompt();}
     else{zoneEl.textContent=currentFloor==='crypt'?'CINDER CRYPT · DEPTH '+DungeonManager.depth:currentFloor==='overworld'?'ASHEN MEADOW':'ASHEN CROSSING';interactBtn.classList.remove('active');}
