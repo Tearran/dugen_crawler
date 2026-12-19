@@ -57,7 +57,7 @@ function tile(x,y,fill,stroke='#20271e'){
  ctx.save();ctx.beginPath();ctx.moveTo(p.x,p.y-scale*.5-seam);ctx.lineTo(p.x+scale+seam,p.y);ctx.lineTo(p.x,p.y+scale*.5+seam);ctx.lineTo(p.x-scale-seam,p.y);ctx.closePath();ctx.clip();
  if(groundAtlas.complete&&groundAtlas.naturalWidth){
   const variant=Math.abs((x*7+y*3)%3);
-  ctx.drawImage(groundAtlas,variant*128,0,128,128,left-1,top-1,scale*2+2,scale+2);
+  ctx.drawImage(groundAtlas,variant*128,0,128,64,left-1,top-1,scale*2+2,scale+2);
  }else{
   ctx.fillStyle=fill;ctx.fillRect(left-1,top-1,scale*2+2,scale+2);
  }
