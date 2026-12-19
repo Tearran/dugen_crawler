@@ -2000,8 +2000,18 @@ function drawScene(){
       }
     }else if(currentFloor==='overworld'&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
       const cell=overworldTiles.get(a+','+b)||{path:false,ground:0.5};
-      const tileName=cell.path?'overworld_r1_c5':cell.ground>0.78?'overworld_r2_c2':'overworld_r2_c1';
-      drawTownSprite(tileName,Math.round(q.x-48),Math.round(q.y-24),96,48);
+      const drawX=Math.round(q.x-48),drawY=Math.round(q.y-24);
+      // Use the requested stone/ground atlas tiles as a stable, varied mix.
+      // The cell roll keeps the layout consistent for a given world seed.
+      const groundTiles=['overworld_r1_c5','overworld_r1_c5','overworld_r1_c5','overworld_r2_c2','overworld_r2_c3','overworld_r1_c4','overworld_r1_c2'];
+      const tileIndex=Math.min(groundTiles.length-1,Math.floor(cell.ground*groundTiles.length));
+      drawTownSprite(groundTiles[tileIndex],drawX,drawY,96,48);
+      // Row 3 contains transparent ground overlays; draw them over the base tile.
+      const overlayRoll=environmentHash(a,b,67);
+      if(overlayRoll>0.62){
+        const overlay=environmentHash(a,b,71)>0.5?'overworld_r3_c6':'overworld_r3_c7';
+        drawTownSprite(overlay,drawX,drawY,96,48);
+      }
       if(!cell.path&&environmentHash(a,b,41)>0.94){const prop=environmentHash(a,b,43)>0.5?'overworld_r7_c2':'overworld_r8_c3';townDecorations.push({wx:a,wy:b,name:prop,height:38});}
     }else if(currentFloor==='town'&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
       // Preserve the town's designed path/grass regions. Select the atlas tile
