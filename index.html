@@ -1662,11 +1662,11 @@ const WorldLocations=(()=>{
     ['dungeon_cinder_crypt',{id:'dungeon_cinder_crypt',name:'Cinder Crypt',type:'dungeon',scene:'crypt'}]
   ]);
   const connections=new Map([
-    ['ashen-crossing.bridge',{id:'ashen-crossing.bridge',from:'settlement_ashen_crossing',to:'adventure_ashen_meadow',label:'Town Bridge',arrival:'meadow-entrance',activate:()=>WorldLocations.travel('ashen-crossing.bridge')}],
-    ['ashen-meadow.return',{id:'ashen-meadow.return',from:'adventure_ashen_meadow',to:'settlement_ashen_crossing',label:'Return Waystone',arrival:'town-bridge',activate:()=>WorldLocations.travel('ashen-meadow.return')}],
-    ['ashen-crossing.crypt-entrance',{id:'ashen-crossing.crypt-entrance',from:'settlement_ashen_crossing',to:'dungeon_cinder_crypt',label:'Crypt Entrance',arrival:'upper-stair',activate:()=>WorldLocations.travel('ashen-crossing.crypt-entrance')}],
-    ['cinder-crypt.upper-stairs',{id:'cinder-crypt.upper-stairs',from:'dungeon_cinder_crypt',to:'dungeon_cinder_crypt',label:'Upper Stairwell',arrival:'previous-depth',activate:()=>WorldLocations.travel('cinder-crypt.upper-stairs')}],
-    ['cinder-crypt.lower-stairs',{id:'cinder-crypt.lower-stairs',from:'dungeon_cinder_crypt',to:'dungeon_cinder_crypt',label:'Lower Stairwell',arrival:'next-depth',activate:()=>WorldLocations.travel('cinder-crypt.lower-stairs')}]
+    ['ashen-crossing.bridge',{id:'ashen-crossing.bridge',from:'settlement_ashen_crossing',to:'adventure_ashen_meadow',label:'Town Bridge',arrival:'meadow-entrance',activate:()=>enterOverworld()}],
+    ['ashen-meadow.return',{id:'ashen-meadow.return',from:'adventure_ashen_meadow',to:'settlement_ashen_crossing',label:'Return Waystone',arrival:'town-bridge',activate:()=>exitOverworld()}],
+    ['ashen-crossing.crypt-entrance',{id:'ashen-crossing.crypt-entrance',from:'settlement_ashen_crossing',to:'dungeon_cinder_crypt',label:'Crypt Entrance',arrival:'upper-stair',activate:()=>enterCrypt()}],
+    ['cinder-crypt.upper-stairs',{id:'cinder-crypt.upper-stairs',from:'dungeon_cinder_crypt',to:'dungeon_cinder_crypt',label:'Upper Stairwell',arrival:'previous-depth',activate:()=>exitCrypt()}],
+    ['cinder-crypt.lower-stairs',{id:'cinder-crypt.lower-stairs',from:'dungeon_cinder_crypt',to:'dungeon_cinder_crypt',label:'Lower Stairwell',arrival:'next-depth',activate:()=>descendCrypt()}]
   ]);
   return {
     get(id){return locations.get(id)||null;},
