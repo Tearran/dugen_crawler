@@ -1017,6 +1017,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
   c.save();
   c.translate(ox,oy);
 
+  let spriteRendered=false;
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     // Shared humanoid atlas: 8 directions across, 5 animation rows.
     // Row 0 = idle, rows 1-2 = alternating walk frames, row 3 = action,
@@ -1032,28 +1033,29 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     const rowName=['idle','walk_a','walk_b','action','knockdown_death'][frameRow];
     const frame=actorFrames[rowName+'_col_'+frameCol];
     const drawW=80*scale,drawH=72*scale;
-    if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
+    if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);spriteRendered=true;}
     else drawProceduralHumanoid(c,scale,'#8c96a6');
   }else{
     drawProceduralHumanoid(c,scale,'#8c96a6');
   }
 
-  // Subtle equipped gear trim/accent cues anchored to the sprite
-  if(showGear&&helmItem&&helmItem.trimCol){
+  // These procedural gear marks are fallback-only. The sprite is the complete
+  // visual skin when an atlas frame is available; don't paint markers over it.
+  if(showGear&&!spriteRendered&&helmItem&&helmItem.trimCol){
     c.fillStyle=helmItem.trimCol;
     c.beginPath();c.arc(0,-42*scale,3.2*scale,0,Math.PI*2);c.fill();
   }
-  if(showGear&&armorItem&&armorItem.trimCol){
+  if(showGear&&!spriteRendered&&armorItem&&armorItem.trimCol){
     c.strokeStyle=armorItem.trimCol;
     c.lineWidth=1.4*scale;
     c.beginPath();c.arc(0,-22*scale,10*scale,Math.PI*0.15,Math.PI*0.85);c.stroke();
   }
-  if(showGear&&relicItem){
+  if(showGear&&!spriteRendered&&relicItem){
     const lx=-16*scale,ly=-18*scale+Math.sin(phase*1.5)*1.5*scale;
     c.fillStyle=relicItem.bladeCol||'#ffb347';
     c.beginPath();c.arc(lx,ly,3*scale,0,Math.PI*2);c.fill();
   }
-  if(showGear&&weaponItem&&swingProg>0){
+  if(showGear&&!spriteRendered&&weaponItem&&swingProg>0){
     const ang=swingAngle-0.75+swingProg*1.5;
     c.save();c.translate(0,-20*scale);c.rotate(ang);
     c.strokeStyle=weaponItem.bladeCol||'#e6c67c';
