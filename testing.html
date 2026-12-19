@@ -45,6 +45,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .hud-btn:active{transform:scale(.94);border-color:#f0d18a}
 .hud-btn.active{border-color:#f0d18a;background:radial-gradient(circle at 35% 30%,#574427,#241d14)}
 
+/* Live HUD Minimap (top-right under sprocket) */
+#hud-minimap-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 66px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:11;cursor:pointer;pointer-events:auto}
+#hud-minimap{display:block;width:96px;height:96px;border-radius:50%;border:2px solid #c4a76bcc;background:#141219e8;box-shadow:0 6px 18px #000c,inset 0 0 10px #000a}
+#hud-loc-pill{background:linear-gradient(180deg,#241f2ae8,#141217f0);border:1px solid #8f774999;border-radius:999px;padding:2px 8px;font-size:8.5px;font-weight:800;letter-spacing:.7px;color:#f3e4c3;text-transform:uppercase;white-space:nowrap;box-shadow:0 3px 8px #000a}
+
 /* Minimap (inside World Map drawer) */
 #minimap-wrap{background:linear-gradient(180deg,#211d26e8,#121015f0);border:1px solid #8f774988;border-radius:12px;padding:8px;box-shadow:0 4px 12px #000a;display:flex;flex-direction:column;align-items:center;gap:5px;align-self:center}
 #minimap{display:block;width:136px;height:136px;border-radius:50%;border:1.5px solid #8f774999;background:#17151c}
@@ -179,6 +184,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   .orb-wrap{width:54px;height:54px}
   .orb-val{font-size:12px}
   #opt-btn{width:44px;height:44px;font-size:19px}
+  #hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 60px);right:10px}
+  #hud-minimap{width:84px;height:84px}
   #hud-controls{right:10px;bottom:calc(env(safe-area-inset-bottom) + 130px);gap:7px}
   .btn-row{gap:7px}
   #quick-heal{width:48px;height:48px;font-size:15px}
@@ -238,6 +245,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 </div>
 
 <button id="opt-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
+<div id="hud-minimap-wrap" title="Tap to open World Map">
+  <canvas id="hud-minimap" width="104" height="104"></canvas>
+  <div id="hud-loc-pill">MEADOW</div>
+</div>
 
 <div id="hud-controls">
   <div class="btn-row">
@@ -450,6 +461,7 @@ const GameEvents=(()=>{
 
 const canvas=$('game'),ctx=canvas.getContext('2d');
 const miniCanvas=$('minimap'),mctx=miniCanvas.getContext('2d');
+const hudMiniCanvas=$('hud-minimap'),hctx=hudMiniCanvas?hudMiniCanvas.getContext('2d'):null;
 const dollCanvas=$('doll-canvas'),dctx=dollCanvas.getContext('2d');
 const joy=$('joy'),knob=$('knob'),tipEl=$('tip'),toastEl=$('toast'),zoneEl=$('zone'),interactBtn=$('interact-btn');
 
@@ -1236,6 +1248,10 @@ UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
 UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
+if($('hud-minimap-wrap')){
+  $('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
+  $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
+}
 $('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
@@ -2266,8 +2282,10 @@ function drawPlayer(x,y){
   if(alignMode)drawCircleDebug(wx,wy,PLAYER_COL_RAD,'#4ade80');
 }
 
-function drawMinimap(){
-  const mw=miniCanvas.width,mh=miniCanvas.height;
+function renderRadarToCanvas(targetCanvas,tctx){
+  if(!targetCanvas||!tctx)return;
+  const mw=targetCanvas.width,mh=targetCanvas.height;
+  const mctx=tctx;
   const overworld=currentFloor==='overworld';
   const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=overworld?2.05:35/bound;
   const player=getWorldCoords();
@@ -2441,7 +2459,13 @@ function drawScene(){
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
-  if(UI.isOpen('world-map'))drawMinimap();
+  renderRadarToCanvas(hudMiniCanvas,hctx);
+  if($('hud-loc-pill')){
+    const locNow=getWorldCoords();
+    const zoneLabel=currentFloor==='crypt'?'CRYPT D'+DungeonManager.depth:currentFloor==='overworld'?'MEADOW':'CROSSING';
+    $('hud-loc-pill').textContent=`${zoneLabel} · ${Math.round(locNow.wx)},${Math.round(locNow.wy)}`;
+  }
+  if(UI.isOpen('world-map'))renderRadarToCanvas(miniCanvas,mctx);
 }
 
 function frame(t){
