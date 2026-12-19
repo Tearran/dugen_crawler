@@ -130,7 +130,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .move-tool-popup select,.move-tool-popup .nudge-row button{background:#2a2530;color:#f3e4c3;border:1px solid #8f774988;border-radius:5px;padding:6px 7px;font-size:10px;cursor:pointer}
 .move-tool-popup select{width:100%}
 .nudge-row{display:flex;align-items:center;gap:4px;margin-top:7px;flex-wrap:wrap}
-#align-readout{margin-top:7px;padding-top:6px;border-top:1px solid #6d5b3d77;font-family:monospace;font-size:9.5px;color:#cbb587}
+#align-readout{margin-top:7px;padding-top:6px;border-top:1px solid #6d5b3d77;font-family:monospace;font-size:9.5px;color:#cbb587}\n#copy-tune{width:100%;margin-top:7px;padding:8px;background:#51432d;color:#ffe6a6;border:1px solid #c4a76b;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer}
 
 /* Toast, Interact, Joystick & Tip */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:10px;letter-spacing:.7px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 14px #000b;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;white-space:nowrap;z-index:16}
@@ -378,7 +378,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button type="button" data-ds="0.03">Scale +</button>
     <button type="button" id="reset-offset">Reset</button>
   </div>
-  <div id="align-readout"></div>
+  <div id="align-readout"></div>\n  <button type="button" id="copy-tune">COPY COORDINATES</button>
 </div>
 
 <div id="tile-debugger-popup" class="tile-debugger-popup" role="dialog" aria-label="Floor tile debugger" aria-hidden="true">
@@ -1195,6 +1195,27 @@ function updateAlignReadout(){
   const key=$('bldg-select').value,d=getSelectedTune();
   $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
+$('copy-tune').addEventListener('click',async()=>{
+  const key=$('bldg-select').value,d=getSelectedTune();
+  const snippet=`{"structure":"${key}","ox":${Number(d.ox.toFixed(2))},"oy":${Number(d.oy.toFixed(2))},"scale":${Number(d.scale.toFixed(2))}}`;
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(snippet);
+    }else{
+      const field=document.createElement('textarea');
+      field.value=snippet;field.setAttribute('readonly','');
+      field.style.position='fixed';field.style.opacity='0';
+      document.body.appendChild(field);field.select();
+      const copied=document.execCommand('copy');field.remove();
+      if(!copied)throw new Error('Clipboard unavailable');
+    }
+    showToast('Coordinates copied');
+  }catch(err){
+    $('align-readout').textContent=snippet;
+    showToast('Copy unavailable — select coordinates above');
+  }
+  sfx.ui();
+});
 $('sprite-toggle').addEventListener('click',()=>{
   useSpriteSheets=!useSpriteSheets;
   $('sprite-toggle').textContent=useSpriteSheets?'ON':'OFF';
