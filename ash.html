@@ -4,172 +4,197 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#17151b">
-<title>Town of Ash — Procedural Scaffold</title>
+<title>Town of Ash</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;color:#ead9b5;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#20271f;color:#ead9b5;font-family:system-ui,sans-serif}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
-#heading{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 8px #000}
-#heading strong{display:block;font-size:15px;letter-spacing:2px}#heading span{font-size:10px;letter-spacing:1.3px;color:#c6b58f}
-#note{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:10px;color:#b8a582;white-space:nowrap;text-shadow:0 2px 4px #000;pointer-events:none}
-#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}#debugInfo{position:fixed;left:8px;top:104px;padding:6px 9px;border:1px solid #e2c78e88;border-radius:6px;background:#17131de8;color:#f0e5cc;font:11px system-ui;display:none;pointer-events:none;white-space:pre-line}
+#heading{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 8px #000;z-index:2}
+#heading strong{display:block;font-size:15px;letter-spacing:2px}
+#heading span{font-size:10px;letter-spacing:1.3px;color:#c6b58f}
+#note{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:10px;color:#b8a582;white-space:nowrap;text-shadow:0 2px 4px #000;pointer-events:none;z-index:2}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;z-index:3}
 button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;background:#17131de8;color:#f0d18a;font-size:19px}
 #joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
-#legend{position:fixed;left:8px;right:8px;bottom:9px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none}
+#legend{position:fixed;left:8px;right:8px;bottom:9px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none;z-index:2}
 #legend span{background:#17131de8;border:1px solid #9b805477;border-radius:6px;padding:5px 8px;font-size:10px;box-shadow:0 3px 10px #0008}
 #legend b{color:#f0d18a}
+#debugInfo{position:fixed;left:8px;top:104px;padding:6px 9px;border:1px solid #e2c78e88;border-radius:6px;background:#17131de8;color:#f0e5cc;font:11px system-ui;display:none;pointer-events:none;white-space:pre-line;z-index:3}
 </style>
 </head>
 <body>
 <canvas id="town"></canvas>
-<div id="heading"><strong>TOWN OF ASH</strong><span>SETTLEMENT · PROCEDURAL BLOCKOUT</span></div>
+<div id="heading"><strong>TOWN OF ASH</strong><span>SETTLEMENT · SPRITE BLOCKOUT</span></div>
 <div id="note">Move with joystick or WASD / arrows · player stays centered</div>
-<div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">⌂</button><button id="debug" aria-label="Toggle debug overlay">D</button></div><div id="debugInfo">DEBUG · F1 or D to hide</div>
+<div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">⌂</button><button id="debug" aria-label="Toggle collision debug">D</button></div>
+<div id="debugInfo">DEBUG
+RED: solid building footprint
+YELLOW: sprite ground anchor
+BLUE: sprite image bounds
+GREEN: town boundary</div>
 <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
-<div id="legend">
-<span><b>North</b> · Dungeon</span><span><b>East</b> · Adventure</span><span><b>South</b> · Overworld</span>
-<span>Market · Inn · Blacksmith · Guild Hall</span>
-</div>
+<div id="legend"><span><b>North</b> · Dungeon</span><span><b>East</b> · Adventure</span><span><b>South</b> · Overworld</span><span>Market · Inn · Blacksmith · Guild Hall</span></div>
 <script>
 (()=>{
 const canvas=document.getElementById('town'),ctx=canvas.getContext('2d');
-const groundAtlas=new Image();
+const groundAtlas=new Image(),structureAtlas=new Image();
 groundAtlas.src='assets/overworld.webp';
-groundAtlas.onload=()=>draw();
-const structureAtlas=new Image();
 structureAtlas.src='assets/structures.webp';
-structureAtlas.onload=()=>draw();
+groundAtlas.onload=structureAtlas.onload=()=>draw();
 let W=0,H=0,dpr=1,scale=26,camX=0,camY=0,debug=false;
-const player={x:0,y:2};const stick={x:0,y:0,down:false},keys={};let lastFrame=0,velX=0,velY=0;
+const player={x:0,y:2},stick={x:0,y:0,down:false},keys={};
+let lastFrame=0,velX=0,velY=0;
+
+// Each sprite is a 384px cell in the 4x4 structure atlas.
+// Anchor is the centre of the building's ground footprint, not its visual centre.
 const buildings=[
- {name:'MARKET',x:-7,y:-6,w:3.4,d:2.8,sprite:2},
- {name:'INN',x:7,y:-6,w:3.5,d:3,sprite:1},
- {name:'BLACKSMITH',x:-7,y:6,w:3.6,d:3,sprite:3},
- {name:'GUILD HALL',x:7,y:6,w:4,d:3.3,sprite:6}
+ {name:'MARKET',x:-7,y:-6,col:2,row:0,footW:4.8,footD:3.8},
+ {name:'INN',x:7,y:-6,col:1,row:0,footW:4.8,footD:4.1},
+ {name:'BLACKSMITH',x:-7,y:6,col:3,row:0,footW:5.0,footD:4.2},
+ {name:'GUILD HALL',x:7,y:6,col:2,row:1,footW:5.2,footD:4.5}
 ];
 const routes=[
  {name:'DUNGEON',x:0,y:-16,color:'#d2a66b'},
  {name:'ADVENTURE',x:16,y:0,color:'#9cc58e'},
  {name:'OVERWORLD',x:0,y:16,color:'#a8c4df'}
 ];
-function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';draw();}
-function iso(x,y){const rx=x-player.x,ry=y-player.y;return{x:W/2+camX+(rx-ry)*scale,y:H/2+camY+(rx+ry)*scale*.5};}
-function tile(x,y,fill,stroke='#20271e'){
- const p=iso(x,y),left=p.x-scale,top=p.y-scale*.5,seam=1;
- // Slightly overlap neighbouring diamonds to prevent antialiasing gaps.
- ctx.save();ctx.beginPath();ctx.moveTo(p.x,p.y-scale*.5-seam);ctx.lineTo(p.x+scale+seam,p.y);ctx.lineTo(p.x,p.y+scale*.5+seam);ctx.lineTo(p.x-scale-seam,p.y);ctx.closePath();ctx.clip();
- if(groundAtlas.complete&&groundAtlas.naturalWidth){
-  const variant=Math.abs((x*7+y*3)%3);
-  ctx.drawImage(groundAtlas,variant*128,32,128,64,left-1,top-1,scale*2+2,scale+2);
- }else{
-  ctx.fillStyle=fill;ctx.fillRect(left-1,top-1,scale*2+2,scale+2);
+function iso(x,y){
+ const rx=x-player.x,ry=y-player.y;
+ return{x:W/2+camX+(rx-ry)*scale,y:H/2+camY+(rx+ry)*scale*.5};
+}
+function resize(){
+ dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+ canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+ canvas.style.width=W+'px';canvas.style.height=H+'px';draw();
+}
+
+// Ground tiles use 128x64 artwork and a 2:1 destination footprint.
+// The tile centres are one isometric grid step apart, so their edges meet.
+function groundTile(x,y,variant){
+ const p=iso(x,y),sx=variant*128;
+ if(!groundAtlas.complete||!groundAtlas.naturalWidth)return;
+ ctx.drawImage(groundAtlas,sx,32,128,64,p.x-scale,p.y-scale*.5,scale*2,scale);
+}
+function ground(){
+ for(let y=-17;y<=17;y++)for(let x=-17;x<=17;x++){
+  const edge=Math.abs(x)===16||Math.abs(y)===16;
+  const gate=(y===-16&&Math.abs(x)<=1)||(x===16&&Math.abs(y)<=1)||(y===16&&Math.abs(x)<=1);
+  let variant=Math.abs((x*7+y*3)%3);
+  if(edge&&!gate)variant=5; // packed earth edge
+  groundTile(x,y,variant);
  }
- ctx.restore();
+ // Paths use the stone path tile in the atlas, not painted diamonds.
+ for(let y=-15;y<=-3;y++)for(let x=-1;x<=0;x++)groundTile(x,y,5);
+ for(let x=3;x<=15;x++)for(let y=-1;y<=0;y++)groundTile(x,y,5);
+ for(let y=3;y<=15;y++)for(let x=-1;x<=0;x++)groundTile(x,y,5);
+ // Central meeting square.
+ for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)groundTile(x,y,5);
 }
-function text(str,x,y,color='#f0d18a',size=11){
- const p=iso(x,y);ctx.save();ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#17131df0';ctx.strokeText(str,p.x,p.y);ctx.fillStyle=color;ctx.fillText(str,p.x,p.y);ctx.restore();
+function drawBuilding(b){
+ const p=iso(b.x,b.y),cell=384;
+ if(!structureAtlas.complete||!structureAtlas.naturalWidth)return;
+ const sx=b.col*cell,sy=b.row*cell;
+ // Whole atlas cell is drawn at a fixed world scale; bottom centre meets ground anchor.
+ const h=scale*8.2,w=h;
+ ctx.drawImage(structureAtlas,sx,sy,cell,cell,p.x-w*.5,p.y-h,w,h);
 }
-function building(b){
- const p=iso(b.x,b.y);
- if(structureAtlas.complete&&structureAtlas.naturalWidth){
-  const cw=structureAtlas.naturalWidth/4,ch=structureAtlas.naturalHeight/4;
-  const sx=(b.sprite%4)*cw,sy=Math.floor(b.sprite/4)*ch;
-  const h=scale*8.2,w=h*(cw/ch);
-  ctx.save();
-  ctx.drawImage(structureAtlas,sx,sy,cw,ch,p.x-w*.5,p.y-h,w,h);
-  ctx.restore();
- }else{
-  const hw=b.w*scale*.52,hd=b.d*scale*.26,wallH=scale*1.45;
-  ctx.save();ctx.fillStyle='#11150f99';ctx.beginPath();ctx.ellipse(p.x+5,p.y+7,hw+9,hd+7,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#aa865d';ctx.beginPath();ctx.moveTo(p.x-hw,p.y);ctx.lineTo(p.x,p.y+hd);ctx.lineTo(p.x+hw,p.y);ctx.lineTo(p.x+hw,p.y-wallH);ctx.lineTo(p.x,p.y-wallH+hd);ctx.lineTo(p.x-hw,p.y-wallH);ctx.closePath();ctx.fill();ctx.strokeStyle='#29251f';ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle='#66504a';ctx.beginPath();ctx.moveTo(p.x-hw-5,p.y-wallH);ctx.lineTo(p.x,p.y-wallH-hd-13);ctx.lineTo(p.x+hw+5,p.y-wallH);ctx.lineTo(p.x,p.y-wallH+hd+3);ctx.closePath();ctx.fill();ctx.stroke();
-  ctx.restore();
- }
- text(b.name,b.x,b.y+1,'#f4dfb4',11);
+function drawLabel(str,x,y,color='#f4dfb4',size=11){
+ const p=iso(x,y);ctx.save();ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';
+ ctx.lineWidth=4;ctx.strokeStyle='#17131df0';ctx.strokeText(str,p.x,p.y);ctx.fillStyle=color;ctx.fillText(str,p.x,p.y);ctx.restore();
 }
-function routeMarker(r){
- const p=iso(r.x,r.y);ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();text(r.name,r.x,r.y-1,r.color,12);
+function drawRoute(r){
+ const p=iso(r.x,r.y);ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;
+ ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+ drawLabel(r.name,r.x,r.y-1,r.color,12);
+}
+function drawPlayer(){
+ const p=iso(player.x,player.y);ctx.save();
+ ctx.fillStyle='#17131d99';ctx.beginPath();ctx.ellipse(p.x,p.y+2,9,5,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#25202a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();
+ ctx.moveTo(p.x-3,p.y-5);ctx.lineTo(p.x-4,p.y+1);ctx.moveTo(p.x+3,p.y-5);ctx.lineTo(p.x+4,p.y+1);ctx.stroke();
+ ctx.fillStyle='#6f91a5';ctx.fillRect(p.x-6,p.y-18,12,14);
+ ctx.fillStyle='#d7b58d';ctx.beginPath();ctx.arc(p.x,p.y-23,5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#3a3029';ctx.fillRect(p.x-5,p.y-28,10,4);ctx.restore();
+}
+function buildingBlocked(x,y,b){
+ return Math.abs(x-b.x)<=b.footW*.5&&Math.abs(y-b.y)<=b.footD*.5;
+}
+function blocked(x,y){
+ if(x<-15.25||x>15.25||y<-15.25||y>15.25)return true;
+ return buildings.some(b=>buildingBlocked(x,y,b));
 }
 function debugOverlay(){
  if(!debug)return;
  ctx.save();
- // Green outline marks the walkable town boundary.
+ // Green boundary is the same coordinate limit used by movement.
  const boundary=[[-15.25,-15.25],[15.25,-15.25],[15.25,15.25],[-15.25,15.25],[-15.25,-15.25]];
  ctx.strokeStyle='#55ff83';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.beginPath();
  boundary.forEach(([x,y],i)=>{const p=iso(x,y);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.stroke();ctx.setLineDash([]);
  for(const b of buildings){
-  const hx=b.w*.65+.35,hy=b.d*.65+.35;
-  const corners=[[b.x-hx,b.y-hy],[b.x+hx,b.y-hy],[b.x+hx,b.y+hy],[b.x-hx,b.y+hy]];
+  const hw=b.footW*.5,hd=b.footD*.5;
+  const corners=[[b.x-hw,b.y-hd],[b.x+hw,b.y-hd],[b.x+hw,b.y+hd],[b.x-hw,b.y+hd]];
   ctx.strokeStyle='#ff4545';ctx.lineWidth=3;ctx.beginPath();
   corners.forEach(([x,y],i)=>{const p=iso(x,y);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();ctx.stroke();
-  const p=iso(b.x,b.y),cw=structureAtlas.naturalWidth/4,ch=structureAtlas.naturalHeight/4,h=scale*8.2,w=h*(cw/ch);
+  const p=iso(b.x,b.y),h=scale*8.2,w=h;
   ctx.strokeStyle='#42cfff';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(p.x-w*.5,p.y-h,w,h);ctx.setLineDash([]);
-  ctx.strokeStyle='#ffe45c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-9,p.y);ctx.lineTo(p.x+9,p.y);ctx.moveTo(p.x,p.y-9);ctx.lineTo(p.x,p.y+9);ctx.stroke();
-  ctx.fillStyle='#ffe45c';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(b.name+' anchor',p.x,p.y+15);
+  ctx.strokeStyle='#ffe45c';ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(p.x-9,p.y);ctx.lineTo(p.x+9,p.y);ctx.moveTo(p.x,p.y-9);ctx.lineTo(p.x,p.y+9);ctx.stroke();
+  drawLabel(b.name+' anchor',b.x,b.y+1,'#ffe45c',10);
  }
  ctx.restore();
 }
-function drawPlayer(){
- const p=iso(player.x,player.y);ctx.save();ctx.fillStyle='#17131d99';ctx.beginPath();ctx.ellipse(p.x,p.y+2,9,5,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#25202a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x-3,p.y-5);ctx.lineTo(p.x-4,p.y+1);ctx.moveTo(p.x+3,p.y-5);ctx.lineTo(p.x+4,p.y+1);ctx.stroke();
- ctx.fillStyle='#6f91a5';ctx.fillRect(p.x-6,p.y-18,12,14);ctx.fillStyle='#d7b58d';ctx.beginPath();ctx.arc(p.x,p.y-23,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3a3029';ctx.fillRect(p.x-5,p.y-28,10,4);ctx.restore();
-}
-function blocked(x,y){if(x<-15.25||x>15.25||y<-15.25||y>15.25)return true;return buildings.some(b=>x>b.x-b.w*.65-.35&&x<b.x+b.w*.65+.35&&y>b.y-b.d*.65-.35&&y<b.y+b.d*.65+.35);}
 function draw(){
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#20271f';ctx.fillRect(0,0,W,H);
- // Expanded 35 x 35 town footprint. West side is intentionally closed.
- for(let y=-17;y<=17;y++)for(let x=-17;x<=17;x++){
-  const edge=Math.abs(x)===16||Math.abs(y)===16;
-  const opening=(y===-16&&Math.abs(x)<=1)||(x===16&&Math.abs(y)<=1)||(y===16&&Math.abs(x)<=1);
-  let c=((x*7+y*3)&1)?'#46523d':'#3c4935';
-  if(edge&&!opening)c='#665846';
-  if(Math.abs(x)<=15&&Math.abs(y)<=15)c=((x+y)&1)?'#405039':'#394832';
-  tile(x,y,c);
- }
- // Main plaza and the three broad, continuous roads.
- for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)tile(x,y,((x+y)&1)?'#71695e':'#625b52','#3d3831');
- for(let y=-15;y<=-3;y++)for(let x=-1;x<=0;x++)tile(x,y,'#81796b','#494238');
- for(let x=3;x<=15;x++)for(let y=-1;y<=0;y++)tile(x,y,'#81796b','#494238');
- for(let y=3;y<=15;y++)for(let x=-1;x<=0;x++)tile(x,y,'#81796b','#494238');
- // Building plots and a few procedural landscape details.
- for(const b of buildings){for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++)tile(b.x+xx,b.y+yy,'#5d5749','#39352d');}
- // Small procedural trees around the closed western edge.
- for(const [x,y] of [[-14,-11],[-14,-6],[-14,0],[-14,6],[-14,11],[-10,-14],[-4,-14],[5,-14],[11,-14],[-10,14],[8,14]]){
-  const p=iso(x,y);ctx.fillStyle='#2b211a';ctx.fillRect(p.x-3,p.y-10,6,13);ctx.fillStyle='#526b43';ctx.beginPath();ctx.arc(p.x,p.y-16,scale*.34,0,Math.PI*2);ctx.fill();ctx.fillStyle='#71885a';ctx.beginPath();ctx.arc(p.x-5,p.y-19,scale*.19,0,Math.PI*2);ctx.fill();
- }
- // Draw buildings and destination markers.
- buildings.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(building);
- routes.forEach(routeMarker);
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#20271f';ctx.fillRect(0,0,W,H);
+ ground();
+ // Draw objects in ground-depth order so nearer buildings cover distant scenery.
+ buildings.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(drawBuilding);
+ routes.forEach(drawRoute);
  drawPlayer();
  debugOverlay();
 }
-
+function updateStick(e){
+ const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;
+ stick.x=dx*k/m;stick.y=dy*k/m;
+ knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)';
+}
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)';}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e);});
 joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e);});
 function releaseStick(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%';}
 joy.addEventListener('pointerup',releaseStick);joy.addEventListener('pointercancel',releaseStick);joy.addEventListener('lostpointercapture',releaseStick);
 window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();});
 window.addEventListener('keyup',e=>keys[e.key]=false);
-window.addEventListener('blur',()=>{keys={};releaseStick();});
-function animate(t){if(!lastFrame)lastFrame=t;const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;let ax=stick.x,ay=stick.y;
- if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
+window.addEventListener('blur',()=>{for(const k in keys)delete keys[k];releaseStick();});
+function animate(t){
+ if(!lastFrame)lastFrame=t;const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;
+ let ax=stick.x,ay=stick.y;
+ if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
+ if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
  const raw=Math.hypot(ax,ay),mag=Math.min(1,raw),nx=raw>.001?ax/raw:0,ny=raw>.001?ay/raw:0;
- const speed=mag>.14?Math.pow((mag-.14)/.86,.82)*.72+.28:0,blend=Math.min(1,(mag>.14?12:18)*dt);
+ const speed=mag>.14?Math.pow((mag-.14)/.86,.82)*.72+.28:0;
+ const blend=Math.min(1,(mag>.14?12:18)*dt);
  velX+=(nx*speed*150-velX)*blend;velY+=(ny*speed*150-velY)*blend;
- if(Math.hypot(velX,velY)>1){const dx=velX*dt,dy=velY*dt,nxw=player.x+dx/(2*scale)+dy/scale,nyw=player.y+dy/scale-dx/(2*scale);
-  if(!blocked(nxw,player.y))player.x=nxw;if(!blocked(player.x,nyw))player.y=nyw;draw();
- }else{velX=velY=0;}
+ if(Math.hypot(velX,velY)>1){
+  const dx=velX*dt,dy=velY*dt;
+  const nxw=player.x+dx/(2*scale)+dy/scale,nyw=player.y+dy/scale-dx/(2*scale);
+  if(!blocked(nxw,player.y))player.x=nxw;
+  if(!blocked(player.x,nyw))player.y=nyw;
+  draw();
+ }else{velX=0;velY=0;}
  requestAnimationFrame(animate);
-}requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
 document.getElementById('zoomIn').onclick=()=>{scale=Math.min(52,scale*1.15);draw();};
 document.getElementById('zoomOut').onclick=()=>{scale=Math.max(15,scale/1.15);draw();};
 document.getElementById('reset').onclick=()=>{scale=26;camX=camY=0;draw();};
 function toggleDebug(){debug=!debug;document.getElementById('debugInfo').style.display=debug?'block':'none';document.getElementById('debug').style.color=debug?'#55ff83':'#f0d18a';draw();}
 document.getElementById('debug').onclick=toggleDebug;
-window.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();toggleDebug();}else if(e.key==='d'||e.key==='D')toggleDebug();});
+window.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();toggleDebug();}});
 window.addEventListener('resize',resize);resize();
 })();
 </script>
-</body></html>
+</body>
+</html>
