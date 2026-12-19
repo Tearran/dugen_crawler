@@ -502,7 +502,7 @@ function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (M
 
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
 const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
-const OVERWORLD_TILE_STORAGE='sanctum-overworld-tile-groups-v1';
+const OVERWORLD_TILE_STORAGE='sanctum-shared-ground-tile-groups-v2';
 const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:'overworld_r1_c1',path_area:'overworld_r2_c6',overlays:['overworld_r3_c6','overworld_r3_c7']};
 let overworldTileGroups=(()=>{
   try{
@@ -2116,12 +2116,10 @@ function drawScene(){
       const townGround=(kind==='dirt'||kind==='cobble')?overworldTileGroups.path_area:overworldTileGroups.open_area;
       const tileX=Math.round(q.x-48),tileY=Math.round(q.y-24);
       drawTownSprite(townGround,tileX,tileY,96,48);
-      if(kind==='grass'||kind==='forest_grass'){
-        const overlays=overworldTileGroups.overlays;
-        if(overlays.length&&environmentHash(a,b,67)>0.62){
-          const overlayIndex=Math.min(overlays.length-1,Math.floor(environmentHash(a,b,71)*overlays.length));
-          drawTownSprite(overlays[overlayIndex],tileX,tileY,96,48);
-        }
+      const overlays=overworldTileGroups.overlays;
+      if(overlays.length&&environmentHash(a,b,67)>0.62){
+        const overlayIndex=Math.min(overlays.length-1,Math.floor(environmentHash(a,b,71)*overlays.length));
+        drawTownSprite(overlays[overlayIndex],tileX,tileY,96,48);
       }
       if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
         const roll=environmentHash(a,b,83);
