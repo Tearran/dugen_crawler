@@ -41,7 +41,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 <body>
 <header>
 <h1>SANCTUM OF ASH · ZONE GENERATION TEST</h1>
-<p>One room-layout generator. Different zone dressing and population rules.</p>
+<p>Three zone types. Each uses a layout suited to its purpose.</p>
 </header>
 <main>
 <section class="toolbar" aria-label="Zone controls">
@@ -58,7 +58,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 <section class="panel"><h2 id="zone-title">Settlement</h2><p id="zone-desc"></p><div class="stats" id="stats"></div></section>
 <section class="panel"><h2>Generation rules</h2><div id="rules"></div></section>
 <section class="panel"><h2>Shared process</h2>
-<div class="rule"><b>1 · Layout</b><br>Rooms, corridors, entrances and connections.</div>
+<div class="rule"><b>1 · Layout</b><br>Settlement is authored; Adventure uses natural terrain and trails; Dungeon uses rooms and corridors.</div>
 <div class="rule"><b>2 · Dressing</b><br>Tiles, surfaces, walls, paths and scenery.</div>
 <div class="rule"><b>3 · Population</b><br>Only objects allowed by this zone's rules.</div>
 <div class="rule"><b>4 · Gameplay</b><br>Gather, interact, trade, fight or explore.</div>
@@ -66,7 +66,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 </aside>
 </div>
 <section class="panel"><h2>What this test is checking</h2>
-<p>Adventure and Dungeon should use the same generated floor plan. Switching between them changes the environment and the objects that may appear, not the underlying room-generation method.</p>
+<p>Adventure and Dungeon need different layout algorithms. Adventure creates a natural landscape; Dungeon creates enclosed rooms and corridors. They can still share seeded randomness, rendering, object rules and gameplay systems.</p>
 <p>Settlement is deliberately different: it represents a fixed community location rather than another random dungeon floor. It can still use procedural decoration or population later, but its important buildings and services have authored locations.</p>
 </section>
 </main>
@@ -101,15 +101,49 @@ function generateRoomLayout(seed){
  for(let i=1;i<rooms.length;i++)carveCorridor(rooms[i-1],rooms[i]);
  return{floor,rooms};
 }
-function populateAdventure(layout,rand){
- const objects=[];const cells=[...layout.floor].map(k=>k.split(',').map(Number));
- const used=new Set();
- for(let i=0;i<Math.max(10,Math.floor(cells.length*.045));i++){
-  const [x,y]=pick(rand,cells),k=key(x,y);if(used.has(k))continue;used.add(k);
-  const kind=rand()<.48?'tree':rand()<.58?'herb':'mineral';
-  objects.push({x,y,kind});
+function generateAdventureLayout(seed){
+ const rand=rng(hash(seed+':natural-landscape')),terrain=new Map(),floor=new Set(),paths=new Set(),clearings=[];
+ const inside=(x,y)=>x>0&&y>0&&x<GRID_W-1&&y<GRID_H-1;
+ // Start with an open natural ground layer; add irregular terrain features.
+ for(let y=0;y<GRID_H;y++)for(let x=0;x<GRID_W;x++)terrain.set(key(x,y),'grass');
+ const blob=(cx,cy,rx,ry,type,rough=.45)=>{
+  for(let y=Math.max(1,cy-ry-2);y<=Math.min(GRID_H-2,cy+ry+2);y++)
+   for(let x=Math.max(1,cx-rx-2);x<=Math.min(GRID_W-2,cx+rx+2);x++){
+    const dx=(x-cx)/rx,dy=(y-cy)/ry,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<1+(rand()-.5)*rough)terrain.set(key(x,y),type);
+   }
+ };
+ // Natural landmarks: ponds, rocky rises and wooded patches.
+ blob(27,6,3.2,2.1,'water');blob(7,18,3.2,2.5,'rock');
+ blob(27,19,3.5,2.4,'rock');blob(8,6,4,3,'woods');
+ blob(19,8,3,2.5,'woods');blob(16,19,3.4,2.6,'woods');
+ const points=[{x:3,y:12},{x:9,y:10},{x:15,y:13},{x:22,y:11},{x:31,y:13}];
+ // A winding trail links the entrance, clearings and far side of the area.
+ const line=(a,b)=>{
+  let x=a.x,y=a.y,dx=Math.abs(b.x-x),sx=x<b.x?1:-1,dy=-Math.abs(b.y-y),sy=y<b.y?1:-1,err=dx+dy;
+  while(true){for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if(Math.abs(ox)+Math.abs(oy)<=1)paths.add(key(x+ox,y+oy));
+   if(x===b.x&&y===b.y)break;const e=2*err;if(e>=dy){err+=dy;x+=sx;}if(e<=dx){err+=dx;y+=sy;}
+  }
+ };
+ for(let i=1;i<points.length;i++)line(points[i-1],points[i]);
+ // Clearings create broad open gathering spaces along the route.
+ for(const p of points){clearings.push(p);blob(p.x,p.y,3.2,2.8,'clearing',.35);}
+ // Paths and clearings override dense features, but not the pond.
+ for(const k of paths)if(terrain.get(k)!=='water')terrain.set(k,'path');
+ for(let y=1;y<GRID_H-1;y++)for(let x=1;x<GRID_W-1;x++){
+  const k=key(x,y),t=terrain.get(k);if(t!=='water'&&t!=='rock')floor.add(k);
  }
- return objects;
+ const objects=[],used=new Set();
+ const add=(x,y,kind)=>{const k=key(x,y);if(floor.has(k)&&!paths.has(k)&&!used.has(k)){used.add(k);objects.push({x,y,kind});}};
+ // Cluster trees around wooded patches and resources in appropriate terrain.
+ for(let y=2;y<GRID_H-2;y++)for(let x=2;x<GRID_W-2;x++){
+  const t=terrain.get(key(x,y)),nearPath=paths.has(key(x,y));
+  if(t==='woods'&&!nearPath&&rand()<.24)add(x,y,'tree');
+  if(t==='clearing'&&rand()<.025)add(x,y,'herb');
+  if(t==='rock'&&rand()<.2)objects.push({x,y,kind:'mineral'});
+ }
+ for(let i=0;i<12;i++){const x=2+Math.floor(rand()*(GRID_W-4)),y=2+Math.floor(rand()*(GRID_H-4));if(terrain.get(key(x,y))==='clearing')add(x,y,'herb');}
+ return{floor,rooms:clearings,objects,terrain,paths,layoutType:'natural'};
 }
 function populateDungeon(layout,rand){
  const objects=[];const cells=[...layout.floor].map(k=>k.split(',').map(Number));
@@ -138,7 +172,8 @@ function makeSettlement(){
 function generate(){
  const seed=seedInput.value.trim()||'ASH-001',rand=rng(hash(seed+':'+zone));
  if(zone==='settlement')world=makeSettlement();
- else {const layout=generateRoomLayout(seed);world={...layout,objects:zone==='adventure'?populateAdventure(layout,rand):populateDungeon(layout,rand),layoutType:'procedural'};}
+ else if(zone==='adventure')world=generateAdventureLayout(seed);
+ else {const layout=generateRoomLayout(seed);world={...layout,objects:populateDungeon(layout,rand),layoutType:'rooms'};}
  render();
 }
 function sprite(img,col,row,x,y,w=CELL,h=CELL){if(img.complete&&img.naturalWidth)ctx.drawImage(img,col*128,row*128,128,128,x,y,w,h);}
@@ -169,26 +204,35 @@ function drawObject(o){
 }
 function render(){
  const rand=rng(hash(seedInput.value+':art:'+zone));ctx.clearRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle=zone==='adventure'?'#273326':zone==='dungeon'?'#17141d':'#293326';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#1b211b';ctx.fillRect(0,0,canvas.width,canvas.height);
  const ox=Math.floor((canvas.width-GRID_W*CELL)/2),oy=Math.floor((canvas.height-GRID_H*CELL)/2);
  ctx.save();ctx.translate(ox,oy);
  for(let y=0;y<GRID_H;y++)for(let x=0;x<GRID_W;x++){
-  if(world.floor.has(key(x,y)))drawTile(x,y,zone,rand);
+  const k=key(x,y);
+  if(zone==='adventure'){
+   const t=world.terrain.get(k);
+   ctx.fillStyle=t==='water'?'#315c68':t==='rock'?'#68645b':t==='woods'?'#38543a':t==='path'?'#a18a61':t==='clearing'?'#66804a':'#506c43';
+   ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+   if(t==='water'){ctx.fillStyle='#72959a';ctx.fillRect(x*CELL+4,y*CELL+8,12,2);}
+   if(t==='rock'){ctx.fillStyle='#8b877a';ctx.fillRect(x*CELL+5,y*CELL+5,14,13);}
+   if(t==='woods'){ctx.fillStyle='#263e2b';ctx.beginPath();ctx.arc(x*CELL+12,y*CELL+12,8,0,Math.PI*2);ctx.fill();}
+  }else if(world.floor.has(k))drawTile(x,y,zone,rand);
   else if(zone==='dungeon'&&world.floor.has(key(x,y+1))){ctx.fillStyle='#29232d';ctx.fillRect(x*CELL,y*CELL,CELL,CELL);}
  }
  if(zone==='settlement'){
-  // Roads are visibly distinct, while the service/building positions stay fixed.
   ctx.fillStyle='#907b59';for(let y=3;y<22;y++)ctx.fillRect(16*CELL,y*CELL,3*CELL,CELL);
   for(let x=3;x<32;x++)ctx.fillRect(x*CELL,12*CELL,CELL,2*CELL);
  }
  for(const o of world.objects)drawObject(o);
- // Room outlines show the common generated structure, not an extra zone-specific generator.
- if(zone!=='settlement'){
-  ctx.strokeStyle=zone==='adventure'?'#b8c68b99':'#b8a58288';ctx.lineWidth=1;
+ if(zone==='dungeon'){
+  ctx.strokeStyle='#b8a58288';ctx.lineWidth=1;
   for(const r of world.rooms)ctx.strokeRect(r.x*CELL+.5,r.y*CELL+.5,r.w*CELL-1,r.h*CELL-1);
+ }else if(zone==='adventure'){
+  ctx.strokeStyle='#d6d0a455';ctx.lineWidth=2;
+  for(const p of world.rooms){ctx.beginPath();ctx.arc(p.x*CELL+12,p.y*CELL+12,3*CELL,0,Math.PI*2);ctx.stroke();}
  }
  ctx.restore();
- const layout=world.layoutType==='fixed'?'FIXED / AUTHORED':'PROCEDURAL / SHARED ROOM GENERATOR';
+ const layout=world.layoutType==='fixed'?'FIXED / AUTHORED':world.layoutType==='natural'?'PROCEDURAL / NATURAL LANDSCAPE':'PROCEDURAL / ROOMS & CORRIDORS';
  ctx.fillStyle='#f2e5c6';ctx.font='700 13px system-ui';ctx.fillText(zone.toUpperCase()+' · '+layout,18,24);
  ctx.fillStyle='#b8a582';ctx.font='11px system-ui';ctx.fillText('Seed: '+seedInput.value,18,42);
  updateInfo();
@@ -196,8 +240,8 @@ function render(){
 function updateInfo(){
  const data={
  settlement:{title:'Settlement',desc:'A fixed community location. Buildings and service locations are authored; residents and decoration bring it to life.',rules:['<b>Allowed:</b> residents, homes, shops, inns, services, quest givers, roads and decorations.','<b>Gameplay:</b> meet people, trade, accept tasks, craft, learn and socialize.','<b>Not its purpose:</b> random combat rooms, boss encounters and dungeon loot.'],stats:[['Buildings',6],['Residents',3],['Room generator','No']]},
- adventure:{title:'Adventure',desc:'A generated exploration and resource area. It uses the shared room layout, then receives an overworld skin and gathering population.',rules:['<b>Allowed:</b> trees, herbs, plants, rocks, mineral deposits, paths and environmental props.','<b>Optional:</b> wildlife or a limited encounter when the area calls for it.','<b>Not by default:</b> dungeon bosses, treasure chests, gold piles or combat loot.'],stats:[['Rooms',world.rooms.length],['Gather nodes',world.objects.length],['Layout','Shared']]},
- dungeon:{title:'Dungeon',desc:'A generated challenge area. It uses the exact same room layout process, then receives an underworld skin and hostile population.',rules:['<b>Allowed:</b> enemies, bosses, treasure, chests, gold, loot and dungeon fixtures.','<b>Gameplay:</b> combat, exploration, risk, rewards and progression deeper into the dungeon.','<b>Not by default:</b> peaceful resource-gathering as the main activity.'],stats:[['Rooms',world.rooms.length],['Enemies / chests',world.objects.length],['Layout','Shared']]}
+ adventure:{title:'Adventure',desc:'A natural landscape with open clearings, winding trails, wooded patches, rocky ground and a pond. Resources grow in suitable areas.',rules:['<b>Layout:</b> natural terrain features and trails connect several open clearings. No rectangular rooms or crypt corridors.','<b>Allowed:</b> trees, herbs, plants, rocks, mineral deposits, paths and environmental props.','<b>Optional:</b> wildlife or limited encounters, depending on the area.'],stats:[['Clearings',world.rooms.length],['Gather nodes',world.objects.length],['Layout','Natural']]},
+ dungeon:{title:'Dungeon',desc:'A generated challenge area built from enclosed rooms and connecting corridors, with an underworld skin and hostile population.',rules:['<b>Allowed:</b> enemies, bosses, treasure, chests, gold, loot and dungeon fixtures.','<b>Gameplay:</b> combat, exploration, risk, rewards and progression deeper into the dungeon.','<b>Not by default:</b> peaceful resource-gathering as the main activity.'],stats:[['Rooms',world.rooms.length],['Enemies / chests',world.objects.length],['Layout','Rooms']]}
  }[zone];
  document.getElementById('zone-title').textContent=data.title;document.getElementById('zone-desc').textContent=data.desc;
  document.getElementById('rules').innerHTML=data.rules.map(t=>'<div class="rule">'+t+'</div>').join('');
