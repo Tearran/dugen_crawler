@@ -561,7 +561,7 @@ const BUILDING_DEFS={
 };
 
 const bridgeTune={ox:51,oy:-4,scale:1};
-const townBridgeTune={ox:0,oy:18,scale:0.72};
+const townBridgeTune={ox:0,oy:0,scale:0.72};
 const townLandmarks=[
   {name:'watchtower',wx:-9.0,wy:-8.8,w:170,h:170,ox:0,oy:0},
   {name:'signpost',wx:2.2,wy:9.1,w:92,h:92,ox:0,oy:0}
@@ -627,7 +627,7 @@ const ambientFauna=[
 ];
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
-const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'Town Waystone',action:'Travel to the Ashen Meadow'};
+const townGate={wx:0.5,wy:12,radius:1.45,colRad:0.42,label:'Town Waystone',action:'Travel to the Ashen Meadow'};
 // Zone 0 connection: the bridge is centered on the visible path at the north map edge.
 const overworldReturn={wx:0,wy:-15,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
 // Spawn just inside Ashen Meadow, aligned with the path beyond the bridge.
@@ -1226,7 +1226,7 @@ function updateAlignReadout(){
 function getSelectedPlacementData(){
   const key=$('bldg-select').value,tune=getSelectedTune();
   let pos=null,spriteName=null;
-  if(key==='town_bridge'){pos={wx:townGate.wx,wy:12};spriteName='waystone';}
+  if(key==='town_bridge'){pos={wx:townGate.wx,wy:townGate.wy};spriteName='waystone';}
   else if(key==='overworld_bridge'){pos={wx:overworldReturn.wx,wy:overworldReturn.wy};spriteName='bridge';}
   else{const building=townLayout.find(item=>item.type===key);if(building){pos={wx:building.wx,wy:building.wy};spriteName=BUILDING_DEFS[key].sprite;}}
   const sprite=structureSprites[spriteName];
@@ -2303,8 +2303,8 @@ function drawScene(){
     for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
     for(const landmark of townLandmarks){const q=worldToScreen(landmark.wx,landmark.wy);list.push({sortY:q.y+8,draw:()=>drawStructureSprite(landmark.name,q.x+landmark.ox,q.y+landmark.oy,landmark.w,landmark.h)});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
-    const gate=worldToScreen(townGate.wx,12),gateNear=nearTarget&&nearTarget.id==='town_gate';
-    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('waystone',gate.x+townBridgeTune.ox,gate.y+18+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y+2,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
+    const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
+    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('waystone',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,43*townBridgeTune.scale,20*townBridgeTune.scale,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
