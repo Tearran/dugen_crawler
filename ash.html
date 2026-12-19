@@ -57,9 +57,10 @@ const buildings=[
  {name:'GUILD HALL',x:7.5,y:6.5,sx:650,sy:307,sw:295,sh:307,footW:4,footD:4,groundShift:0}
 ];
 const routes=[
- {name:'DUNGEON',x:0,y:-16,color:'#d2a66b'},
- {name:'ADVENTURE',x:16,y:0,color:'#9cc58e'},
- {name:'OVERWORLD',x:0,y:16,color:'#a8c4df'}
+ // Atlas coordinates are 1-based row/column, each structure cell is 384x384.
+ {name:'DUNGEON',x:0,y:-16,color:'#d2a66b',sx:0,sy:768,sw:384,sh:384,mirror:false},
+ {name:'ADVENTURE',x:16,y:0,color:'#9cc58e',sx:1152,sy:768,sw:384,sh:384,mirror:true},
+ {name:'OVERWORLD',x:0,y:16,color:'#a8c4df',sx:0,sy:1152,sw:384,sh:384,mirror:false}
 ];
 function iso(x,y){
  const rx=x-player.x,ry=y-player.y;
@@ -110,8 +111,18 @@ function drawLabel(str,x,y,color='#f4dfb4',size=11){
  ctx.lineWidth=4;ctx.strokeStyle='#17131df0';ctx.strokeText(str,p.x,p.y);ctx.fillStyle=color;ctx.fillText(str,p.x,p.y);ctx.restore();
 }
 function drawRoute(r){
- const p=iso(r.x,r.y);ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;
- ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+ const p=iso(r.x,r.y);
+ if(structureAtlas.complete&&structureAtlas.naturalWidth){
+  // Route landmark sprites share the ground-anchor convention used by buildings.
+  const h=scale*6.2,w=h*(r.sw/r.sh),dx=p.x-w*.5,dy=p.y-h;
+  ctx.save();
+  if(r.mirror){ctx.translate(p.x*2,0);ctx.scale(-1,1);}
+  ctx.drawImage(structureAtlas,r.sx,r.sy,r.sw,r.sh,dx,dy,w,h);
+  ctx.restore();
+ }else{
+  ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;
+  ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+ }
  drawLabel(r.name,r.x,r.y-1,r.color,12);
 }
 function drawPlayer(){
