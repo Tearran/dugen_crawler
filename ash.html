@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17151b">
+<title>Town of Ash — Layout Prototype</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;color:#ead9b5;font-family:system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+#heading{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 8px #000}
+#heading strong{display:block;font-size:14px;letter-spacing:2px}
+#heading span{font-size:10px;letter-spacing:1.3px;color:#c6b58f}
+#legend{position:fixed;left:10px;right:10px;bottom:10px;display:flex;justify-content:center;gap:7px;flex-wrap:wrap;pointer-events:none}
+#legend span{background:#17131de8;border:1px solid #9b805477;border-radius:6px;padding:5px 8px;font-size:10px;box-shadow:0 3px 10px #0008}
+#legend b{color:#f0d18a}
+#note{position:fixed;top:55px;left:50%;transform:translateX(-50%);font-size:9px;color:#b8a582;white-space:nowrap;text-shadow:0 2px 4px #000}
+</style>
+</head>
+<body>
+<canvas id="town"></canvas>
+<div id="heading"><strong>TOWN OF ASH</strong><span>SETTLEMENT LAYOUT · FIRST PASS</span></div>
+<div id="note">Three routes leave town on three sides</div>
+<div id="legend">
+<span><b>North</b> · Dungeon zones</span>
+<span><b>East</b> · Adventure zones</span>
+<span><b>South</b> · Overworld</span>
+<span>Market · Inn · Blacksmith · Guild Hall</span>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('town'),ctx=canvas.getContext('2d');
+const atlas=new Image();atlas.src='assets/structures.webp';
+let W=0,H=0,dpr=1,scale=1,ox=0,oy=0;
+const CELL=313.5;
+const buildings=[
+ {name:'MARKET',row:0,col:2,x:-5.2,y:-4.4,s:0.43},
+ {name:'INN',row:0,col:1,x:5.2,y:-4.4,s:0.43},
+ {name:'BLACKSMITH',row:0,col:3,x:-5.2,y:4.5,s:0.43},
+ {name:'GUILD HALL',row:1,col:2,x:5.2,y:4.5,s:0.46}
+];
+const paths=[
+ {name:'DUNGEON',x:0,y:-11.6,dir:'north'},
+ {name:'ADVENTURE',x:11.6,y:0,dir:'east'},
+ {name:'OVERWORLD',x:0,y:11.6,dir:'south'}
+];
+function resize(){
+ dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;
+ canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+ canvas.style.width=W+'px';canvas.style.height=H+'px';
+ const tileW=Math.min(W/27,H/23)*1.9;
+ scale=tileW/2;ox=W/2;oy=H/2+4;
+ draw();
+}
+function iso(x,y){return{x:ox+(x-y)*scale,y:oy+(x+y)*scale*.5};}
+function diamond(x,y,fill,stroke='#211e1a'){
+ const p=iso(x,y);ctx.beginPath();ctx.moveTo(p.x,p.y-scale*.5);ctx.lineTo(p.x+scale,p.y);ctx.lineTo(p.x,p.y+scale*.5);ctx.lineTo(p.x-scale,p.y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
+}
+function label(text,x,y,color='#f0d18a'){
+ const p=iso(x,y);ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#17131de8';ctx.strokeText(text,p.x,p.y-9);ctx.fillStyle=color;ctx.fillText(text,p.x,p.y-9);ctx.restore();
+}
+function drawBuilding(b){
+ const p=iso(b.x,b.y),w=CELL*b.s,h=CELL*b.s;
+ if(atlas.complete&&atlas.naturalWidth){
+   ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(atlas,b.col*CELL,b.row*CELL,CELL,CELL,p.x-w*.5,p.y-h*.86,w,h);
+ }else{
+   ctx.fillStyle='#5b5146';ctx.fillRect(p.x-34,p.y-44,68,44);
+   ctx.fillStyle='#40323a';ctx.beginPath();ctx.moveTo(p.x-42,p.y-44);ctx.lineTo(p.x,p.y-76);ctx.lineTo(p.x+42,p.y-44);ctx.fill();
+ }
+ label(b.name,b.x,b.y+1);
+}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.fillStyle='#20271f';ctx.fillRect(0,0,W,H);
+ // Ground field and town boundary.
+ for(let y=-13;y<=13;y++)for(let x=-13;x<=13;x++){
+   const edge=Math.abs(x)===12||Math.abs(y)===12;
+   const opening=(y===-12&&Math.abs(x)<=1)||(x===12&&Math.abs(y)<=1)||(y===12&&Math.abs(x)<=1);
+   let c=((x+y)&1)?'#45513b':'#3d4935';
+   if(edge&&!opening)c='#51483b';
+   if(Math.abs(x)<=11&&Math.abs(y)<=11) c=((x+y)&1)?'#3e4a36':'#394632';
+   diamond(x,y,c);
+ }
+ // Central square.
+ for(let y=-2;y<=2;y++)for(let x=-3;x<=3;x++)diamond(x,y,((x+y)&1)?'#6a6258':'#5d574f','#39342f');
+ // Three distinct paths to three sides.
+ for(let y=-11;y<=-2;y++)for(let x=-1;x<=0;x++)diamond(x,y,'#777064','#3d3831');
+ for(let x=2;x<=11;x++)for(let y=-1;y<=0;y++)diamond(x,y,'#777064','#3d3831');
+ for(let y=2;y<=11;y++)for(let x=-1;x<=0;x++)diamond(x,y,'#777064','#3d3831');
+ // Building pads.
+ for(const b of buildings){
+   for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=1;xx++)diamond(b.x+xx,b.y+yy,'#625747','#393329');
+ }
+ // Three route markers outside town edge.
+ paths.forEach((p,i)=>{
+   const q=iso(p.x,p.y);
+   ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=['#b68a55','#6caa72','#8aa7c8'][i];ctx.lineWidth=2;
+   ctx.beginPath();ctx.ellipse(q.x,q.y,scale*.8,scale*.4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+   label(p.name,p.x,p.y-1,['#e5c28a','#a7d5a4','#b6d0ee'][i]);
+ });
+ // Building sprites, depth sorted.
+ buildings.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(drawBuilding);
+ // Town center marker.
+ const c=iso(0,0);ctx.fillStyle='#b98b4b';ctx.beginPath();ctx.arc(c.x,c.y,4,0,Math.PI*2);ctx.fill();
+}
+canvas.addEventListener('pointerdown',e=>{});
+atlas.onload=draw;window.addEventListener('resize',resize);resize();
+})();
+</script>
+</body></html>
