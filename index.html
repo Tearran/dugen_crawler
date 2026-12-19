@@ -598,10 +598,10 @@ let cryptRocks=[
 ];
 
 const townNpcs=[
-  {id:'innkeeper',name:'Maren · Innkeeper',wx:3.1,wy:-4.3,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
-  {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:3.9,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
-  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:6.0,wy:5.9,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
-  {id:'warden_npc',name:'Aldric · Warden',wx:-4.1,wy:-3.4,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
+  {id:'innkeeper',name:'Maren · Innkeeper',wx:5.3,wy:-4.3,homeX:5.3,homeY:-4.3,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
+  {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-5.3,wy:5.1,homeX:-5.3,homeY:5.1,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
+  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:6.1,wy:5.1,homeX:6.1,homeY:5.1,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
+  {id:'warden_npc',name:'Aldric · Warden',wx:-4.3,wy:-3.3,homeX:-4.3,homeY:-3.3,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
 ];
 
 const ambientFauna=[
@@ -1688,6 +1688,29 @@ function triggerInteract(){
 interactBtn.addEventListener('pointerdown',e=>e.stopPropagation());
 interactBtn.addEventListener('click',triggerInteract);
 
+function updateTownNpcs(dt){
+  if(currentFloor!=='town')return;
+  for(const npc of townNpcs){
+    npc.wanderTimer=(npc.wanderTimer||0)-dt;
+    if(npc.wanderTimer<=0){
+      const angle=environmentHash(npc.homeX,npc.homeY,Math.floor((npc.wanderCycle||0)+1)*13+Math.abs(npc.col))*Math.PI*2;
+      const distance=0.25+environmentHash(npc.homeX,npc.homeY,Math.floor((npc.wanderCycle||0)+1)*19+7)*0.65;
+      npc.targetX=npc.homeX+Math.cos(angle)*distance;
+      npc.targetY=npc.homeY+Math.sin(angle)*distance;
+      npc.wanderCycle=(npc.wanderCycle||0)+1;
+      npc.wanderTimer=2.5+environmentHash(npc.homeX,npc.homeY,npc.wanderCycle*23)*3.5;
+    }
+    const dx=npc.targetX-npc.wx,dy=npc.targetY-npc.wy,dist=Math.hypot(dx,dy);
+    npc.walking=dist>0.08;
+    if(npc.walking){
+      const step=Math.min(dist,0.42*dt);
+      npc.wx+=dx/dist*step;npc.wy+=dy/dist*step;
+      npc.col=(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8;
+      npc.walkPhase=(npc.walkPhase||0)+dt*7;
+    }
+  }
+}
+
 function updateAmbientFauna(dt){
   const {wx,wy}=getWorldCoords(),bound=currentFloor==='crypt'?CRYPT_BOUND-0.8:TOWN_BOUND-1.0;
   for(const a of ambientFauna){
@@ -1947,7 +1970,7 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){const frame=actorFrames['idle_col_'+colForScreenDirection[(npc.col||0)%8]],drawW=80,drawH=72;if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);}}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
+  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]],drawW=80,drawH=72;if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);}}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='warden_npc'&&questState.ashesBelow.status!=='complete'){
@@ -2215,6 +2238,7 @@ function frame(t){
     }else{velX=velY=0;walkPhase=0;stepTimer=0.22;}
 
     updateAmbientFauna(dt);
+    updateTownNpcs(dt);
     updateCryptCombatAndAi(dt);
     const prevNear=nearTarget?nearTarget.id:null;nearTarget=findNearestLandmark();const curNear=nearTarget?nearTarget.id:null;
     if(nearTarget){zoneEl.textContent=nearTarget.label.toUpperCase();interactBtn.textContent=nearTarget.btnLabel||'ENTER';interactBtn.classList.add('active');if(curNear!==prevNear)sfx.prompt();}
