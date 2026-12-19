@@ -2147,12 +2147,13 @@ function drawScene(){
 
   // Draw back-to-front by isometric row so tile bevels overlap correctly.
   const townDecorations=[];
-  for(let sum=-29;sum<=29;sum++)for(let a=-14;a<=14;a++){
-    const b=sum-a;if(b<-15||b>15)continue;
+  for(let sum=-33;sum<=33;sum++)for(let a=-17;a<=17;a++){
+    const b=sum-a;if(b<-17||b>17)continue;
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
     const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):Math.abs(a)<=bound&&Math.abs(b)<=bound;
     const townRiver=currentFloor==='town'&&(Math.abs(a)===12||Math.abs(b)===12)&&!(b===12&&(a===0||a===1));
-    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?(townRiver?'river':'outer_grass'):currentFloor==='overworld'?'overworld':getTownTileType(a,b));
+    const overworldRiver=currentFloor==='overworld'&&(Math.abs(a)===16||Math.abs(b)===16)&&!(b===-16&&(a===-1||a===0));
+    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?(townRiver||overworldRiver?'river':'outer_grass'):currentFloor==='overworld'?'overworld':getTownTileType(a,b));
     const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
     if(currentFloor==='crypt'&&inside&&useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
       const tileIndex=Math.floor(environmentHash(a,b,5)*environmentGroundNames.length);
