@@ -508,7 +508,7 @@ const colForScreenDirection=[6,7,0,1,2,3,4,5];
 function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8;}
 
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
-const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
+const OVERWORLD_CHUNK_SIZE=16,OVERWORLD_ID='ashen_meadow';
 const OVERWORLD_TILE_STORAGE='sanctum-shared-ground-tile-groups-v2';
 const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:'overworld_r1_c1',path_area:'overworld_r2_c6',overlays:['overworld_r3_c6','overworld_r3_c7']};
 let overworldTileGroups=(()=>{
@@ -524,7 +524,7 @@ let overworldTileGroups=(()=>{
 })();
 function saveOverworldTileGroups(){try{localStorage.setItem(OVERWORLD_TILE_STORAGE,JSON.stringify(overworldTileGroups));}catch(err){console.warn('Floor tile settings could not be saved.',err);}}
 
-let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set();
+let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set(),overworldChunks=new Set();
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
 const COIN_STORAGE_KEY="sanctum-coins-v1";
@@ -1513,7 +1513,8 @@ function resolveCircleWalls(x,y,r,walls){
 
 function resolveWorldCollisions(wx,wy){
   if(currentFloor==='overworld'){
-    let x=Math.max(-OVERWORLD_BOUND,Math.min(OVERWORLD_BOUND,wx)),y=Math.max(-OVERWORLD_BOUND,Math.min(OVERWORLD_BOUND,wy));
+    let x=wx,y=wy;
+    ensureOverworldArea(x,y);
     const blockers=overworldResources.filter(n=>!overworldHarvested.has(n.id)).map(n=>({x:n.wx,y:n.wy,r:n.colRad}));
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,blockers);return {wx:pushed.x,wy:pushed.y};
   }
@@ -1569,16 +1570,32 @@ function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r
 function hashWorldSeed(value){let h=2166136261;for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function generateOverworld(){
   overworldSeed=hashWorldSeed(DungeonManager.worldSeed+':'+OVERWORLD_ID+':1');
-  const rand=seededRandom(overworldSeed),trees=[],rocks=[];overworldTiles.clear();overworldHarvested=new Set();
+  overworldTiles.clear();overworldResources=[];overworldChunks=new Set();overworldHarvested=new Set();
   try{const saved=JSON.parse(localStorage.getItem('sanctum-overworld-'+OVERWORLD_ID)||'{}');if(saved.seed===overworldSeed)overworldHarvested=new Set(saved.harvested||[]);}catch(err){console.warn('Overworld save could not be read.',err);}
-  // Stable tile and prop rolls: the same world seed and area ID always recreate this map.
-  for(let x=-OVERWORLD_BOUND;x<=OVERWORLD_BOUND;x++)for(let y=-OVERWORLD_BOUND;y<=OVERWORLD_BOUND;y++){
-    const path=Math.abs(x-y*0.15)<1.35||Math.abs(y-13.5)<1.2;
-    const roll=rand();overworldTiles.set(x+','+y,{path,ground:roll});
+  ensureOverworldArea(overworldSpawn.wx,overworldSpawn.wy);
+}
+// Each 16x16 chunk is recreated from the world seed and its coordinates.
+// The same coordinates always produce the same ground and resource placement.
+function ensureOverworldArea(wx,wy){
+  const centerX=Math.floor(wx/OVERWORLD_CHUNK_SIZE),centerY=Math.floor(wy/OVERWORLD_CHUNK_SIZE);
+  for(let cx=centerX-1;cx<=centerX+1;cx++)for(let cy=centerY-1;cy<=centerY+1;cy++){
+    const chunkKey=cx+','+cy;if(overworldChunks.has(chunkKey))continue;
+    overworldChunks.add(chunkKey);
+    const rand=seededRandom(hashWorldSeed(overworldSeed+':'+chunkKey));
+    for(let lx=0;lx<OVERWORLD_CHUNK_SIZE;lx++)for(let ly=0;ly<OVERWORLD_CHUNK_SIZE;ly++){
+      const x=cx*OVERWORLD_CHUNK_SIZE+lx,y=cy*OVERWORLD_CHUNK_SIZE+ly;
+      const path=Math.abs(x-y*0.15)<1.35||Math.abs(y)<1.2;
+      overworldTiles.set(x+','+y,{path,ground:rand()});
+    }
+    for(let i=0;i<5;i++){
+      const rx=cx*OVERWORLD_CHUNK_SIZE+1+rand()*(OVERWORLD_CHUNK_SIZE-2);
+      const ry=cy*OVERWORLD_CHUNK_SIZE+1+rand()*(OVERWORLD_CHUNK_SIZE-2);
+      const kind=rand()<0.56?'tree':'rock';
+      const id=(kind==='tree'?'wood:':'ore:')+cx+':'+cy+':'+i;
+      if(Math.hypot(rx-overworldSpawn.wx,ry-overworldSpawn.wy)<2.6)continue;
+      overworldResources.push({wx:rx,wy:ry,kind,id,colRad:kind==='tree'?0.38:0.32,scale:0.9+rand()*0.35});
+    }
   }
-  for(let i=0;i<13;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy-13.5)<3)wy-=4;trees.push({wx,wy,kind:'tree',id:'wood-'+i,colRad:0.38,scale:0.9+rand()*0.35});}
-  for(let i=0;i<11;i++){let wx=-12+rand()*24,wy=-10+rand()*21;if(Math.hypot(wx,wy+13.5)<3)wy+=4;rocks.push({wx,wy,kind:'rock',id:'ore-'+i,colRad:0.32,scale:0.85+rand()*0.3});}
-  overworldResources=[...trees,...rocks];
 }
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 function enterOverworld(){
@@ -2087,7 +2104,7 @@ function drawPlayer(x,y){
 }
 
 function drawMinimap(){
-  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:currentFloor==='overworld'?OVERWORLD_BOUND:TOWN_BOUND,sc=35/bound;
+  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=35/bound;
   const pt=(wx,wy)=>({x:mw/2+(wx-wy)*sc,y:mh/2+(wx+wy)*sc*0.5});
   mctx.clearRect(0,0,mw,mh);
   mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
@@ -2143,17 +2160,19 @@ function drawMinimap(){
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle=currentFloor==='crypt'?'#131118':'#1d241c';ctx.fillRect(0,0,W,H);
-  const bound=currentFloor==='crypt'?CRYPT_BOUND:currentFloor==='overworld'?OVERWORLD_BOUND:TOWN_BOUND;
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND;
 
   // Draw back-to-front by isometric row so tile bevels overlap correctly.
   const townDecorations=[];
-  for(let sum=-33;sum<=33;sum++)for(let a=-17;a<=17;a++){
-    const b=sum-a;if(b<-17||b>17)continue;
+  const playerWorld=currentFloor==='overworld'?getWorldCoords():{wx:0,wy:0};
+  if(currentFloor==='overworld')ensureOverworldArea(playerWorld.wx,playerWorld.wy);
+  const tileCenterX=currentFloor==='overworld'?Math.floor(playerWorld.wx):0,tileCenterY=currentFloor==='overworld'?Math.floor(playerWorld.wy):0;
+  for(let sum=tileCenterX+tileCenterY-34;sum<=tileCenterX+tileCenterY+34;sum++)for(let a=tileCenterX-17;a<=tileCenterX+17;a++){
+    const b=sum-a;if(b<tileCenterY-17||b>tileCenterY+17)continue;
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
-    const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):Math.abs(a)<=bound&&Math.abs(b)<=bound;
+    const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):currentFloor==='overworld'?true:Math.abs(a)<=bound&&Math.abs(b)<=bound;
     const townRiver=currentFloor==='town'&&(Math.abs(a)===12||Math.abs(b)===12)&&!(b===12&&(a===0||a===1));
-    const overworldRiver=currentFloor==='overworld'&&(Math.abs(a)===16||Math.abs(b)===16)&&!(b===-16&&(a===-1||a===0));
-    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?(townRiver||overworldRiver?'river':'outer_grass'):currentFloor==='overworld'?'overworld':getTownTileType(a,b));
+    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?(townRiver?'river':'outer_grass'):currentFloor==='overworld'?'overworld':getTownTileType(a,b));
     const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
     if(currentFloor==='crypt'&&inside&&useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
       const tileIndex=Math.floor(environmentHash(a,b,5)*environmentGroundNames.length);
