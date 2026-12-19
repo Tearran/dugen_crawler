@@ -19,7 +19,7 @@ button,input{font:inherit}
 button{background:#332b22;border:1px solid #9d8250;color:var(--text);border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer}
 button.active{background:#594326;border-color:var(--gold);color:#fff0c4}
 button:active{transform:scale(.98)}
-input{width:112px;background:#17141b;border:1px solid #6d5b3d;color:var(--text);border-radius:6px;padding:8px}
+input,select{max-width:100%;background:#17141b;border:1px solid #6d5b3d;color:var(--text);border-radius:6px;padding:8px}
 small,.muted{color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;align-items:start}
 #stage{background:#101015;border:1px solid #6d5b3d;border-radius:9px;overflow:hidden;min-height:340px}
@@ -41,14 +41,16 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 <body>
 <header>
 <h1>SANCTUM OF ASH · ZONE GENERATION TEST</h1>
-<p>Three zone types. Each uses a layout suited to its purpose.</p>
+<p>One world seed, separate location identities, and repeatable zone or dungeon-floor seeds.</p>
 </header>
 <main>
 <section class="toolbar" aria-label="Zone controls">
 <button class="zone-btn active" data-zone="settlement">Settlement</button>
 <button class="zone-btn" data-zone="adventure">Adventure</button>
 <button class="zone-btn" data-zone="dungeon">Dungeon</button>
-<label class="muted" for="seed">Seed</label><input id="seed" value="ASH-001" maxlength="24">
+<label class="muted" for="seed">World seed</label><input id="seed" value="ASH-001" maxlength="24">
+<label class="muted" for="location">Location</label><select id="location"><option value="settlement_ashen_crossing">Ashen Crossing · Settlement</option><option value="adventure_ashen_meadow">Ashen Meadow · Adventure</option><option value="adventure_whispering_wood">Whispering Wood · Adventure</option><option value="dungeon_cinder_crypt">Cinder Crypt · Dungeon</option><option value="dungeon_sunken_reliquary">Sunken Reliquary · Dungeon</option></select>
+<button id="floor-up" type="button">↑ Previous floor</button><button id="floor-down" type="button">↓ Descend</button>
 <button id="generate">Regenerate</button>
 <span id="status">Loading atlas artwork…</span>
 </section>
@@ -79,6 +81,12 @@ atlas.overworld.src='assets/overworld.webp';
 atlas.underworld.src='assets/underworld.webp';
 atlas.structures.src='assets/structures.webp';
 let zone='settlement',world=null;
+const locations={settlement_ashen_crossing:{name:'Ashen Crossing',type:'settlement'},adventure_ashen_meadow:{name:'Ashen Meadow',type:'adventure'},adventure_whispering_wood:{name:'Whispering Wood',type:'adventure'},dungeon_cinder_crypt:{name:'Cinder Crypt',type:'dungeon'},dungeon_sunken_reliquary:{name:'Sunken Reliquary',type:'dungeon'}};
+let locationId='settlement_ashen_crossing',depth=1;
+const floorCache=new Map();
+function zoneSeed(){return hash((seedInput.value.trim()||'ASH-001')+'|'+locationId+'|'+(zone==='dungeon'?depth:0)+'|layout-v1').toString(16).toUpperCase().padStart(8,'0');}
+function floorKey(){return (seedInput.value.trim()||'ASH-001')+'|'+locationId+'|'+depth+'|layout-v1';}
+function syncLocation(){zone=locations[locationId].type;document.querySelectorAll('.zone-btn').forEach(b=>b.classList.toggle('active',b.dataset.zone===zone));document.getElementById('floor-up').disabled=zone!=='dungeon'||depth<=1;document.getElementById('floor-down').disabled=zone!=='dungeon';}
 const CELL=24,GRID_W=35,GRID_H=25;
 function hash(s){let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -170,10 +178,14 @@ function makeSettlement(){
  return{floor,rooms:[],objects,layoutType:'fixed'};
 }
 function generate(){
- const seed=seedInput.value.trim()||'ASH-001',rand=rng(hash(seed+':'+zone));
- if(zone==='settlement')world=makeSettlement();
- else if(zone==='adventure')world=generateAdventureLayout(seed);
- else {const layout=generateRoomLayout(seed);world={...layout,objects:populateDungeon(layout,rand),layoutType:'rooms'};}
+ const seed=zoneSeed(),cacheKey=floorKey();
+ if(zone==='dungeon'&&floorCache.has(cacheKey)){world=floorCache.get(cacheKey);}
+ else{
+  const rand=rng(hash(seed+':population'));
+  if(zone==='settlement')world=makeSettlement();
+  else if(zone==='adventure')world=generateAdventureLayout(seed);
+  else{const layout=generateRoomLayout(seed);world={...layout,objects:populateDungeon(layout,rand),layoutType:'rooms'};floorCache.set(cacheKey,world);}
+ }
  render();
 }
 const TILE_W=28,TILE_H=14;
@@ -240,8 +252,8 @@ function render(){
   for(const r of world.rooms){const a=isoPoint(r.x,r.y),b=isoPoint(r.x+r.w,r.y+r.h);ctx.strokeStyle='#b8a58277';ctx.lineWidth=1;ctx.strokeRect(a.x-TILE_W/2,a.y+TILE_H/2,b.x-a.x+TILE_W,b.y-a.y+TILE_H);}
  }
  const layout=world.layoutType==='fixed'?'FIXED / AUTHORED':world.layoutType==='natural'?'PROCEDURAL / NATURAL LANDSCAPE':'PROCEDURAL / ROOMS & CORRIDORS';
- ctx.fillStyle='#f2e5c6';ctx.font='700 13px system-ui';ctx.fillText(zone.toUpperCase()+' · '+layout,18,24);
- ctx.fillStyle='#b8a582';ctx.font='11px system-ui';ctx.fillText('Seed: '+seedInput.value,18,42);
+ ctx.fillStyle='#f2e5c6';ctx.font='700 13px system-ui';ctx.fillText(locations[locationId].name.toUpperCase()+(zone==='dungeon'?' · FLOOR '+depth:'')+' · '+layout,18,24);
+ ctx.fillStyle='#b8a582';ctx.font='11px system-ui';ctx.fillText('World: '+seedInput.value+' · Zone ID: '+locationId+' · Zone seed: '+zoneSeed()+(zone==='dungeon'?' · Floor: '+depth:''),18,42);
  updateInfo();
 }
 function updateInfo(){
@@ -250,15 +262,18 @@ function updateInfo(){
  adventure:{title:'Adventure',desc:'A natural landscape with open clearings, winding trails, wooded patches, rocky ground and a pond. Resources grow in suitable areas.',rules:['<b>Layout:</b> natural terrain features and trails connect several open clearings. No rectangular rooms or crypt corridors.','<b>Allowed:</b> trees, herbs, plants, rocks, mineral deposits, paths and environmental props.','<b>Optional:</b> wildlife or limited encounters, depending on the area.'],stats:[['Clearings',world.rooms.length],['Gather nodes',world.objects.length],['Layout','Natural']]},
  dungeon:{title:'Dungeon',desc:'A generated challenge area built from enclosed rooms and connecting corridors, with an underworld skin and hostile population.',rules:['<b>Allowed:</b> enemies, bosses, treasure, chests, gold, loot and dungeon fixtures.','<b>Gameplay:</b> combat, exploration, risk, rewards and progression deeper into the dungeon.','<b>Not by default:</b> peaceful resource-gathering as the main activity.'],stats:[['Rooms',world.rooms.length],['Enemies / chests',world.objects.length],['Layout','Rooms']]}
  }[zone];
- document.getElementById('zone-title').textContent=data.title;document.getElementById('zone-desc').textContent=data.desc;
+ document.getElementById('zone-title').textContent=locations[locationId].name+(zone==='dungeon'?' · Floor '+depth:'');document.getElementById('zone-desc').textContent=data.desc+' Location ID: '+locationId+'.';
  document.getElementById('rules').innerHTML=data.rules.map(t=>'<div class="rule">'+t+'</div>').join('');
  document.getElementById('stats').innerHTML=data.stats.map(([k,v])=>'<div class="stat"><strong>'+v+'</strong><span>'+k+'</span></div>').join('');
 }
-document.querySelectorAll('.zone-btn').forEach(btn=>btn.addEventListener('click',()=>{zone=btn.dataset.zone;document.querySelectorAll('.zone-btn').forEach(b=>b.classList.toggle('active',b===btn));generate();}));
+document.querySelectorAll('.zone-btn').forEach(btn=>btn.addEventListener('click',()=>{const found=Object.entries(locations).find(([id,loc])=>loc.type===btn.dataset.zone);if(found){locationId=found[0];document.getElementById('location').value=locationId;depth=1;syncLocation();generate();}}));
+document.getElementById('location').addEventListener('change',e=>{locationId=e.target.value;depth=1;syncLocation();generate();});
+document.getElementById('floor-down').addEventListener('click',()=>{if(zone==='dungeon'){depth++;syncLocation();generate();}});
+document.getElementById('floor-up').addEventListener('click',()=>{if(zone==='dungeon'&&depth>1){depth--;syncLocation();generate();}});
 document.getElementById('generate').addEventListener('click',generate);
 seedInput.addEventListener('keydown',e=>{if(e.key==='Enter')generate();});
 let loadCount=0;Object.values(atlas).forEach(img=>{img.onload=()=>{loadCount++;statusEl.textContent='Atlas artwork loaded';render();};img.onerror=()=>{loadCount++;statusEl.textContent='Some atlas artwork unavailable';};});
-generate();
+syncLocation();generate();
 </script>
 </body>
 </html>
