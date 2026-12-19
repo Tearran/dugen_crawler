@@ -176,62 +176,69 @@ function generate(){
  else {const layout=generateRoomLayout(seed);world={...layout,objects:populateDungeon(layout,rand),layoutType:'rooms'};}
  render();
 }
-function sprite(img,col,row,x,y,w=CELL,h=CELL){if(img.complete&&img.naturalWidth)ctx.drawImage(img,col*128,row*128,128,128,x,y,w,h);}
+const TILE_W=28,TILE_H=14;
+function isoPoint(x,y){return{x:(x-y)*TILE_W/2+canvas.width/2,y:(x+y)*TILE_H/2+54};}
+function diamond(x,y,fill,stroke){
+ const p=isoPoint(x,y);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H/2);ctx.lineTo(p.x,p.y+TILE_H);ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H/2);ctx.closePath();
+ ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.6;ctx.stroke();}
+}
+function atlasDiamond(img,col,row,x,y,fill){
+ const p=isoPoint(x,y);ctx.save();ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H/2);ctx.lineTo(p.x,p.y+TILE_H);ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H/2);ctx.closePath();ctx.clip();
+ if(img.complete&&img.naturalWidth)ctx.drawImage(img,col*128,row*128,128,128,p.x-TILE_W/2,p.y,TILE_W,TILE_H);
+ else{ctx.fillStyle=fill;ctx.fillRect(p.x-TILE_W/2,p.y,TILE_W,TILE_H);}
+ ctx.restore();
+}
 function drawTile(x,y,kind,rand){
- const px=x*CELL,py=y*CELL;
- if(kind!=='dungeon'){
-  const ground=rand()<.17?1:rand()<.35?2:0;sprite(atlas.overworld,ground,0,px,py);
-  if(rand()<.10)sprite(atlas.overworld,Math.floor(rand()*8),2,px,py);
+ if(kind==='dungeon'){
+  const col=rand()<.17?2:rand()<.35?3:0;atlasDiamond(atlas.underworld,col,0,x,y,'#625b55');
  }else{
-  const ground=rand()<.18?2:rand()<.35?3:0;sprite(atlas.underworld,ground,0,px,py);
-  if(rand()<.09)sprite(atlas.underworld,Math.floor(rand()*8),2,px,py);
+  const col=rand()<.17?1:rand()<.35?2:0;atlasDiamond(atlas.overworld,col,0,x,y,'#526c43');
  }
 }
+function drawIsoProp(img,col,row,x,y,w,h){
+ const p=isoPoint(x,y);
+ if(img.complete&&img.naturalWidth)ctx.drawImage(img,col*128,row*128,128,128,p.x-w/2,p.y+TILE_H-h,w,h);
+}
 function drawObject(o){
- const x=o.x*CELL,y=o.y*CELL;
+ const p=isoPoint(o.x,o.y),x=p.x,y=p.y+TILE_H;
  if(['cottage','inn','market','forge','guildhall','chapel'].includes(o.kind)){
   const map={cottage:[0,0],inn:[1,0],market:[2,0],forge:[3,0],guildhall:[2,1],chapel:[0,1]},[col,row]=map[o.kind];
-  if(atlas.structures.complete&&atlas.structures.naturalWidth)ctx.drawImage(atlas.structures,col*313.5,row*313.5,313.5,313.5,x-17,y-26,58,58);
-  else{ctx.fillStyle='#74563a';ctx.fillRect(x-12,y-12,48,34);}
+  if(atlas.structures.complete&&atlas.structures.naturalWidth)ctx.drawImage(atlas.structures,col*313.5,row*313.5,313.5,313.5,x-35,y-83,70,83);
+  else{ctx.fillStyle='#74563a';ctx.fillRect(x-18,y-36,36,36);}
   return;
  }
- if(o.kind==='tree'){sprite(atlas.overworld,Math.floor((o.x+o.y)%8),4,x-7,y-19,38,42);return;}
- if(o.kind==='herb'){sprite(atlas.underworld,Math.floor((o.x+o.y)%4),6,x-2,y-7,28,28);return;}
- if(o.kind==='mineral'){sprite(atlas.underworld,4+Math.floor((o.x+o.y)%4),6,x-2,y-8,28,28);return;}
- if(o.kind==='enemy'){ctx.fillStyle='#b94b46';ctx.beginPath();ctx.arc(x+12,y+12,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffe1b7';ctx.fillRect(x+8,y+9,3,3);ctx.fillRect(x+14,y+9,3,3);return;}
- if(o.kind==='chest'){ctx.fillStyle='#9b6a31';ctx.fillRect(x+3,y+6,18,13);ctx.fillStyle='#e6c67c';ctx.fillRect(x+11,y+6,3,13);return;}
- if(o.kind==='resident'){ctx.fillStyle='#6e9aaf';ctx.beginPath();ctx.arc(x+12,y+12,7,0,Math.PI*2);ctx.fill();}
+ if(o.kind==='tree'){drawIsoProp(atlas.overworld,Math.floor((o.x+o.y)%8),4,o.x,o.y,42,54);return;}
+ if(o.kind==='herb'){drawIsoProp(atlas.underworld,1,6,o.x,o.y,25,30);return;}
+ if(o.kind==='mineral'){drawIsoProp(atlas.underworld,5,6,o.x,o.y,29,31);return;}
+ if(o.kind==='enemy'){ctx.fillStyle='#b94b46';ctx.beginPath();ctx.ellipse(x,y-5,7,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffe1b7';ctx.fillRect(x-4,y-9,2,2);ctx.fillRect(x+2,y-9,2,2);return;}
+ if(o.kind==='chest'){ctx.fillStyle='#9b6a31';ctx.fillRect(x-8,y-15,16,11);ctx.fillStyle='#e6c67c';ctx.fillRect(x-1,y-15,3,11);return;}
+ if(o.kind==='resident'){ctx.fillStyle='#6e9aaf';ctx.beginPath();ctx.ellipse(x,y-9,6,9,0,0,Math.PI*2);ctx.fill();}
 }
 function render(){
  const rand=rng(hash(seedInput.value+':art:'+zone));ctx.clearRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle='#1b211b';ctx.fillRect(0,0,canvas.width,canvas.height);
- const ox=Math.floor((canvas.width-GRID_W*CELL)/2),oy=Math.floor((canvas.height-GRID_H*CELL)/2);
- ctx.save();ctx.translate(ox,oy);
- for(let y=0;y<GRID_H;y++)for(let x=0;x<GRID_W;x++){
-  const k=key(x,y);
+ ctx.fillStyle='#17171b';ctx.fillRect(0,0,canvas.width,canvas.height);
+ // Draw ground back-to-front so every tile meets its neighbours on the same isometric grid.
+ for(let sum=0;sum<GRID_W+GRID_H-1;sum++)for(let y=0;y<GRID_H;y++){
+  const x=sum-y;if(x<0||x>=GRID_W)continue;const k=key(x,y);
   if(zone==='adventure'){
    const t=world.terrain.get(k);
-   ctx.fillStyle=t==='water'?'#315c68':t==='rock'?'#68645b':t==='woods'?'#38543a':t==='path'?'#a18a61':t==='clearing'?'#66804a':'#506c43';
-   ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
-   if(t==='water'){ctx.fillStyle='#72959a';ctx.fillRect(x*CELL+4,y*CELL+8,12,2);}
-   if(t==='rock'){ctx.fillStyle='#8b877a';ctx.fillRect(x*CELL+5,y*CELL+5,14,13);}
-   if(t==='woods'){ctx.fillStyle='#263e2b';ctx.beginPath();ctx.arc(x*CELL+12,y*CELL+12,8,0,Math.PI*2);ctx.fill();}
-  }else if(world.floor.has(k))drawTile(x,y,zone,rand);
-  else if(zone==='dungeon'&&world.floor.has(key(x,y+1))){ctx.fillStyle='#29232d';ctx.fillRect(x*CELL,y*CELL,CELL,CELL);}
+   const fills={water:'#315c68',rock:'#68645b',woods:'#38543a',path:'#a18a61',clearing:'#66804a',grass:'#506c43'};
+   diamond(x,y,fills[t]||'#506c43','#18231b66');
+   if(t==='water'){const p=isoPoint(x,y);ctx.strokeStyle='#72959a';ctx.beginPath();ctx.moveTo(p.x-5,p.y+7);ctx.lineTo(p.x+5,p.y+7);ctx.stroke();}
+   if(t==='rock'){drawIsoProp(atlas.underworld,6,6,x,y,24,23);}
+   if(t==='woods'&&rand()<.26)drawIsoProp(atlas.overworld,Math.floor(rand()*8),4,x,y,38,48);
+  }else if(world.floor.has(k)){
+   drawTile(x,y,zone,rand);
+   if(zone==='settlement'&&((x>=16&&x<=18)||(y===12||y===13)))diamond(x,y,'#907b59','#5d4a32');
+  }else if(zone==='dungeon'&&world.floor.has(key(x,y+1))){
+   const p=isoPoint(x,y);ctx.fillStyle='#29232d';ctx.beginPath();ctx.moveTo(p.x,p.y+TILE_H/2);ctx.lineTo(p.x+TILE_W/2,p.y+TILE_H);ctx.lineTo(p.x,p.y+TILE_H*1.5);ctx.lineTo(p.x-TILE_W/2,p.y+TILE_H);ctx.closePath();ctx.fill();
+  }
  }
- if(zone==='settlement'){
-  ctx.fillStyle='#907b59';for(let y=3;y<22;y++)ctx.fillRect(16*CELL,y*CELL,3*CELL,CELL);
-  for(let x=3;x<32;x++)ctx.fillRect(x*CELL,12*CELL,CELL,2*CELL);
- }
- for(const o of world.objects)drawObject(o);
+ // Objects are sorted by their ground position to keep nearer props in front.
+ [...world.objects].sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(drawObject);
  if(zone==='dungeon'){
-  ctx.strokeStyle='#b8a58288';ctx.lineWidth=1;
-  for(const r of world.rooms)ctx.strokeRect(r.x*CELL+.5,r.y*CELL+.5,r.w*CELL-1,r.h*CELL-1);
- }else if(zone==='adventure'){
-  ctx.strokeStyle='#d6d0a455';ctx.lineWidth=2;
-  for(const p of world.rooms){ctx.beginPath();ctx.arc(p.x*CELL+12,p.y*CELL+12,3*CELL,0,Math.PI*2);ctx.stroke();}
+  for(const r of world.rooms){const a=isoPoint(r.x,r.y),b=isoPoint(r.x+r.w,r.y+r.h);ctx.strokeStyle='#b8a58277';ctx.lineWidth=1;ctx.strokeRect(a.x-TILE_W/2,a.y+TILE_H/2,b.x-a.x+TILE_W,b.y-a.y+TILE_H);}
  }
- ctx.restore();
  const layout=world.layoutType==='fixed'?'FIXED / AUTHORED':world.layoutType==='natural'?'PROCEDURAL / NATURAL LANDSCAPE':'PROCEDURAL / ROOMS & CORRIDORS';
  ctx.fillStyle='#f2e5c6';ctx.font='700 13px system-ui';ctx.fillText(zone.toUpperCase()+' · '+layout,18,24);
  ctx.fillStyle='#b8a582';ctx.font='11px system-ui';ctx.fillText('Seed: '+seedInput.value,18,42);
