@@ -214,6 +214,23 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   #minimap{width:112px;height:112px}
 }
 
+
+/* Regional world map */
+#world-map-body{gap:12px}
+#world-map-legend{display:flex;gap:12px;flex-wrap:wrap;color:#b9aa8d;font-size:10px}
+.map-layer{border:1px solid #66543888;border-radius:9px;padding:10px;background:#100e14aa}
+.map-layer-title{font-size:10px;letter-spacing:1px;color:#c9b58b;margin-bottom:9px;font-weight:800}
+.map-layout{display:grid;grid-template-columns:1fr;justify-items:center;gap:7px}
+.map-link{height:18px;width:2px;background:linear-gradient(#927b50,#5f4a32);position:relative}
+.map-link:after{content:'';position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top-color:#927b50}
+.map-node{width:min(100%,330px);border:1px solid #806c49;border-radius:8px;padding:10px 12px;background:linear-gradient(145deg,#292331,#17141b);color:#ead9b5;text-align:left;display:flex;align-items:center;gap:10px}
+.map-node:disabled{opacity:.5;filter:grayscale(.5)}
+.map-node.current{border-color:#e8c77f;box-shadow:0 0 0 1px #e8c77f55}
+.map-node .map-symbol{font-size:21px;width:30px;text-align:center}
+.map-node strong{display:block;font-size:12px}
+.map-node small{display:block;color:#ad9d80;font-size:9px;margin-top:3px}
+.map-note{font-size:10px;line-height:1.5;color:#a99a80;text-align:center}
+
 </style></head><body>
 <canvas id="game"></canvas>
 
@@ -240,6 +257,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <div class="btn-row">
       <button id="quick-heal" type="button" aria-label="Use healing potion" title="Quick heal">🧪 <span id="quick-heal-count">×0</span></button>
       <button id="bag-btn" class="hud-btn" type="button" aria-label="Bag &amp; Gear">🎒</button>
+      <button id="map-btn" class="hud-btn" type="button" aria-label="World Map" title="World Map">🗺️</button>
       <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings">⚙️</button>
     </div>
     <div id="minimap-wrap"><canvas id="minimap" width="78" height="78"></canvas></div>
@@ -351,6 +369,18 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="player-loc-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Regional world map -->
+<div id="world-map-drawer" class="panel-drawer" role="dialog" aria-label="World Map" aria-modal="true">
+  <div class="drawer-head"><span class="drawer-title">🗺️ WORLD MAP</span><button id="close-world-map" class="close-btn" type="button" aria-label="Close world map">✕</button></div>
+  <div id="world-map-body" class="drawer-body">
+    <div class="map-note">Known places and their connections. Unexplored locations remain hidden until discovered.</div>
+    <div id="world-map-legend"><span>◆ Settlement</span><span>◆ Adventure</span><span>◆ Dungeon</span></div>
+    <div id="world-map-surface" class="map-layer"></div>
+    <div id="world-map-underground" class="map-layer"></div>
+    <div class="map-note">The map shows regional relationships. Enter nearby places through their physical entrances.</div>
   </div>
 </div>
 
@@ -913,6 +943,8 @@ function beginOpening(){
   // The first playable scene begins outside town, at the meadow bridge.
   generateOverworld();
   currentFloor='overworld';
+  WorldLocations.discover('settlement_ashen_crossing');
+  WorldLocations.discover('adventure_ashen_meadow');
   setWorldCoords(overworldSpawn.wx,overworldSpawn.wy);
   openQuestDialog('You Wake Up','You wake on a rough track beneath an unfamiliar sky. Your memories are intact, but this place is not one you recognize. You have no explanation for how you arrived.\n\nA stone bridge leads toward a settlement. It is the only sign of people nearby. For now, that is enough.',[
     {label:'GET UP',primary:true,run:()=>{
@@ -1215,6 +1247,7 @@ const UI=(()=>{
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
 UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
+UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 $('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
@@ -1682,6 +1715,10 @@ const WorldLocations=(()=>{
       }
     }]
   ]);
+  const DISCOVERY_KEY='sanctum-discovered-locations-v1';
+  let discovered=new Set(['settlement_ashen_crossing']);
+  try{discovered=new Set(JSON.parse(localStorage.getItem(DISCOVERY_KEY)||'["settlement_ashen_crossing"]'));}catch(_){}
+  function saveDiscovery(){try{localStorage.setItem(DISCOVERY_KEY,JSON.stringify([...discovered]));}catch(_){}}
   const connections=new Map([
     ['ashen-crossing.bridge',{id:'ashen-crossing.bridge',from:'settlement_ashen_crossing',to:'adventure_ashen_meadow',label:'Town Bridge',arrival:'meadow-entrance',activate:()=>enterOverworld()}],
     ['ashen-meadow.return',{id:'ashen-meadow.return',from:'adventure_ashen_meadow',to:'settlement_ashen_crossing',label:'Return Waystone',arrival:'town-bridge',activate:()=>exitOverworld()}],
@@ -1692,15 +1729,43 @@ const WorldLocations=(()=>{
   return {
     get(id){return locations.get(id)||null;},
     connection(id){return connections.get(id)||null;},
+    discover(id){if(!locations.has(id))return false;discovered.add(id);saveDiscovery();return true;},
+    isDiscovered(id){return discovered.has(id);},
+    discovered(){return [...discovered].map(id=>locations.get(id)).filter(Boolean);},
     travel(id){
       const link=connections.get(id);
       if(!link||!locations.has(link.from)||!locations.has(link.to)){console.warn('Unknown world connection:',id);return false;}
+      this.discover(link.to);
       link.activate();
       return true;
     },
     list(){return [...locations.values()];}
   };
 })();
+
+function renderWorldMap(){
+  const surface=$('world-map-surface'),underground=$('world-map-underground');
+  if(!surface||!underground)return;
+  const known=WorldLocations.discovered();
+  const currentId=currentFloor==='town'?'settlement_ashen_crossing':currentFloor==='overworld'?'adventure_ashen_meadow':'dungeon_cinder_crypt';
+  const symbols={settlement:'🏘️',adventure:'🌲',dungeon:'⚔️'};
+  const labels={settlement:'Settlement',adventure:'Adventure',dungeon:'Dungeon'};
+  function node(location){
+    const button=document.createElement('button');button.type='button';button.className='map-node'+(location.id===currentId?' current':'');
+    const symbol=document.createElement('span');symbol.className='map-symbol';symbol.textContent=symbols[location.type]||'◆';
+    const info=document.createElement('span');const name=document.createElement('strong');name.textContent=location.name;
+    const meta=document.createElement('small');meta.textContent=labels[location.type]+(location.id===currentId?' · CURRENT LOCATION':'');
+    info.append(name,meta);button.append(symbol,info);button.disabled=true;button.title='Travel using the physical entrance';return button;
+  }
+  surface.innerHTML='';underground.innerHTML='';
+  const surfaceTitle=document.createElement('div');surfaceTitle.className='map-layer-title';surfaceTitle.textContent='SURFACE · REGION';surface.append(surfaceTitle);
+  const surfaceNodes=known.filter(x=>x.map.layer===0).sort((a,b)=>a.map.y-b.map.y||a.map.x-b.map.x);
+  surfaceNodes.forEach((location,index)=>{if(index){const link=document.createElement('div');link.className='map-link';surface.append(link);}surface.append(node(location));});
+  const undergroundTitle=document.createElement('div');undergroundTitle.className='map-layer-title';undergroundTitle.textContent='BELOW GROUND';underground.append(undergroundTitle);
+  const dungeonNodes=known.filter(x=>x.map.layer<0).sort((a,b)=>b.map.layer-a.map.layer);
+  if(dungeonNodes.length)dungeonNodes.forEach(location=>underground.append(node(location)));
+  else{const note=document.createElement('div');note.className='map-note';note.textContent='No underground locations discovered.';underground.append(note);}
+}
 
 function enterOverworld(){
   velX=velY=0;generateOverworld();currentFloor='overworld';
