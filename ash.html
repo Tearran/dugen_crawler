@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #heading{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 8px #000}
 #heading strong{display:block;font-size:15px;letter-spacing:2px}#heading span{font-size:10px;letter-spacing:1.3px;color:#c6b58f}
 #note{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:10px;color:#b8a582;white-space:nowrap;text-shadow:0 2px 4px #000;pointer-events:none}
-#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}\n#pad{position:fixed;left:14px;bottom:54px;display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:3px;touch-action:none}\n#pad button{width:42px;height:42px;background:#17131de8;border:1px solid #b99a70aa;border-radius:8px;color:#f0d18a;font-size:18px;touch-action:none;user-select:none}\n#pad [data-dir=up]{grid-column:2;grid-row:1}#pad [data-dir=left]{grid-column:1;grid-row:2}#pad [data-dir=down]{grid-column:2;grid-row:2}#pad [data-dir=right]{grid-column:3;grid-row:2}
 button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;background:#17131de8;color:#f0d18a;font-size:19px}
 #legend{position:fixed;left:8px;right:8px;bottom:9px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none}
 #legend span{background:#17131de8;border:1px solid #9b805477;border-radius:6px;padding:5px 8px;font-size:10px;box-shadow:0 3px 10px #0008}
@@ -21,16 +21,16 @@ button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;backg
 <body>
 <canvas id="town"></canvas>
 <div id="heading"><strong>TOWN OF ASH</strong><span>SETTLEMENT · PROCEDURAL BLOCKOUT</span></div>
-<div id="note">Drag to look around · use + / − to change scale</div>
+<div id="note">Move with WASD / arrows or the pad · drag to look around</div>
 <div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">⌂</button></div>
-<div id="legend">
+<div id="pad" aria-label="Movement controls"><button data-dir="up" aria-label="Move north">▲</button><button data-dir="left" aria-label="Move west">◀</button><button data-dir="down" aria-label="Move south">▼</button><button data-dir="right" aria-label="Move east">▶</button></div>\n<div id="legend">
 <span><b>North</b> · Dungeon</span><span><b>East</b> · Adventure</span><span><b>South</b> · Overworld</span>
 <span>Market · Inn · Blacksmith · Guild Hall</span>
 </div>
 <script>
 (()=>{
 const canvas=document.getElementById('town'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,scale=26,camX=0,camY=0,drag=null;
+let W=0,H=0,dpr=1,scale=26,camX=0,camY=0,drag=null;\nconst player={x:0,y:2};const held=new Set();let lastFrame=0;
 const buildings=[
  {name:'MARKET',x:-7,y:-6,w:3.4,d:2.8,wall:'#aa865d',roof:'#66504a',kind:'market'},
  {name:'INN',x:7,y:-6,w:3.5,d:3,wall:'#b28a62',roof:'#754b42',kind:'inn'},
@@ -66,7 +66,7 @@ function building(b){
 function routeMarker(r){
  const p=iso(r.x,r.y);ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();text(r.name,r.x,r.y-1,r.color,12);
 }
-function draw(){
+function drawPlayer(){\n const p=iso(player.x,player.y);ctx.save();ctx.fillStyle='#17131d99';ctx.beginPath();ctx.ellipse(p.x,p.y+2,9,5,0,0,Math.PI*2);ctx.fill();\n ctx.strokeStyle='#25202a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x-3,p.y-5);ctx.lineTo(p.x-4,p.y+1);ctx.moveTo(p.x+3,p.y-5);ctx.lineTo(p.x+4,p.y+1);ctx.stroke();\n ctx.fillStyle='#6f91a5';ctx.fillRect(p.x-6,p.y-18,12,14);ctx.fillStyle='#d7b58d';ctx.beginPath();ctx.arc(p.x,p.y-23,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3a3029';ctx.fillRect(p.x-5,p.y-28,10,4);ctx.restore();\n}\nfunction blocked(x,y){if(x<-15.25||x>15.25||y<-15.25||y>15.25)return true;return buildings.some(b=>x>b.x-b.w*.65-.35&&x<b.x+b.w*.65+.35&&y>b.y-b.d*.65-.35&&y<b.y+b.d*.65+.35);}\nfunction draw(){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.fillStyle='#20271f';ctx.fillRect(0,0,W,H);
  // Expanded 35 x 35 town footprint. West side is intentionally closed.
  for(let y=-17;y<=17;y++)for(let x=-17;x<=17;x++){
@@ -95,7 +95,7 @@ function draw(){
 }
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:camX,cy:camY};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(!drag)return;camX=drag.cx+e.clientX-drag.x;camY=drag.cy+e.clientY-drag.y;draw();});
-function stopDrag(){drag=null;}canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
+function stopDrag(){drag=null;}canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);\nconst keyMap={ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right'};\nwindow.addEventListener('keydown',e=>{const k=keyMap[e.key];if(k){held.add(k);e.preventDefault();}});window.addEventListener('keyup',e=>{const k=keyMap[e.key];if(k)held.delete(k);});window.addEventListener('blur',()=>held.clear());\ndocument.querySelectorAll('#pad button').forEach(b=>{const d=b.dataset.dir;const on=e=>{e.preventDefault();held.add(d);};const off=e=>{e.preventDefault();held.delete(d);};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);});\nfunction animate(t){if(!lastFrame)lastFrame=t;const dt=Math.min(.05,(t-lastFrame)/1000);lastFrame=t;let dx=0,dy=0;if(held.has('left'))dx-=1;if(held.has('right'))dx+=1;if(held.has('up'))dy-=1;if(held.has('down'))dy+=1;if(dx||dy){const n=Math.hypot(dx,dy),step=4.2*dt;dx=dx/n*step;dy=dy/n*step;const nx=player.x+dx,ny=player.y+dy;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;draw();}requestAnimationFrame(animate);}requestAnimationFrame(animate);
 document.getElementById('zoomIn').onclick=()=>{scale=Math.min(52,scale*1.15);draw();};
 document.getElementById('zoomOut').onclick=()=>{scale=Math.max(15,scale/1.15);draw();};
 document.getElementById('reset').onclick=()=>{scale=26;camX=camY=0;draw();};
