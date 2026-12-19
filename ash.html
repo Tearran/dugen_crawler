@@ -49,11 +49,11 @@ let lastFrame=0,velX=0,velY=0;
 // Each sprite is a 384px cell in the 4x4 structure atlas.
 // Anchor is the centre of the building's ground footprint, not its visual centre.
 const buildings=[
- // Source cells are the four atlas columns; footprints describe only ground-contact area.
- {name:'MARKET',x:-7,y:-6,col:2,row:0,footW:3.8,footD:3.0,anchorX:0,anchorY:0},
- {name:'INN',x:7,y:-6,col:0,row:0,footW:3.8,footD:3.0,anchorX:0,anchorY:0},
- {name:'BLACKSMITH',x:-7,y:6,col:3,row:0,footW:4.0,footD:3.2,anchorX:0,anchorY:0},
- {name:'GUILD HALL',x:7,y:6,col:2,row:1,footW:4.0,footD:3.2,anchorX:0,anchorY:0}
+ // Explicit source rectangles exclude neighbouring artwork that crosses atlas cell guides.
+ {name:'MARKET',x:-7,y:-6,sx:650,sy:0,sw:295,sh:307,footW:3.8,footD:3.0,groundShift:.5},
+ {name:'INN',x:7,y:-6,sx:0,sy:0,sw:307,sh:307,footW:3.8,footD:3.0,groundShift:.5},
+ {name:'BLACKSMITH',x:-7,y:6,sx:945,sy:0,sw:283,sh:307,footW:4.0,footD:3.2,groundShift:.5},
+ {name:'GUILD HALL',x:7,y:6,sx:650,sy:307,sw:295,sh:307,footW:4.0,footD:3.2,groundShift:.5}
 ];
 const routes=[
  {name:'DUNGEON',x:0,y:-16,color:'#d2a66b'},
@@ -93,13 +93,12 @@ function ground(){
  for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)groundTile(x,y,13);
 }
 function drawBuilding(b){
- const p=iso(b.x+b.anchorX,b.y+b.anchorY);
+ const p=iso(b.x,b.y);
  if(!structureAtlas.complete||!structureAtlas.naturalWidth)return;
- const cellW=structureAtlas.naturalWidth/4,cellH=structureAtlas.naturalHeight/4;
- const sx=b.col*cellW,sy=b.row*cellH;
- // Keep the atlas cell intact; its bottom centre is the shared ground anchor.
- const h=scale*8.2,w=h*(cellW/cellH);
- ctx.drawImage(structureAtlas,sx,sy,cellW,cellH,p.x-w*.5,p.y-h,w,h);
+ // Per-sprite crop avoids the neighbouring building artwork bleeding across atlas cells.
+ const h=scale*8.2,w=h*(b.sw/b.sh);
+ const dx=p.x-w*.5,dy=p.y-h+scale*b.groundShift;
+ ctx.drawImage(structureAtlas,b.sx,b.sy,b.sw,b.sh,dx,dy,w,h);
 }
 function drawLabel(str,x,y,color='#f4dfb4',size=11){
  const p=iso(x,y);ctx.save();ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';
@@ -138,8 +137,8 @@ function debugOverlay(){
   const corners=[[b.x-hw,b.y-hd],[b.x+hw,b.y-hd],[b.x+hw,b.y+hd],[b.x-hw,b.y+hd]];
   ctx.strokeStyle='#ff4545';ctx.lineWidth=3;ctx.beginPath();
   corners.forEach(([x,y],i)=>{const p=iso(x,y);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();ctx.stroke();
-  const p=iso(b.x,b.y),h=scale*8.2,w=h*(structureAtlas.naturalWidth/structureAtlas.naturalHeight);
-  ctx.strokeStyle='#42cfff';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(p.x-w*.5,p.y-h,w,h);ctx.setLineDash([]);
+  const p=iso(b.x,b.y),h=scale*8.2,w=h*(b.sw/b.sh);
+  ctx.strokeStyle='#42cfff';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(p.x-w*.5,p.y-h+scale*b.groundShift,w,h);ctx.setLineDash([]);
   ctx.strokeStyle='#ffe45c';ctx.lineWidth=2;ctx.beginPath();
   ctx.moveTo(p.x-9,p.y);ctx.lineTo(p.x+9,p.y);ctx.moveTo(p.x,p.y-9);ctx.lineTo(p.x,p.y+9);ctx.stroke();
   drawLabel(b.name+' anchor',b.x,b.y+1,'#ffe45c',10);
