@@ -1515,7 +1515,7 @@ function resolveWorldCollisions(wx,wy){
   if(currentFloor==='overworld'){
     let x=wx,y=wy;
     ensureOverworldArea(x,y);
-    const blockers=overworldResources.filter(n=>!overworldHarvested.has(n.id)).map(n=>({x:n.wx,y:n.wy,r:n.colRad}));
+    const blockers=overworldResources.filter(n=>!overworldHarvested.has(n.id)&&Math.abs(n.wx-x)<25&&Math.abs(n.wy-y)<25).map(n=>({x:n.wx,y:n.wy,r:n.colRad}));
     const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,blockers);return {wx:pushed.x,wy:pushed.y};
   }
   if(currentFloor==='crypt'){
@@ -1584,7 +1584,7 @@ function ensureOverworldArea(wx,wy){
     const rand=seededRandom(hashWorldSeed(overworldSeed+':'+chunkKey));
     for(let lx=0;lx<OVERWORLD_CHUNK_SIZE;lx++)for(let ly=0;ly<OVERWORLD_CHUNK_SIZE;ly++){
       const x=cx*OVERWORLD_CHUNK_SIZE+lx,y=cy*OVERWORLD_CHUNK_SIZE+ly;
-      const path=Math.abs(x-y*0.15)<1.35||Math.abs(y)<1.2;
+      const path=Math.abs(x-y*0.15)<1.35||Math.abs(y)<1.2||(Math.abs(y+14)<1.2&&Math.abs(x)<2.5);
       overworldTiles.set(x+','+y,{path,ground:rand()});
     }
     for(let i=0;i<5;i++){
@@ -2255,7 +2255,7 @@ function drawScene(){
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='overworld'){
-    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
+    for(const node of overworldResources){if(overworldHarvested.has(node.id)||Math.abs(node.wx-playerWorld.wx)>25||Math.abs(node.wy-playerWorld.wy)>25)continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
     const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);
     list.push({sortY:rp.y+8,draw:()=>{
       drawStructureSprite('bridge',rp.x+bridgeTune.ox,rp.y+18+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale);
