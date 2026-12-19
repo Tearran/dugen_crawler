@@ -11,7 +11,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #heading{position:fixed;top:12px;left:0;right:0;text-align:center;pointer-events:none;text-shadow:0 2px 8px #000}
 #heading strong{display:block;font-size:15px;letter-spacing:2px}#heading span{font-size:10px;letter-spacing:1.3px;color:#c6b58f}
 #note{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:10px;color:#b8a582;white-space:nowrap;text-shadow:0 2px 4px #000;pointer-events:none}
-#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}#debugInfo{position:fixed;left:8px;top:104px;padding:6px 9px;border:1px solid #e2c78e88;border-radius:6px;background:#17131de8;color:#f0e5cc;font:11px system-ui;display:none;pointer-events:none;white-space:pre-line}
 button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;background:#17131de8;color:#f0d18a;font-size:19px}
 #joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
@@ -24,7 +24,7 @@ button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;backg
 <canvas id="town"></canvas>
 <div id="heading"><strong>TOWN OF ASH</strong><span>SETTLEMENT · PROCEDURAL BLOCKOUT</span></div>
 <div id="note">Move with joystick or WASD / arrows · player stays centered</div>
-<div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">⌂</button></div>
+<div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">⌂</button><button id="debug" aria-label="Toggle debug overlay">D</button></div><div id="debugInfo">DEBUG · F1 or D to hide</div>
 <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
 <div id="legend">
 <span><b>North</b> · Dungeon</span><span><b>East</b> · Adventure</span><span><b>South</b> · Overworld</span>
@@ -39,7 +39,7 @@ groundAtlas.onload=()=>draw();
 const structureAtlas=new Image();
 structureAtlas.src='assets/structures.webp';
 structureAtlas.onload=()=>draw();
-let W=0,H=0,dpr=1,scale=26,camX=0,camY=0;
+let W=0,H=0,dpr=1,scale=26,camX=0,camY=0,debug=false;
 const player={x:0,y:2};const stick={x:0,y:0,down:false},keys={};let lastFrame=0,velX=0,velY=0;
 const buildings=[
  {name:'MARKET',x:-7,y:-6,w:3.4,d:2.8,sprite:2},
@@ -90,6 +90,25 @@ function building(b){
 function routeMarker(r){
  const p=iso(r.x,r.y);ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();text(r.name,r.x,r.y-1,r.color,12);
 }
+function debugOverlay(){
+ if(!debug)return;
+ ctx.save();
+ // Green outline marks the walkable town boundary.
+ const boundary=[[-15.25,-15.25],[15.25,-15.25],[15.25,15.25],[-15.25,15.25],[-15.25,-15.25]];
+ ctx.strokeStyle='#55ff83';ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.beginPath();
+ boundary.forEach(([x,y],i)=>{const p=iso(x,y);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.stroke();ctx.setLineDash([]);
+ for(const b of buildings){
+  const hx=b.w*.65+.35,hy=b.d*.65+.35;
+  const corners=[[b.x-hx,b.y-hy],[b.x+hx,b.y-hy],[b.x+hx,b.y+hy],[b.x-hx,b.y+hy]];
+  ctx.strokeStyle='#ff4545';ctx.lineWidth=3;ctx.beginPath();
+  corners.forEach(([x,y],i)=>{const p=iso(x,y);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();ctx.stroke();
+  const p=iso(b.x,b.y),cw=structureAtlas.naturalWidth/4,ch=structureAtlas.naturalHeight/4,h=scale*8.2,w=h*(cw/ch);
+  ctx.strokeStyle='#42cfff';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(p.x-w*.5,p.y-h,w,h);ctx.setLineDash([]);
+  ctx.strokeStyle='#ffe45c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-9,p.y);ctx.lineTo(p.x+9,p.y);ctx.moveTo(p.x,p.y-9);ctx.lineTo(p.x,p.y+9);ctx.stroke();
+  ctx.fillStyle='#ffe45c';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(b.name+' anchor',p.x,p.y+15);
+ }
+ ctx.restore();
+}
 function drawPlayer(){
  const p=iso(player.x,player.y);ctx.save();ctx.fillStyle='#17131d99';ctx.beginPath();ctx.ellipse(p.x,p.y+2,9,5,0,0,Math.PI*2);ctx.fill();
  ctx.strokeStyle='#25202a';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x-3,p.y-5);ctx.lineTo(p.x-4,p.y+1);ctx.moveTo(p.x+3,p.y-5);ctx.lineTo(p.x+4,p.y+1);ctx.stroke();
@@ -122,6 +141,7 @@ function draw(){
  buildings.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y)).forEach(building);
  routes.forEach(routeMarker);
  drawPlayer();
+ debugOverlay();
 }
 
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
@@ -146,6 +166,9 @@ function animate(t){if(!lastFrame)lastFrame=t;const dt=Math.min((t-lastFrame)/10
 document.getElementById('zoomIn').onclick=()=>{scale=Math.min(52,scale*1.15);draw();};
 document.getElementById('zoomOut').onclick=()=>{scale=Math.max(15,scale/1.15);draw();};
 document.getElementById('reset').onclick=()=>{scale=26;camX=camY=0;draw();};
+function toggleDebug(){debug=!debug;document.getElementById('debugInfo').style.display=debug?'block':'none';document.getElementById('debug').style.color=debug?'#55ff83':'#f0d18a';draw();}
+document.getElementById('debug').onclick=toggleDebug;
+window.addEventListener('keydown',e=>{if(e.key==='F1'){e.preventDefault();toggleDebug();}else if(e.key==='d'||e.key==='D')toggleDebug();});
 window.addEventListener('resize',resize);resize();
 })();
 </script>
