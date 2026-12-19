@@ -2326,7 +2326,7 @@ function drawScene(){
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
-    list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
+    list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);if(!drawTownDecoration('overworld_r8_c5',w.x,w.y,96)){ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);}if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
