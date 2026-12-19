@@ -506,7 +506,7 @@ function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (M
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
 const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
 const OVERWORLD_TILE_STORAGE='sanctum-overworld-tile-groups-v1';
-const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:'overworld_r1_c5',path_area:'overworld_r1_c4',town_cobble:'overworld_r1_c1',town_dirt:'overworld_r1_c5',town_grass:'overworld_r2_c1',overlays:['overworld_r3_c6','overworld_r3_c7']};
+const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:'overworld_r1_c5',path_area:'overworld_r1_c4',town_cobble:'overworld_r1_c1',town_dirt:'overworld_r1_c5',town_grass:'overworld_r1_c5',overlays:['overworld_r3_c6','overworld_r3_c7']};
 let overworldTileGroups=(()=>{
   try{
     const saved=JSON.parse(localStorage.getItem(OVERWORLD_TILE_STORAGE)||'null');
@@ -2120,7 +2120,15 @@ function drawScene(){
       // Terrain tiles from rows 1-2 of the current overworld atlas.
       // Cell indices are zero-based: row 1 = 0-7, row 2 = 8-15.
       const townTileByType={grass:overworldTileGroups.town_grass,forest_grass:overworldTileGroups.town_grass,dirt:overworldTileGroups.town_dirt,cobble:overworldTileGroups.town_cobble};
-      drawTownSprite(townTileByType[kind]||overworldTileGroups.town_grass,Math.round(q.x-48),Math.round(q.y-24),96,48);
+      const tileX=Math.round(q.x-48),tileY=Math.round(q.y-24);
+      drawTownSprite(townTileByType[kind]||overworldTileGroups.town_grass,tileX,tileY,96,48);
+      if(kind==='grass'||kind==='forest_grass'){
+        const overlays=overworldTileGroups.overlays;
+        if(overlays.length&&environmentHash(a,b,67)>0.62){
+          const overlayIndex=Math.min(overlays.length-1,Math.floor(environmentHash(a,b,71)*overlays.length));
+          drawTownSprite(overlays[overlayIndex],tileX,tileY,96,48);
+        }
+      }
       if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
         const roll=environmentHash(a,b,83);
         if(roll>0.925){
