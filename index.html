@@ -901,6 +901,24 @@ function openQuestDialog(title,message,actions){
   }
   $('quest-dialog').classList.add('open');
 }
+
+function beginOpening(){
+  let seen=false;
+  try{seen=localStorage.getItem('sanctum-opening-v1')==='seen';}catch(_){}
+  if(seen)return;
+  // The first playable scene begins outside town, at the meadow bridge.
+  generateOverworld();
+  currentFloor='overworld';
+  setWorldCoords(overworldSpawn.wx,overworldSpawn.wy);
+  openQuestDialog('You Wake Up','You wake on a rough track beneath an unfamiliar sky. Your memories are intact, but this place is not one you recognize. You have no explanation for how you arrived.\n\nA stone bridge leads toward a settlement. It is the only sign of people nearby. For now, that is enough.',[
+    {label:'GET UP',primary:true,run:()=>{
+      try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){}
+      closeQuestDialog();
+      showToast('ASHEN MEADOW · Follow the road to the settlement');
+      sfx.ui('equip');
+    }}
+  ]);
+}
 function talkToBlacksmith(){
   const q=questState.roadsideMaterials;
   if(q.status==='available'){
@@ -2339,6 +2357,7 @@ function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
 addEventListener('keyup',e=>keys[e.key]=false);
+beginOpening();
 requestAnimationFrame(frame);
 })();
 </script></body></html>
