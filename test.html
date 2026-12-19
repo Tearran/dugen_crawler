@@ -152,7 +152,7 @@ function generateAdventureLayout(seed){
   if(t==='rock'&&rand()<.2)objects.push({x,y,kind:'mineral'});
  }
  for(let i=0;i<12;i++){const x=2+Math.floor(rand()*(GRID_W-4)),y=2+Math.floor(rand()*(GRID_H-4));if(terrain.get(key(x,y))==='clearing')add(x,y,'herb');}
- return{floor,rooms:clearings,objects,terrain,paths,layoutType:'natural'};
+ return{floor,rooms:clearings,objects,terrain,paths,entrance:{x:3,y:12},exit:{x:31,y:13},layoutType:'natural'};
 }
 function populateDungeon(layout,rand){
  const objects=[];const cells=[...layout.floor].map(k=>k.split(',').map(Number));
