@@ -991,6 +991,18 @@ function talkToWarden(){
 }
 
 // --- Sprite-Only Character & Gear Accents (No Double Body) ---
+function drawProceduralHumanoid(c,scale,color='#8c96a6'){
+  // Complete fallback body, anchored at the feet just like the sprite skin.
+  c.save();c.scale(scale,scale);
+  c.fillStyle=color;
+  c.beginPath();c.ellipse(0,-36,8,10,0,0,Math.PI*2);c.fill();
+  c.fillStyle='#d2b8a0';c.beginPath();c.arc(0,-48,6,0,Math.PI*2);c.fill();
+  c.fillStyle=color;c.beginPath();c.roundRect(-9,-40,18,20,5);c.fill();
+  c.strokeStyle=color;c.lineWidth=5;c.lineCap='round';
+  c.beginPath();c.moveTo(-7,-36);c.lineTo(-12,-22);c.moveTo(7,-36);c.lineTo(12,-22);c.stroke();
+  c.beginPath();c.moveTo(-4,-22);c.lineTo(-5,-5);c.moveTo(4,-22);c.lineTo(5,-5);c.stroke();
+  c.restore();
+}
 function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swingAngle=0,showGear=true){
   const bob=moving?Math.abs(Math.sin(phase))*3*scale:0;
   const lunge=swingProg>0?Math.sin(swingProg*Math.PI)*4*scale:0;
@@ -1021,9 +1033,9 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     const frame=actorFrames[rowName+'_col_'+frameCol];
     const drawW=80*scale,drawH=72*scale;
     if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
+    else drawProceduralHumanoid(c,scale,'#8c96a6');
   }else{
-    c.fillStyle='#8c96a6';
-    c.beginPath();c.roundRect(-10*scale,-28*scale,20*scale,26*scale,5*scale);c.fill();
+    drawProceduralHumanoid(c,scale,'#8c96a6');
   }
 
   // Subtle equipped gear trim/accent cues anchored to the sprite
@@ -1993,9 +2005,14 @@ function drawBuildingSprite(x,y,b){
 }
 function drawStructureSprite(name,x,y,w,h){
   const sprite=structureSprites[name];
-  if(!useSpriteSheets||!buildingSheet.complete||!buildingSheet.naturalWidth||!sprite)return false;
-  ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,x-w/2,y-h,w,h);
-  return true;
+  if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth&&sprite){
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,x-w/2,y-h,w,h);
+    return true;
+  }
+  // Procedural fallback remains attached to the same ground anchor.
+  drawIsoWallBlock(x,y,false,true);
+  return false;
 }
 
 function drawTree(x,y,t){
@@ -2066,7 +2083,8 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]],drawW=80,drawH=72;if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-drawW/2,y-drawH+4,drawW,drawH);}}else{ctx.fillStyle=npc.accent||'#8c96a6';ctx.beginPath();ctx.arc(x,y-49,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#51485a';ctx.fillRect(x-9,y-40,18,30);ctx.fillStyle='#302a35';ctx.fillRect(x-8,y-12,6,13);ctx.fillRect(x+2,y-12,6,13);}
+  const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0?actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]]:null;
+  if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else{ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='warden_npc'&&questState.ashesBelow.status!=='complete'){
