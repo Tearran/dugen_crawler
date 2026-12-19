@@ -72,9 +72,9 @@ function resize(){
 // Ground tiles use 128x64 artwork and a 2:1 destination footprint.
 // The tile centres are one isometric grid step apart, so their edges meet.
 function groundTile(x,y,variant){
- const p=iso(x,y),sx=variant*128;
+ const p=iso(x,y),sx=(variant%8)*128,sy=Math.floor(variant/8)*128+32;
  if(!groundAtlas.complete||!groundAtlas.naturalWidth)return;
- ctx.drawImage(groundAtlas,sx,32,128,64,p.x-scale,p.y-scale*.5,scale*2,scale);
+ ctx.drawImage(groundAtlas,sx,sy,128,64,p.x-scale,p.y-scale*.5,scale*2,scale);
 }
 function ground(){
  for(let y=-17;y<=17;y++)for(let x=-17;x<=17;x++){
@@ -85,11 +85,11 @@ function ground(){
   groundTile(x,y,variant);
  }
  // Paths use the stone path tile in the atlas, not painted diamonds.
- for(let y=-15;y<=-3;y++)for(let x=-1;x<=0;x++)groundTile(x,y,5);
- for(let x=3;x<=15;x++)for(let y=-1;y<=0;y++)groundTile(x,y,5);
- for(let y=3;y<=15;y++)for(let x=-1;x<=0;x++)groundTile(x,y,5);
+ for(let y=-15;y<=-3;y++)for(let x=-1;x<=0;x++)groundTile(x,y,13);
+ for(let x=3;x<=15;x++)for(let y=-1;y<=0;y++)groundTile(x,y,13);
+ for(let y=3;y<=15;y++)for(let x=-1;x<=0;x++)groundTile(x,y,13);
  // Central meeting square.
- for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)groundTile(x,y,5);
+ for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)groundTile(x,y,13);
 }
 function drawBuilding(b){
  const p=iso(b.x,b.y),cell=384;
