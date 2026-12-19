@@ -1656,10 +1656,31 @@ function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD
 // Stable location identities and explicit connections. Display names can change;
 // IDs are used by travel links and future world-map entries.
 const WorldLocations=(()=>{
+  // Regional coordinates describe where zones sit relative to one another.
+  // Local entrances describe where the player crosses between those zones.
+  // Cinder Crypt occupies the same regional footprint as Ashen Crossing,
+  // but on the underground layer.
   const locations=new Map([
-    ['settlement_ashen_crossing',{id:'settlement_ashen_crossing',name:'Ashen Crossing',type:'settlement',scene:'town'}],
-    ['adventure_ashen_meadow',{id:'adventure_ashen_meadow',name:'Ashen Meadow',type:'adventure',scene:'overworld'}],
-    ['dungeon_cinder_crypt',{id:'dungeon_cinder_crypt',name:'Cinder Crypt',type:'dungeon',scene:'crypt'}]
+    ['settlement_ashen_crossing',{
+      id:'settlement_ashen_crossing',name:'Ashen Crossing',type:'settlement',scene:'town',
+      map:{x:0,y:0,layer:0},entrances:{
+        meadow:{kind:'bridge',wx:townGate.wx,wy:townGate.wy,arrival:'town-bridge'},
+        crypt:{kind:'crypt-hatch',wx:cryptHatch.wx,wy:cryptHatch.wy,arrival:'crypt-upper-stair'}
+      }
+    }],
+    ['adventure_ashen_meadow',{
+      id:'adventure_ashen_meadow',name:'Ashen Meadow',type:'adventure',scene:'overworld',
+      map:{x:0,y:1,layer:0},entrances:{
+        settlement:{kind:'bridge',wx:overworldReturn.wx,wy:overworldReturn.wy,arrival:'meadow-entrance'}
+      }
+    }],
+    ['dungeon_cinder_crypt',{
+      id:'dungeon_cinder_crypt',name:'Cinder Crypt',type:'dungeon',scene:'crypt',
+      map:{x:0,y:0,layer:-1},entrances:{
+        settlement:{kind:'crypt-hatch',arrival:'upper-stair'},
+        deeper:{kind:'stairwell',arrival:'next-depth'}
+      }
+    }]
   ]);
   const connections=new Map([
     ['ashen-crossing.bridge',{id:'ashen-crossing.bridge',from:'settlement_ashen_crossing',to:'adventure_ashen_meadow',label:'Town Bridge',arrival:'meadow-entrance',activate:()=>enterOverworld()}],
