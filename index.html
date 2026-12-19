@@ -1578,9 +1578,11 @@ function generateOverworld(){
 // The same coordinates always produce the same ground and resource placement.
 function ensureOverworldArea(wx,wy){
   const centerX=Math.floor(wx/OVERWORLD_CHUNK_SIZE),centerY=Math.floor(wy/OVERWORLD_CHUNK_SIZE);
+  const activeChunks=new Set();
+  // Keep only a 3x3 chunk window (48x48 tiles) resident around the player.
   for(let cx=centerX-1;cx<=centerX+1;cx++)for(let cy=centerY-1;cy<=centerY+1;cy++){
-    const chunkKey=cx+','+cy;if(overworldChunks.has(chunkKey))continue;
-    overworldChunks.add(chunkKey);
+    const chunkKey=cx+','+cy;activeChunks.add(chunkKey);
+    if(overworldChunks.has(chunkKey))continue;
     const rand=seededRandom(hashWorldSeed(overworldSeed+':'+chunkKey));
     for(let lx=0;lx<OVERWORLD_CHUNK_SIZE;lx++)for(let ly=0;ly<OVERWORLD_CHUNK_SIZE;ly++){
       const x=cx*OVERWORLD_CHUNK_SIZE+lx,y=cy*OVERWORLD_CHUNK_SIZE+ly;
@@ -1595,7 +1597,15 @@ function ensureOverworldArea(wx,wy){
       if(Math.hypot(rx-overworldSpawn.wx,ry-overworldSpawn.wy)<2.6)continue;
       overworldResources.push({wx:rx,wy:ry,kind,id,colRad:kind==='tree'?0.38:0.32,scale:0.9+rand()*0.35});
     }
+    overworldChunks.add(chunkKey);
   }
+  // Drop distant tile and resource objects; seed + coordinates recreate them on return.
+  for(const key of overworldTiles.keys()){
+    const parts=key.split(','),cx=Math.floor(Number(parts[0])/OVERWORLD_CHUNK_SIZE),cy=Math.floor(Number(parts[1])/OVERWORLD_CHUNK_SIZE);
+    if(!activeChunks.has(cx+','+cy))overworldTiles.delete(key);
+  }
+  overworldResources=overworldResources.filter(node=>activeChunks.has(Math.floor(node.wx/OVERWORLD_CHUNK_SIZE)+','+Math.floor(node.wy/OVERWORLD_CHUNK_SIZE)));
+  overworldChunks=activeChunks;
 }
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 function enterOverworld(){
@@ -2104,35 +2114,44 @@ function drawPlayer(x,y){
 }
 
 function drawMinimap(){
-  const mw=miniCanvas.width,mh=miniCanvas.height,bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=35/bound;
-  const pt=(wx,wy)=>({x:mw/2+(wx-wy)*sc,y:mh/2+(wx+wy)*sc*0.5});
+  const mw=miniCanvas.width,mh=miniCanvas.height;
+  const overworld=currentFloor==='overworld';
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=overworld?2.05:35/bound;
+  const player=getWorldCoords();
+  const pt=(wx,wy)=>overworld
+    ?{x:mw/2+((wx-player.wx)-(wy-player.wy))*sc,y:mh/2+((wx-player.wx)+(wy-player.wy))*sc*0.5}
+    :{x:mw/2+(wx-wy)*sc,y:mh/2+(wx+wy)*sc*0.5};
   mctx.clearRect(0,0,mw,mh);
   mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
   mctx.fillRect(0,0,mw,mh);
-
   mctx.strokeStyle='#ffffff14';mctx.lineWidth=1;
   mctx.beginPath();mctx.moveTo(mw/2,4);mctx.lineTo(mw/2,mh-4);mctx.moveTo(4,mh/2);mctx.lineTo(mw-4,mh/2);mctx.stroke();
 
-  const corners=[pt(-bound,-bound),pt(bound,-bound),pt(bound,bound),pt(-bound,bound)];
-  mctx.strokeStyle='#8e7b58';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
-
   if(currentFloor==='crypt'){
+    const corners=[pt(-bound,-bound),pt(bound,-bound),pt(bound,bound),pt(-bound,bound)];
+    mctx.strokeStyle='#8e7b58';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
     const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2.2,ep.y-2.2,4.4,4.4);
     const dp=pt(cryptDescend.wx,cryptDescend.wy);mctx.fillStyle='#f0d18a';mctx.fillRect(dp.x-2.2,dp.y-2.2,4.4,4.4);
     for(const wall of cryptWalls){const q=pt(wall.wx,wall.wy);mctx.fillStyle='#494252';mctx.fillRect(q.x-1.35,q.y-1.35,2.7,2.7);}
     for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
-  }else if(currentFloor==='overworld'){
-    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=pt(node.wx,node.wy);ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':'#a49a8b');}
-    const rp=pt(overworldReturn.wx,overworldReturn.wy);mctx.fillStyle='#e6c67c';mctx.fillRect(rp.x-2,rp.y-2,4,4);
+  }else if(overworld){
+    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=pt(node.wx,node.wy);if(q.x<2||q.x>mw-2||q.y<2||q.y>mh-2)continue;ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':'#a49a8b');}
+    // The town marker stays visible at the map edge, pointing toward the fixed return bridge.
+    const townDx=overworldReturn.wx-player.wx,townDy=overworldReturn.wy-player.wy;
+    const townDistance=Math.hypot(townDx,townDy);
+    if(townDistance>1.2){
+      const vx=townDx-townDy,vy=(townDx+townDy)*0.5,len=Math.hypot(vx,vy)||1;
+      const edge= Math.min((mw/2-9)/Math.abs(vx/len||0.0001),(mh/2-9)/Math.abs(vy/len||0.0001));
+      const x=mw/2+(vx/len)*edge,y=mh/2+(vy/len)*edge;
+      mctx.save();mctx.translate(x,y);mctx.rotate(Math.atan2(vy,vx));mctx.fillStyle='#e6c67c';mctx.beginPath();mctx.moveTo(5,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
+    }
+    mctx.fillStyle='#e6c67c';mctx.font='9px sans-serif';mctx.textAlign='center';mctx.fillText('TOWN '+Math.round(townDistance)+' tiles',mw/2,mh-5);
   }else{
-    mctx.fillStyle='#5c565099';
     const pl0=pt(-3,-2),pl1=pt(1,-2),pl2=pt(1,3),pl3=pt(-3,3);
-    mctx.beginPath();mctx.moveTo(pl0.x,pl0.y);mctx.lineTo(pl1.x,pl1.y);mctx.lineTo(pl2.x,pl2.y);mctx.lineTo(pl3.x,pl3.y);mctx.closePath();mctx.fill();
-
+    mctx.fillStyle='#5c565099';mctx.beginPath();mctx.moveTo(pl0.x,pl0.y);mctx.lineTo(pl1.x,pl1.y);mctx.lineTo(pl2.x,pl2.y);mctx.lineTo(pl3.x,pl3.y);mctx.closePath();mctx.fill();
     mctx.strokeStyle='#6e675f';mctx.lineWidth=2.4;
     const pN=pt(-0.5,-bound),pS=pt(0.5,bound),pW=pt(-5.5,0.5),pE=pt(5.5,0.5);
     mctx.beginPath();mctx.moveTo(pN.x,pN.y);mctx.lineTo(pS.x,pS.y);mctx.moveTo(pW.x,pW.y);mctx.lineTo(pE.x,pE.y);mctx.stroke();
-
     for(const t of treeLayout){const q=pt(t.wx,t.wy);ellipse(mctx,q.x,q.y,1.6,1.6,'#4c6943');}
     for(const bs of bushLayout){const q=pt(bs.wx,bs.wy);ellipse(mctx,q.x,q.y,1.2,1.2,'#628752');}
     for(const rk of rockLayout){const q=pt(rk.wx,rk.wy);ellipse(mctx,q.x,q.y,1.2,1.2,'#858079');}
@@ -2142,21 +2161,13 @@ function drawMinimap(){
     const wp=pt(wellPos.wx,wellPos.wy);ellipse(mctx,wp.x,wp.y,2.2,2.2,'#6fa3c7');
     const gp=pt(townGate.wx,townGate.wy);mctx.fillStyle='#e6c67c';mctx.fillRect(gp.x-2.2,gp.y-2.2,4.4,4.4);
   }
-
-  for(const a of ambientFauna){
-    if(a.floor!==currentFloor)continue;
-    const q=pt(a.wx,a.wy);
-    ellipse(mctx,q.x,q.y,1.1,1.1,a.color);
-  }
-
-  const {wx,wy}=getWorldCoords(),pp=pt(wx,wy);
+  for(const a of ambientFauna){if(a.floor!==currentFloor)continue;const q=pt(a.wx,a.wy);if(q.x>=0&&q.x<=mw&&q.y>=0&&q.y<=mh)ellipse(mctx,q.x,q.y,1.1,1.1,a.color);}
+  const pp=overworld?{x:mw/2,y:mh/2}:pt(player.wx,player.wy);
   const ang=p.dir*(Math.PI/4);
   mctx.save();mctx.translate(pp.x,pp.y);mctx.rotate(ang);
   mctx.fillStyle='#ff695c66';mctx.beginPath();mctx.moveTo(0,0);mctx.arc(0,0,7.5,-0.55,0.55);mctx.closePath();mctx.fill();
-  mctx.restore();
-  ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a','#fff3d1',0.9);
+  mctx.restore();ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a','#fff3d1',0.9);
 }
-
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle=currentFloor==='crypt'?'#131118':'#1d241c';ctx.fillRect(0,0,W,H);
