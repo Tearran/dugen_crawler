@@ -624,10 +624,10 @@ const ambientFauna=[
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
 const townGate={wx:0.5,wy:10.75,radius:1.45,colRad:0.42,label:'South Bridge',action:'Cross to the Ashen Meadow'};
-// Bridge sits on the screen-right edge (dimetric east corner).
-const overworldReturn={wx:13.5,wy:-13.5,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
-// Spawn just inside the meadow from the bridge, still on the screen-right side.
-const overworldSpawn={wx:12.7,wy:-12.7};
+// Zone 0 connection: the bridge is centered on the visible path at the north map edge.
+const overworldReturn={wx:-1.79,wy:-15,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
+// Spawn just inside Ashen Meadow, aligned with the path beyond the bridge.
+const overworldSpawn={wx:-1.79,wy:-13.8};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
 let cryptDescend={wx:5.5,wy:5.5,radius:1.45,colRad:0.45,label:'Lower Stairwell',action:'Descend deeper'};
