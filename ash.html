@@ -13,7 +13,9 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #note{position:fixed;top:56px;left:50%;transform:translateX(-50%);font-size:10px;color:#b8a582;white-space:nowrap;text-shadow:0 2px 4px #000;pointer-events:none}
 #tools{position:fixed;right:12px;top:12px;display:flex;gap:6px}
 button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;background:#17131de8;color:#f0d18a;font-size:19px}
-#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}\n#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}\n#legend{position:fixed;left:8px;right:8px;bottom:9px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none}
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
+#legend{position:fixed;left:8px;right:8px;bottom:9px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none}
 #legend span{background:#17131de8;border:1px solid #9b805477;border-radius:6px;padding:5px 8px;font-size:10px;box-shadow:0 3px 10px #0008}
 #legend b{color:#f0d18a}
 </style>
@@ -21,7 +23,7 @@ button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;backg
 <body>
 <canvas id="town"></canvas>
 <div id="heading"><strong>TOWN OF ASH</strong><span>SETTLEMENT · PROCEDURAL BLOCKOUT</span></div>
-<div id="note">Use joystick or WASD / arrows to move · drag to look around</div>
+<div id="note">Move with joystick or WASD / arrows · player stays centered</div>
 <div id="tools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="reset" aria-label="Reset view">⌂</button></div>
 <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
 <div id="legend">
@@ -31,7 +33,7 @@ button{width:36px;height:36px;border:1px solid #9b8054aa;border-radius:7px;backg
 <script>
 (()=>{
 const canvas=document.getElementById('town'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,scale=26,camX=0,camY=0,drag=null;
+let W=0,H=0,dpr=1,scale=26,camX=0,camY=0;
 const player={x:0,y:2};const stick={x:0,y:0,down:false},keys={};let lastFrame=0,velX=0,velY=0;
 const buildings=[
  {name:'MARKET',x:-7,y:-6,w:3.4,d:2.8,wall:'#aa865d',roof:'#66504a',kind:'market'},
@@ -45,7 +47,7 @@ const routes=[
  {name:'OVERWORLD',x:0,y:16,color:'#a8c4df'}
 ];
 function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);canvas.style.width=W+'px';canvas.style.height=H+'px';draw();}
-function iso(x,y){return{x:W/2+camX+(x-y)*scale,y:H/2+camY+(x+y)*scale*.5};}
+function iso(x,y){const rx=x-player.x,ry=y-player.y;return{x:W/2+camX+(rx-ry)*scale,y:H/2+camY+(rx+ry)*scale*.5};}
 function tile(x,y,fill,stroke='#20271e'){
  const p=iso(x,y);ctx.beginPath();ctx.moveTo(p.x,p.y-scale*.5);ctx.lineTo(p.x+scale,p.y);ctx.lineTo(p.x,p.y+scale*.5);ctx.lineTo(p.x-scale,p.y);ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();
 }
@@ -101,9 +103,7 @@ function draw(){
  routes.forEach(routeMarker);
  drawPlayer();
 }
-canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,cx:camX,cy:camY};canvas.setPointerCapture(e.pointerId);});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;camX=drag.cx+e.clientX-drag.x;camY=drag.cy+e.clientY-drag.y;draw();});
-function stopDrag(){drag=null;}canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);
+
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
 function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)';}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e);});
