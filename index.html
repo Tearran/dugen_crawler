@@ -364,7 +364,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <option value="chapel">Saint’s Chapel</option>
     <option value="house">Stone Cottage</option>
     <option value="portal">Waygate</option>
-    <option value="bridge">Town Bridge</option>
+    <option value="town_bridge">Town Bridge</option>
+    <option value="overworld_bridge">Overworld Bridge</option>
   </select>
   <div class="nudge-row">
     <button type="button" data-dx="-4">← -4</button>
@@ -554,6 +555,7 @@ const BUILDING_DEFS={
 };
 
 const bridgeTune={ox:51,oy:-4,scale:1};
+const townBridgeTune={ox:7,oy:68,scale:1};
 const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
@@ -1185,7 +1187,9 @@ $('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.u
 
 function getSelectedTune(){
   const key=$('bldg-select').value;
-  return key==='bridge'?bridgeTune:BUILDING_DEFS[key];
+  if(key==='town_bridge')return townBridgeTune;
+  if(key==='overworld_bridge')return bridgeTune;
+  return BUILDING_DEFS[key];
 }
 function updateAlignReadout(){
   const key=$('bldg-select').value,d=getSelectedTune();
@@ -1277,14 +1281,16 @@ $('move-tool-popup').querySelectorAll('button[data-dx],button[data-dy],button[da
   if(btn.dataset.dx)d.ox+=Number(btn.dataset.dx);
   if(btn.dataset.dy)d.oy+=Number(btn.dataset.dy);
   if(btn.dataset.ds){
-    const min=key==='bridge'?0.5:0.25,max=key==='bridge'?1.5:0.85;
+    const isBridge=key==='town_bridge'||key==='overworld_bridge';
+    const min=isBridge?0.5:0.25,max=isBridge?1.5:0.85;
     d.scale=Math.max(min,Math.min(max,Number((d.scale+Number(btn.dataset.ds)).toFixed(2))));
   }
   sfx.ui();updateAlignReadout();
 }));
 $('reset-offset').addEventListener('click',()=>{
   const key=$('bldg-select').value,d=getSelectedTune();
-  d.ox=0;d.oy=key==='bridge'?0:44;d.scale=key==='bridge'?1:d.baseScale;
+  const isBridge=key==='town_bridge'||key==='overworld_bridge';
+  d.ox=0;d.oy=isBridge?0:44;d.scale=isBridge?1:d.baseScale;
   sfx.ui();updateAlignReadout();
 });
 
@@ -2203,7 +2209,7 @@ function drawScene(){
     for(const b of townLayout){const q=worldToScreen(b.wx,b.wy),near=nearTarget&&nearTarget.id===b.type;list.push({sortY:q.y,draw:()=>{if(near)ellipse(ctx,q.x,q.y+2,44,20,null,'#f0d18a',2);drawBuildingSprite(q.x,q.y,b);}});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
     const gate=worldToScreen(townGate.wx,12),gateNear=nearTarget&&nearTarget.id==='town_gate';
-    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('bridge',gate.x+bridgeTune.ox,gate.y+18+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y+2,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
+    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+18+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y+2,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
