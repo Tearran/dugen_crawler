@@ -382,14 +382,17 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
 <div id="tile-debugger-popup" class="tile-debugger-popup" role="dialog" aria-label="Floor tile debugger" aria-hidden="true">
   <div class="move-tool-head"><div><strong>Floor Tile Debugger</strong><span>Choose a group, then tap atlas tiles to add or remove them.</span></div><button id="tile-debugger-close" type="button" aria-label="Close tile debugger">×</button></div>
-  <label for="tile-group-select">Tile group</label>
+  <label for="tile-group-select">Ground pattern</label>
   <select id="tile-group-select">
-    <option value="open_area">Open ground</option>
-    <option value="path_area">Paths / building areas</option>
-    <option value="overlays">Transparent overlays</option>
+    <option value="open_area">Overworld · Open ground</option>
+    <option value="path_area">Overworld · Path pattern</option>
+    <option value="town_cobble">Town · Cobblestone</option>
+    <option value="town_dirt">Town · Dirt</option>
+    <option value="town_grass">Town · Grass</option>
+    <option value="overlays">Overworld · Transparent overlays</option>
   </select>
-  <canvas id="tile-atlas-preview" width="512" height="512" aria-label="Overworld sprite atlas. Tap a tile to toggle it in the selected group."></canvas>
-  <div class="tile-debugger-note">Rows 1–2 are ground tiles. Rows 3–4 are transparent ground overlays. Highlighted cells belong to the selected group. Changes save automatically in this browser.</div>
+  <canvas id="tile-atlas-preview" width="512" height="512" aria-label="Sprite atlas. Tap a tile to assign it to the selected ground pattern."></canvas>
+  <div class="tile-debugger-note">Choose a ground pattern, then tap one atlas tile to assign it to every cell in that pattern. Rows 1–2 are ground tiles; rows 3–4 are transparent overlays. Changes save automatically in this browser.</div>
   <div id="tile-group-list"></div>
   <div class="tile-debugger-actions"><button id="tile-group-reset" type="button">Reset this group</button><button id="tile-group-copy" type="button">Copy tile names</button></div>
 </div>
@@ -503,10 +506,20 @@ function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (M
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
 const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
 const OVERWORLD_TILE_STORAGE='sanctum-overworld-tile-groups-v1';
-const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:['overworld_r1_c5','overworld_r2_c2','overworld_r2_c3'],path_area:['overworld_r1_c4','overworld_r1_c2'],overlays:['overworld_r3_c6','overworld_r3_c7']};
+const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:'overworld_r1_c5',path_area:'overworld_r1_c4',town_cobble:'overworld_r1_c1',town_dirt:'overworld_r1_c5',town_grass:'overworld_r2_c1',overlays:['overworld_r3_c6','overworld_r3_c7']};
 let overworldTileGroups=(()=>{
-  try{const saved=JSON.parse(localStorage.getItem(OVERWORLD_TILE_STORAGE)||'null');if(saved&&typeof saved==='object')return {open_area:Array.isArray(saved.open_area)?saved.open_area:DEFAULT_OVERWORLD_TILE_GROUPS.open_area.slice(),path_area:Array.isArray(saved.path_area)?saved.path_area:DEFAULT_OVERWORLD_TILE_GROUPS.path_area.slice(),overlays:Array.isArray(saved.overlays)?saved.overlays:DEFAULT_OVERWORLD_TILE_GROUPS.overlays.slice()};}catch(err){console.warn('Floor tile settings could not be loaded.',err);}
-  return {open_area:DEFAULT_OVERWORLD_TILE_GROUPS.open_area.slice(),path_area:DEFAULT_OVERWORLD_TILE_GROUPS.path_area.slice(),overlays:DEFAULT_OVERWORLD_TILE_GROUPS.overlays.slice()};
+  try{
+    const saved=JSON.parse(localStorage.getItem(OVERWORLD_TILE_STORAGE)||'null');
+    if(saved&&typeof saved==='object')return {
+      open_area:Array.isArray(saved.open_area)?(saved.open_area[0]||DEFAULT_OVERWORLD_TILE_GROUPS.open_area):saved.open_area||DEFAULT_OVERWORLD_TILE_GROUPS.open_area,
+      path_area:Array.isArray(saved.path_area)?(saved.path_area[0]||DEFAULT_OVERWORLD_TILE_GROUPS.path_area):saved.path_area||DEFAULT_OVERWORLD_TILE_GROUPS.path_area,
+      town_cobble:saved.town_cobble||DEFAULT_OVERWORLD_TILE_GROUPS.town_cobble,
+      town_dirt:saved.town_dirt||DEFAULT_OVERWORLD_TILE_GROUPS.town_dirt,
+      town_grass:saved.town_grass||DEFAULT_OVERWORLD_TILE_GROUPS.town_grass,
+      overlays:Array.isArray(saved.overlays)?saved.overlays:DEFAULT_OVERWORLD_TILE_GROUPS.overlays.slice()
+    };
+  }catch(err){console.warn('Floor tile settings could not be loaded.',err);}
+  return {...DEFAULT_OVERWORLD_TILE_GROUPS,overlays:DEFAULT_OVERWORLD_TILE_GROUPS.overlays.slice()};
 })();
 function saveOverworldTileGroups(){try{localStorage.setItem(OVERWORLD_TILE_STORAGE,JSON.stringify(overworldTileGroups));}catch(err){console.warn('Floor tile settings could not be saved.',err);}}
 
@@ -1197,26 +1210,27 @@ $('align-toggle').addEventListener('click',()=>{
 $('bldg-select').addEventListener('change',updateAlignReadout);
 const tileAtlasPreview=$('tile-atlas-preview'),tileAtlasCtx=tileAtlasPreview.getContext('2d');
 let activeTileGroup='open_area';
-const tileGroupNames={open_area:'Open ground',path_area:'Paths / building areas',overlays:'Transparent overlays'};
+const tileGroupNames={open_area:'Overworld · Open ground',path_area:'Overworld · Path pattern',town_cobble:'Town · Cobblestone',town_dirt:'Town · Dirt',town_grass:'Town · Grass',overlays:'Overworld · Transparent overlays'};
 function renderTileAtlasPreview(){
   if(!tileAtlasCtx)return;
   tileAtlasCtx.clearRect(0,0,512,512);
   if(townAtlas.complete&&townAtlas.naturalWidth)tileAtlasCtx.drawImage(townAtlas,0,0,512,512);
-  const selected=new Set(overworldTileGroups[activeTileGroup]||[]);
+  const current=overworldTileGroups[activeTileGroup];
+  const selected=new Set(activeTileGroup==='overlays'?current:[current]);
   tileAtlasCtx.lineWidth=3;
   for(let row=0;row<8;row++)for(let col=0;col<8;col++){
     const name='overworld_r'+(row+1)+'_c'+(col+1),x=col*64,y=row*64;
     const allowed=activeTileGroup==='overlays'?row>=2&&row<=3:row<=1;
     if(selected.has(name)){
-      tileAtlasCtx.fillStyle='#f0d18a55';tileAtlasCtx.fillRect(x,y,64,64);
-      tileAtlasCtx.strokeStyle='#ffe28a';tileAtlasCtx.strokeRect(x+2,y+2,60,60);
+      tileAtlasCtx.fillStyle='#f0d18a66';tileAtlasCtx.fillRect(x,y,64,64);
+      tileAtlasCtx.strokeStyle='#ffe28a';tileAtlasCtx.lineWidth=3;tileAtlasCtx.strokeRect(x+2,y+2,60,60);
     }else if(!allowed){
       tileAtlasCtx.fillStyle='#08070b99';tileAtlasCtx.fillRect(x,y,64,64);
     }
     tileAtlasCtx.strokeStyle='#d8c49b66';tileAtlasCtx.lineWidth=1;tileAtlasCtx.strokeRect(x,y,64,64);
   }
-  const names=overworldTileGroups[activeTileGroup]||[];
-  $('tile-group-list').textContent=tileGroupNames[activeTileGroup]+': '+(names.length?names.join(', '):'(none selected)');
+  const names=activeTileGroup==='overlays'?current.join(', '):current;
+  $('tile-group-list').textContent=tileGroupNames[activeTileGroup]+': '+(names||'(none selected)');
 }
 function openTileDebugger(){
   $('tile-debugger-popup').classList.add('open');
@@ -1234,13 +1248,19 @@ tileAtlasPreview.addEventListener('click',e=>{
   const rect=tileAtlasPreview.getBoundingClientRect(),col=Math.max(0,Math.min(7,Math.floor((e.clientX-rect.left)/rect.width*8))),row=Math.max(0,Math.min(7,Math.floor((e.clientY-rect.top)/rect.height*8)));
   const allowed=activeTileGroup==='overlays'?row>=2&&row<=3:row<=1;
   if(!allowed){showToast(activeTileGroup==='overlays'?'Choose a row 3 or 4 overlay':'Choose a row 1 or 2 ground tile');return;}
-  const name='overworld_r'+(row+1)+'_c'+(col+1),group=overworldTileGroups[activeTileGroup],index=group.indexOf(name);
-  if(index>=0)group.splice(index,1);else group.push(name);
+  const name='overworld_r'+(row+1)+'_c'+(col+1);
+  if(activeTileGroup==='overlays'){
+    const group=overworldTileGroups.overlays,index=group.indexOf(name);
+    if(index>=0)group.splice(index,1);else group.push(name);
+  }else{
+    overworldTileGroups[activeTileGroup]=name;
+  }
   saveOverworldTileGroups();renderTileAtlasPreview();sfx.ui();
 });
 $('tile-group-reset').addEventListener('click',()=>{
-  overworldTileGroups[activeTileGroup]=DEFAULT_OVERWORLD_TILE_GROUPS[activeTileGroup].slice();
-  saveOverworldTileGroups();renderTileAtlasPreview();sfx.ui();showToast('Tile group reset');
+  const defaults=DEFAULT_OVERWORLD_TILE_GROUPS[activeTileGroup];
+  overworldTileGroups[activeTileGroup]=Array.isArray(defaults)?defaults.slice():defaults;
+  saveOverworldTileGroups();renderTileAtlasPreview();sfx.ui();showToast('Ground pattern reset');
 });
 $('tile-group-copy').addEventListener('click',()=>{
   const names=overworldTileGroups[activeTileGroup].join(', ');
@@ -2086,13 +2106,8 @@ function drawScene(){
       const cell=overworldTiles.get(a+','+b)||{path:false,ground:0.5};
       const drawX=Math.round(q.x-48),drawY=Math.round(q.y-24);
       // Floor tile groups are editable in the developer Floor Tile Debugger.
-      const groundTiles=cell.path?overworldTileGroups.path_area:overworldTileGroups.open_area;
-      if(groundTiles.length){
-        const tileIndex=Math.min(groundTiles.length-1,Math.floor(cell.ground*groundTiles.length));
-        drawTownSprite(groundTiles[tileIndex],drawX,drawY,96,48);
-      }else{
-        drawTownSprite('overworld_r1_c5',drawX,drawY,96,48);
-      }
+      const groundTile=cell.path?overworldTileGroups.path_area:overworldTileGroups.open_area;
+      drawTownSprite(groundTile||'overworld_r1_c5',drawX,drawY,96,48);
       // Transparent overlay group is independently randomized but deterministic per cell.
       if(overworldTileGroups.overlays.length&&environmentHash(a,b,67)>0.62){
         const overlayIndex=Math.min(overworldTileGroups.overlays.length-1,Math.floor(environmentHash(a,b,71)*overworldTileGroups.overlays.length));
@@ -2104,8 +2119,8 @@ function drawScene(){
       // by the existing procedural terrain classification, not per-cell randomness.
       // Terrain tiles from rows 1-2 of the current overworld atlas.
       // Cell indices are zero-based: row 1 = 0-7, row 2 = 8-15.
-      const townTileByType={grass:'overworld_r2_c1',forest_grass:'overworld_r2_c1',dirt:'overworld_r1_c5',cobble:'overworld_r1_c1'};
-      drawTownSprite(townTileByType[kind]||'overworld_r2_c1',Math.round(q.x-48),Math.round(q.y-24),96,48);
+      const townTileByType={grass:overworldTileGroups.town_grass,forest_grass:overworldTileGroups.town_grass,dirt:overworldTileGroups.town_dirt,cobble:overworldTileGroups.town_cobble};
+      drawTownSprite(townTileByType[kind]||overworldTileGroups.town_grass,Math.round(q.x-48),Math.round(q.y-24),96,48);
       if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
         const roll=environmentHash(a,b,83);
         if(roll>0.925){
