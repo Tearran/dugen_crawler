@@ -1249,7 +1249,6 @@ $('tile-group-copy').addEventListener('click',()=>{
 });
 $('move-tool-open').insertAdjacentHTML('afterend','<button id="tile-debugger-open" class="toggle-btn" type="button" style="margin-left:6px">FLOOR TILES</button>');
 $('tile-debugger-open').addEventListener('click',()=>{openTileDebugger();sfx.ui();});
-townAtlas.addEventListener('load',()=>{if($('tile-debugger-popup').classList.contains('open'))renderTileAtlasPreview();});
 $('move-tool-open').addEventListener('click',()=>{
   $('move-tool-popup').classList.add('open');
   $('move-tool-popup').setAttribute('aria-hidden','false');
