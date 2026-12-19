@@ -36,13 +36,16 @@ const canvas=document.getElementById('town'),ctx=canvas.getContext('2d');
 const groundAtlas=new Image();
 groundAtlas.src='assets/overworld.webp';
 groundAtlas.onload=()=>draw();
+const structureAtlas=new Image();
+structureAtlas.src='assets/structures.webp';
+structureAtlas.onload=()=>draw();
 let W=0,H=0,dpr=1,scale=26,camX=0,camY=0;
 const player={x:0,y:2};const stick={x:0,y:0,down:false},keys={};let lastFrame=0,velX=0,velY=0;
 const buildings=[
- {name:'MARKET',x:-7,y:-6,w:3.4,d:2.8,wall:'#aa865d',roof:'#66504a',kind:'market'},
- {name:'INN',x:7,y:-6,w:3.5,d:3,wall:'#b28a62',roof:'#754b42',kind:'inn'},
- {name:'BLACKSMITH',x:-7,y:6,w:3.6,d:3,wall:'#77736b',roof:'#494b50',kind:'forge'},
- {name:'GUILD HALL',x:7,y:6,w:4,d:3.3,wall:'#a18b68',roof:'#5b5146',kind:'guild'}
+ {name:'MARKET',x:-7,y:-6,w:3.4,d:2.8,sprite:2},
+ {name:'INN',x:7,y:-6,w:3.5,d:3,sprite:1},
+ {name:'BLACKSMITH',x:-7,y:6,w:3.6,d:3,sprite:3},
+ {name:'GUILD HALL',x:7,y:6,w:4,d:3.3,sprite:6}
 ];
 const routes=[
  {name:'DUNGEON',x:0,y:-16,color:'#d2a66b'},
@@ -67,17 +70,22 @@ function text(str,x,y,color='#f0d18a',size=11){
  const p=iso(x,y);ctx.save();ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#17131df0';ctx.strokeText(str,p.x,p.y);ctx.fillStyle=color;ctx.fillText(str,p.x,p.y);ctx.restore();
 }
 function building(b){
- const p=iso(b.x,b.y),hw=b.w*scale*.52,hd=b.d*scale*.26,wallH=scale*1.45;
- // Cast shadow and simple procedural walls.
- ctx.save();ctx.fillStyle='#11150f99';ctx.beginPath();ctx.ellipse(p.x+5,p.y+7,hw+9,hd+7,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle=b.wall;ctx.beginPath();ctx.moveTo(p.x-hw,p.y);ctx.lineTo(p.x,p.y+hd);ctx.lineTo(p.x+hw,p.y);ctx.lineTo(p.x+hw,p.y-wallH);ctx.lineTo(p.x,p.y-wallH+hd);ctx.lineTo(p.x-hw,p.y-wallH);ctx.closePath();ctx.fill();ctx.strokeStyle='#29251f';ctx.lineWidth=2;ctx.stroke();
- // Roof as raised diamond with ridge, all placeholder geometry.
- ctx.fillStyle=b.roof;ctx.beginPath();ctx.moveTo(p.x-hw-5,p.y-wallH);ctx.lineTo(p.x,p.y-wallH-hd-13);ctx.lineTo(p.x+hw+5,p.y-wallH);ctx.lineTo(p.x,p.y-wallH+hd+3);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.strokeStyle='#b99a70';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x,p.y-wallH-hd-13);ctx.lineTo(p.x,p.y-wallH+hd+3);ctx.stroke();
- // Door and windows on front-facing wall.
- ctx.fillStyle='#332820';ctx.fillRect(p.x-7,p.y-wallH+scale*.62,14,scale*.62);
- ctx.fillStyle='#d5b879';ctx.fillRect(p.x-hw*.48,p.y-wallH+scale*.42,8,8);ctx.fillRect(p.x+hw*.48-8,p.y-wallH+scale*.42,8,8);
- ctx.restore();text(b.name,b.x,b.y+1,'#f4dfb4',11);
+ const p=iso(b.x,b.y);
+ if(structureAtlas.complete&&structureAtlas.naturalWidth){
+  const cw=structureAtlas.naturalWidth/4,ch=structureAtlas.naturalHeight/4;
+  const sx=(b.sprite%4)*cw,sy=Math.floor(b.sprite/4)*ch;
+  const h=scale*8.2,w=h*(cw/ch);
+  ctx.save();
+  ctx.drawImage(structureAtlas,sx,sy,cw,ch,p.x-w*.5,p.y-h,w,h);
+  ctx.restore();
+ }else{
+  const hw=b.w*scale*.52,hd=b.d*scale*.26,wallH=scale*1.45;
+  ctx.save();ctx.fillStyle='#11150f99';ctx.beginPath();ctx.ellipse(p.x+5,p.y+7,hw+9,hd+7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#aa865d';ctx.beginPath();ctx.moveTo(p.x-hw,p.y);ctx.lineTo(p.x,p.y+hd);ctx.lineTo(p.x+hw,p.y);ctx.lineTo(p.x+hw,p.y-wallH);ctx.lineTo(p.x,p.y-wallH+hd);ctx.lineTo(p.x-hw,p.y-wallH);ctx.closePath();ctx.fill();ctx.strokeStyle='#29251f';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#66504a';ctx.beginPath();ctx.moveTo(p.x-hw-5,p.y-wallH);ctx.lineTo(p.x,p.y-wallH-hd-13);ctx.lineTo(p.x+hw+5,p.y-wallH);ctx.lineTo(p.x,p.y-wallH+hd+3);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+ }
+ text(b.name,b.x,b.y+1,'#f4dfb4',11);
 }
 function routeMarker(r){
  const p=iso(r.x,r.y);ctx.save();ctx.fillStyle='#17131ddd';ctx.strokeStyle=r.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,scale*.82,scale*.43,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();text(r.name,r.x,r.y-1,r.color,12);
