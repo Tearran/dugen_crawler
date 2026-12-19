@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17151b">
+<title>Sanctum of Ash — Zone Generation Test</title>
+<style>
+:root{color-scheme:dark;--bg:#17151b;--panel:#24202a;--line:#6f5b3b;--gold:#e6c67c;--muted:#b8a582;--text:#f2e5c6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+header{padding:16px 18px 10px;border-bottom:1px solid #594b3477;background:#1c1921}
+h1{font-size:18px;letter-spacing:1px;margin:0;color:#f3e4c3}
+header p{margin:5px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1120px;margin:auto;padding:14px;display:grid;gap:12px}
+.toolbar,.panel{background:var(--panel);border:1px solid #6d5b3d88;border-radius:10px;padding:10px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,input{font:inherit}
+button{background:#332b22;border:1px solid #9d8250;color:var(--text);border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer}
+button.active{background:#594326;border-color:var(--gold);color:#fff0c4}
+button:active{transform:scale(.98)}
+input{width:112px;background:#17141b;border:1px solid #6d5b3d;color:var(--text);border-radius:6px;padding:8px}
+small,.muted{color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:12px;align-items:start}
+#stage{background:#101015;border:1px solid #6d5b3d;border-radius:9px;overflow:hidden;min-height:340px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.side{display:grid;gap:12px}
+.panel h2{font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--gold);margin:0 0 7px}
+.panel p{font-size:12px;margin:5px 0;color:#d7c8a7}
+.rule{padding:7px 8px;margin:5px 0;background:#17141b;border:1px solid #594b3455;border-radius:6px;font-size:11px}
+.rule b{color:#f0d18a}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
+.stat{background:#17141b;border:1px solid #594b3455;border-radius:6px;padding:7px}
+.stat strong{display:block;font-size:17px;color:#f3e4c3}
+.stat span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+#status{font-size:11px;color:#86efac;margin-left:auto}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}#stage{min-height:250px}}
+@media(max-width:480px){.side{grid-template-columns:1fr}header{padding:13px}main{padding:9px}}
+</style>
+</head>
+<body>
+<header>
+<h1>SANCTUM OF ASH · ZONE GENERATION TEST</h1>
+<p>One room-layout generator. Different zone dressing and population rules.</p>
+</header>
+<main>
+<section class="toolbar" aria-label="Zone controls">
+<button class="zone-btn active" data-zone="settlement">Settlement</button>
+<button class="zone-btn" data-zone="adventure">Adventure</button>
+<button class="zone-btn" data-zone="dungeon">Dungeon</button>
+<label class="muted" for="seed">Seed</label><input id="seed" value="ASH-001" maxlength="24">
+<button id="generate">Regenerate</button>
+<span id="status">Loading atlas artwork…</span>
+</section>
+<div class="layout">
+<section id="stage"><canvas id="world" width="960" height="640" aria-label="Generated zone preview"></canvas></section>
+<aside class="side">
+<section class="panel"><h2 id="zone-title">Settlement</h2><p id="zone-desc"></p><div class="stats" id="stats"></div></section>
+<section class="panel"><h2>Generation rules</h2><div id="rules"></div></section>
+<section class="panel"><h2>Shared process</h2>
+<div class="rule"><b>1 · Layout</b><br>Rooms, corridors, entrances and connections.</div>
+<div class="rule"><b>2 · Dressing</b><br>Tiles, surfaces, walls, paths and scenery.</div>
+<div class="rule"><b>3 · Population</b><br>Only objects allowed by this zone's rules.</div>
+<div class="rule"><b>4 · Gameplay</b><br>Gather, interact, trade, fight or explore.</div>
+</section>
+</aside>
+</div>
+<section class="panel"><h2>What this test is checking</h2>
+<p>Adventure and Dungeon should use the same generated floor plan. Switching between them changes the environment and the objects that may appear, not the underlying room-generation method.</p>
+<p>Settlement is deliberately different: it represents a fixed community location rather than another random dungeon floor. It can still use procedural decoration or population later, but its important buildings and services have authored locations.</p>
+</section>
+</main>
+<script>
+'use strict';
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const seedInput=document.getElementById('seed'),statusEl=document.getElementById('status');
+const atlas={overworld:new Image(),underworld:new Image(),structures:new Image()};
+atlas.overworld.src='assets/overworld.webp';
+atlas.underworld.src='assets/underworld.webp';
+atlas.structures.src='assets/structures.webp';
+let zone='settlement',world=null;
+const CELL=24,GRID_W=35,GRID_H=25;
+function hash(s){let h=2166136261;for(const ch of String(s)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){let a=seed>>>0;return()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function key(x,y){return x+','+y;}
+function pick(rand,arr){return arr[Math.floor(rand()*arr.length)];}
+function generateRoomLayout(seed){
+ const rand=rng(hash(seed)),floor=new Set(),rooms=[];
+ const carveRoom=r=>{for(let x=r.x;x<r.x+r.w;x++)for(let y=r.y;y<r.y+r.h;y++)floor.add(key(x,y));rooms.push(r);};
+ const carveCorridor=(a,b)=>{let x=a.cx,y=a.cy;const horizontalFirst=rand()<.5;
+  const horizontal=()=>{while(x!==b.cx){floor.add(key(x,y));floor.add(key(x,y+1));x+=x<b.cx?1:-1;}};
+  const vertical=()=>{while(y!==b.cy){floor.add(key(x,y));floor.add(key(x+1,y));y+=y<b.cy?1:-1;}};
+  if(horizontalFirst){horizontal();vertical();}else{vertical();horizontal();}floor.add(key(x,y));};
+ carveRoom({x:3,y:3,w:6,h:6,cx:6,cy:6});
+ for(let i=0;i<4;i++){let room=null;for(let tries=0;tries<60&&!room;tries++){
+  const w=4+Math.floor(rand()*4),h=4+Math.floor(rand()*4),x=2+Math.floor(rand()*(GRID_W-w-4)),y=2+Math.floor(rand()*(GRID_H-h-4));
+  const c={x,y,w,h,cx:x+Math.floor(w/2),cy:y+Math.floor(h/2)};
+  if(!rooms.some(o=>c.x<o.x+o.w+2&&c.x+c.w+2>o.x&&c.y<o.y+o.h+2&&c.y+c.h+2>o.y))room=c;
+ }if(room)carveRoom(room);}
+ carveRoom({x:GRID_W-10,y:GRID_H-9,w:7,h:6,cx:GRID_W-7,cy:GRID_H-6});
+ for(let i=1;i<rooms.length;i++)carveCorridor(rooms[i-1],rooms[i]);
+ return{floor,rooms};
+}
+function populateAdventure(layout,rand){
+ const objects=[];const cells=[...layout.floor].map(k=>k.split(',').map(Number));
+ const used=new Set();
+ for(let i=0;i<Math.max(10,Math.floor(cells.length*.045));i++){
+  const [x,y]=pick(rand,cells),k=key(x,y);if(used.has(k))continue;used.add(k);
+  const kind=rand()<.48?'tree':rand()<.58?'herb':'mineral';
+  objects.push({x,y,kind});
+ }
+ return objects;
+}
+function populateDungeon(layout,rand){
+ const objects=[];const cells=[...layout.floor].map(k=>k.split(',').map(Number));
+ const used=new Set();
+ for(let i=0;i<Math.max(7,Math.floor(cells.length*.035));i++){
+  const [x,y]=pick(rand,cells),k=key(x,y);if(used.has(k))continue;used.add(k);
+  objects.push({x,y,kind:rand()<.72?'enemy':'chest'});
+ }
+ return objects;
+}
+function makeSettlement(){
+ const floor=new Set(),objects=[];
+ for(let y=3;y<22;y++)for(let x=3;x<32;x++)floor.add(key(x,y));
+ // A fixed central road and authored service/building positions.
+ for(let y=3;y<22;y++)for(let x=16;x<=18;x++)floor.add(key(x,y));
+ for(let x=3;x<32;x++)for(let y=12;y<=13;y++)floor.add(key(x,y));
+ objects.push(
+  {x:7,y:7,kind:'cottage',label:'Homes'},{x:12,y:7,kind:'inn',label:'Inn'},
+  {x:23,y:7,kind:'market',label:'Market'},{x:28,y:7,kind:'forge',label:'Forge'},
+  {x:8,y:17,kind:'guildhall',label:'Guild'},{x:25,y:17,kind:'chapel',label:'Chapel'},
+  {x:14,y:10,kind:'resident'},{x:20,y:16,kind:'resident'},{x:11,y:15,kind:'resident'},
+  {x:5,y:19,kind:'tree'},{x:30,y:19,kind:'tree'},{x:4,y:5,kind:'tree'},{x:30,y:5,kind:'tree'}
+ );
+ return{floor,rooms:[],objects,layoutType:'fixed'};
+}
+function generate(){
+ const seed=seedInput.value.trim()||'ASH-001',rand=rng(hash(seed+':'+zone));
+ if(zone==='settlement')world=makeSettlement();
+ else {const layout=generateRoomLayout(seed);world={...layout,objects:zone==='adventure'?populateAdventure(layout,rand):populateDungeon(layout,rand),layoutType:'procedural'};}
+ render();
+}
+function sprite(img,col,row,x,y,w=CELL,h=CELL){if(img.complete&&img.naturalWidth)ctx.drawImage(img,col*128,row*128,128,128,x,y,w,h);}
+function drawTile(x,y,kind,rand){
+ const px=x*CELL,py=y*CELL;
+ if(kind==='adventure'){
+  const ground=rand()<.17?1:rand()<.35?2:0;sprite(atlas.overworld,ground,0,px,py);
+  if(rand()<.10)sprite(atlas.overworld,Math.floor(rand()*8),2,px,py);
+ }else{
+  const ground=rand()<.18?2:rand()<.35?3:0;sprite(atlas.underworld,ground,0,px,py);
+  if(rand()<.09)sprite(atlas.underworld,Math.floor(rand()*8),2,px,py);
+ }
+}
+function drawObject(o){
+ const x=o.x*CELL,y=o.y*CELL;
+ if(['cottage','inn','market','forge','guildhall','chapel'].includes(o.kind)){
+  const map={cottage:[0,0],inn:[1,0],market:[2,0],forge:[3,0],guildhall:[2,1],chapel:[0,1]},[col,row]=map[o.kind];
+  if(atlas.structures.complete&&atlas.structures.naturalWidth)ctx.drawImage(atlas.structures,col*313.5,row*313.5,313.5,313.5,x-17,y-26,58,58);
+  else{ctx.fillStyle='#74563a';ctx.fillRect(x-12,y-12,48,34);}
+  return;
+ }
+ if(o.kind==='tree'){sprite(atlas.overworld,Math.floor((o.x+o.y)%8),4,x-7,y-19,38,42);return;}
+ if(o.kind==='herb'){sprite(atlas.underworld,Math.floor((o.x+o.y)%4),6,x-2,y-7,28,28);return;}
+ if(o.kind==='mineral'){sprite(atlas.underworld,4+Math.floor((o.x+o.y)%4),6,x-2,y-8,28,28);return;}
+ if(o.kind==='enemy'){ctx.fillStyle='#b94b46';ctx.beginPath();ctx.arc(x+12,y+12,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffe1b7';ctx.fillRect(x+8,y+9,3,3);ctx.fillRect(x+14,y+9,3,3);return;}
+ if(o.kind==='chest'){ctx.fillStyle='#9b6a31';ctx.fillRect(x+3,y+6,18,13);ctx.fillStyle='#e6c67c';ctx.fillRect(x+11,y+6,3,13);return;}
+ if(o.kind==='resident'){ctx.fillStyle='#6e9aaf';ctx.beginPath();ctx.arc(x+12,y+12,7,0,Math.PI*2);ctx.fill();}
+}
+function render(){
+ const rand=rng(hash(seedInput.value+':art:'+zone));ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle=zone==='adventure'?'#273326':zone==='dungeon'?'#17141d':'#293326';ctx.fillRect(0,0,canvas.width,canvas.height);
+ const ox=Math.floor((canvas.width-GRID_W*CELL)/2),oy=Math.floor((canvas.height-GRID_H*CELL)/2);
+ ctx.save();ctx.translate(ox,oy);
+ for(let y=0;y<GRID_H;y++)for(let x=0;x<GRID_W;x++){
+  if(world.floor.has(key(x,y)))drawTile(x,y,zone,rand);
+  else if(zone==='dungeon'&&world.floor.has(key(x,y+1))){ctx.fillStyle='#29232d';ctx.fillRect(x*CELL,y*CELL,CELL,CELL);}
+ }
+ if(zone==='settlement'){
+  // Roads are visibly distinct, while the service/building positions stay fixed.
+  ctx.fillStyle='#907b59';for(let y=3;y<22;y++)ctx.fillRect(16*CELL,y*CELL,3*CELL,CELL);
+  for(let x=3;x<32;x++)ctx.fillRect(x*CELL,12*CELL,CELL,2*CELL);
+ }
+ for(const o of world.objects)drawObject(o);
+ // Room outlines show the common generated structure, not an extra zone-specific generator.
+ if(zone!=='settlement'){
+  ctx.strokeStyle=zone==='adventure'?'#b8c68b99':'#b8a58288';ctx.lineWidth=1;
+  for(const r of world.rooms)ctx.strokeRect(r.x*CELL+.5,r.y*CELL+.5,r.w*CELL-1,r.h*CELL-1);
+ }
+ ctx.restore();
+ const layout=world.layoutType==='fixed'?'FIXED / AUTHORED':'PROCEDURAL / SHARED ROOM GENERATOR';
+ ctx.fillStyle='#f2e5c6';ctx.font='700 13px system-ui';ctx.fillText(zone.toUpperCase()+' · '+layout,18,24);
+ ctx.fillStyle='#b8a582';ctx.font='11px system-ui';ctx.fillText('Seed: '+seedInput.value,18,42);
+ updateInfo();
+}
+function updateInfo(){
+ const data={
+ settlement:{title:'Settlement',desc:'A fixed community location. Buildings and service locations are authored; residents and decoration bring it to life.',rules:['<b>Allowed:</b> residents, homes, shops, inns, services, quest givers, roads and decorations.','<b>Gameplay:</b> meet people, trade, accept tasks, craft, learn and socialize.','<b>Not its purpose:</b> random combat rooms, boss encounters and dungeon loot.'],stats:[['Buildings',6],['Residents',3],['Room generator','No']]},
+ adventure:{title:'Adventure',desc:'A generated exploration and resource area. It uses the shared room layout, then receives an overworld skin and gathering population.',rules:['<b>Allowed:</b> trees, herbs, plants, rocks, mineral deposits, paths and environmental props.','<b>Optional:</b> wildlife or a limited encounter when the area calls for it.','<b>Not by default:</b> dungeon bosses, treasure chests, gold piles or combat loot.'],stats:[['Rooms',world.rooms.length],['Gather nodes',world.objects.length],['Layout','Shared']]},
+ dungeon:{title:'Dungeon',desc:'A generated challenge area. It uses the exact same room layout process, then receives an underworld skin and hostile population.',rules:['<b>Allowed:</b> enemies, bosses, treasure, chests, gold, loot and dungeon fixtures.','<b>Gameplay:</b> combat, exploration, risk, rewards and progression deeper into the dungeon.','<b>Not by default:</b> peaceful resource-gathering as the main activity.'],stats:[['Rooms',world.rooms.length],['Enemies / chests',world.objects.length],['Layout','Shared']]}
+ }[zone];
+ document.getElementById('zone-title').textContent=data.title;document.getElementById('zone-desc').textContent=data.desc;
+ document.getElementById('rules').innerHTML=data.rules.map(t=>'<div class="rule">'+t+'</div>').join('');
+ document.getElementById('stats').innerHTML=data.stats.map(([k,v])=>'<div class="stat"><strong>'+v+'</strong><span>'+k+'</span></div>').join('');
+}
+document.querySelectorAll('.zone-btn').forEach(btn=>btn.addEventListener('click',()=>{zone=btn.dataset.zone;document.querySelectorAll('.zone-btn').forEach(b=>b.classList.toggle('active',b===btn));generate();}));
+document.getElementById('generate').addEventListener('click',generate);
+seedInput.addEventListener('keydown',e=>{if(e.key==='Enter')generate();});
+let loadCount=0;Object.values(atlas).forEach(img=>{img.onload=()=>{loadCount++;statusEl.textContent='Atlas artwork loaded';render();};img.onerror=()=>{loadCount++;statusEl.textContent='Some atlas artwork unavailable';};});
+generate();
+</script>
+</body>
+</html>
