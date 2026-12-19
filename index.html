@@ -368,8 +368,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <option value="chapel">Saint’s Chapel</option>
     <option value="house">Stone Cottage</option>
     <option value="portal">Waygate</option>
-    <option value="town_bridge">Town Entrance Waystone</option>
-    <option value="overworld_bridge">Overworld Bridge</option>
+    <option value="town_bridge">Town Exit Bridge</option>
+    <option value="overworld_bridge">Town Return Waystone</option>
   </select>
   <div class="nudge-row">
     <button type="button" data-dx="-4">← -4</button>
@@ -561,7 +561,7 @@ const BUILDING_DEFS={
 };
 
 const bridgeTune={ox:0,oy:0,scale:0.72};
-const townBridgeTune={ox:0,oy:0,scale:1};
+const townBridgeTune={ox:0,oy:84,scale:1};
 const townLandmarks=[
   {name:'watchtower',wx:-9.0,wy:-8.8,w:170,h:170,ox:0,oy:0},
   {name:'signpost',wx:2.2,wy:9.1,w:92,h:92,ox:0,oy:0}
@@ -627,9 +627,9 @@ const ambientFauna=[
 ];
 
 const cryptHatch={wx:0.4,wy:3.4,radius:1.65,colRad:0.65};
-const townGate={wx:0.5,wy:12,radius:1.45,colRad:0.42,label:'Town Waystone',action:'Travel to the Ashen Meadow'};
+const townGate={wx:0.5,wy:12,radius:1.45,colRad:0.42,label:'Town Exit Bridge',action:'Travel to the Ashen Meadow'};
 // Zone 0 connection: the bridge is centered on the visible path at the north map edge.
-const overworldReturn={wx:0,wy:-15,radius:1.45,colRad:0.42,label:'Road to Ashen Crossing',action:'Return to town'};
+const overworldReturn={wx:0,wy:-15,radius:1.45,colRad:0.42,label:'Return Waystone',action:'Return to Ashen Crossing'};
 // Spawn just inside Ashen Meadow, aligned with the path beyond the bridge.
 const overworldSpawn={wx:0,wy:-13.8};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
