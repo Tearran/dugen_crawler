@@ -346,6 +346,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Move Tool</div><div class="setting-sub">Open a floating editor without hiding the world</div></div>
         <button id="move-tool-open" class="toggle-btn" type="button">OPEN</button>
       </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Player Location HUD</div><div class="setting-sub">Show live world coordinates for sharing</div></div>
+        <button id="player-loc-toggle" class="toggle-btn" type="button">OFF</button>
+      </div>
     </div>
   </div>
 </div>
@@ -380,6 +384,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
   <div id="align-readout"></div>\n  <button type="button" id="copy-tune">COPY COORDINATES</button>
 </div>
+<div id="player-loc-hud" style="display:none;position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:44;padding:7px 9px;background:#17141bef;border:1px solid #c4a76b;border-radius:6px;color:#ffe6a6;font:10px monospace;pointer-events:none">PLAYER LOC</div>
 
 <div id="tile-debugger-popup" class="tile-debugger-popup" role="dialog" aria-label="Floor tile debugger" aria-hidden="true">
   <div class="move-tool-head"><div><strong>Floor Tile Debugger</strong><span>Choose a shared ground type, then tap a tile to assign it.</span></div><button id="tile-debugger-close" type="button" aria-label="Close tile debugger">×</button></div>
@@ -1195,26 +1200,29 @@ function updateAlignReadout(){
   const key=$('bldg-select').value,d=getSelectedTune();
   $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}`;
 }
-$('copy-tune').addEventListener('click',async()=>{
-  const key=$('bldg-select').value,d=getSelectedTune();
-  const snippet=`{"structure":"${key}","ox":${Number(d.ox.toFixed(2))},"oy":${Number(d.oy.toFixed(2))},"scale":${Number(d.scale.toFixed(2))}}`;
+function getSelectedPlacementData(){
+  const key=$('bldg-select').value,tune=getSelectedTune();
+  let pos=null,spriteName=null;
+  if(key==='town_bridge'){pos={wx:townGate.wx,wy:12};spriteName='bridge';}
+  else if(key==='overworld_bridge'){pos={wx:overworldReturn.wx,wy:overworldReturn.wy};spriteName='bridge';}
+  else{const building=townLayout.find(item=>item.type===key);if(building){pos={wx:building.wx,wy:building.wy};spriteName=BUILDING_DEFS[key].sprite;}}
+  const sprite=structureSprites[spriteName];
+  return {structure:key,world:pos?{wx:Number(pos.wx.toFixed(2)),wy:Number(pos.wy.toFixed(2))}:null,offset:{ox:tune.ox,oy:tune.oy},scale:Number(tune.scale.toFixed(2)),sprite:sprite?{name:spriteName,x:sprite.x,y:sprite.y,width:sprite.width,height:sprite.height}:null};
+}
+async function copyDeveloperData(data){
+  const output=JSON.stringify(data);
   try{
-    if(navigator.clipboard&&window.isSecureContext){
-      await navigator.clipboard.writeText(snippet);
-    }else{
-      const field=document.createElement('textarea');
-      field.value=snippet;field.setAttribute('readonly','');
-      field.style.position='fixed';field.style.opacity='0';
-      document.body.appendChild(field);field.select();
-      const copied=document.execCommand('copy');field.remove();
-      if(!copied)throw new Error('Clipboard unavailable');
-    }
-    showToast('Coordinates copied');
-  }catch(err){
-    $('align-readout').textContent=snippet;
-    showToast('Copy unavailable — select coordinates above');
-  }
-  sfx.ui();
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(output);
+    else{const field=document.createElement('textarea');field.value=output;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard unavailable');}
+    showToast('Placement data copied');
+  }catch(error){$('align-readout').textContent=output;showToast('Select the data above to copy');}
+}
+$('copy-tune').addEventListener('click',()=>{copyDeveloperData(getSelectedPlacementData());sfx.ui();});
+$('player-loc-toggle').addEventListener('click',()=>{
+  const hud=$('player-loc-hud'),enabled=hud.style.display==='none';
+  hud.style.display=enabled?'block':'none';
+  $('player-loc-toggle').textContent=enabled?'ON':'OFF';
+  $('player-loc-toggle').classList.toggle('active',enabled);sfx.ui();
 });
 $('sprite-toggle').addEventListener('click',()=>{
   useSpriteSheets=!useSpriteSheets;
@@ -2242,6 +2250,9 @@ function drawScene(){
 }
 
 function frame(t){
+  const loc=getWorldCoords(),hud=$('player-loc-hud');
+  if(hud&&hud.style.display!=='none')hud.textContent=`PLAYER ${currentFloor.toUpperCase()} · WX ${loc.wx.toFixed(2)} · WY ${loc.wy.toFixed(2)}`;
+
   try{
     const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);
     let ax=stick.x,ay=stick.y;
