@@ -503,7 +503,7 @@ function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (M
 let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
 const OVERWORLD_BOUND=15,OVERWORLD_ID='ashen_meadow';
 const OVERWORLD_TILE_STORAGE='sanctum-overworld-tile-groups-v1';
-const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:['overworld_r1_c5'],path_area:['overworld_r1_c4','overworld_r1_c2'],overlays:['overworld_r3_c6','overworld_r3_c7']};
+const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:['overworld_r1_c5','overworld_r2_c2','overworld_r2_c3'],path_area:['overworld_r1_c4','overworld_r1_c2'],overlays:['overworld_r3_c6','overworld_r3_c7']};
 let overworldTileGroups=(()=>{
   try{const saved=JSON.parse(localStorage.getItem(OVERWORLD_TILE_STORAGE)||'null');if(saved&&typeof saved==='object')return {open_area:Array.isArray(saved.open_area)?saved.open_area:DEFAULT_OVERWORLD_TILE_GROUPS.open_area.slice(),path_area:Array.isArray(saved.path_area)?saved.path_area:DEFAULT_OVERWORLD_TILE_GROUPS.path_area.slice(),overlays:Array.isArray(saved.overlays)?saved.overlays:DEFAULT_OVERWORLD_TILE_GROUPS.overlays.slice()};}catch(err){console.warn('Floor tile settings could not be loaded.',err);}
   return {open_area:DEFAULT_OVERWORLD_TILE_GROUPS.open_area.slice(),path_area:DEFAULT_OVERWORLD_TILE_GROUPS.path_area.slice(),overlays:DEFAULT_OVERWORLD_TILE_GROUPS.overlays.slice()};
