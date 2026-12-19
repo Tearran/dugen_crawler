@@ -92,12 +92,14 @@ function ground(){
  for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++)groundTile(x,y,13);
 }
 function drawBuilding(b){
- const p=iso(b.x,b.y),cell=384;
+ const p=iso(b.x,b.y);
  if(!structureAtlas.complete||!structureAtlas.naturalWidth)return;
- const sx=b.col*cell,sy=b.row*cell;
- // Whole atlas cell is drawn at a fixed world scale; bottom centre meets ground anchor.
- const h=scale*8.2,w=h;
- ctx.drawImage(structureAtlas,sx,sy,cell,cell,p.x-w*.5,p.y-h,w,h);
+ // The atlas is a 4x4 grid; derive exact cell size from its real dimensions.
+ const cellW=structureAtlas.naturalWidth/4,cellH=structureAtlas.naturalHeight/4;
+ const sx=b.col*cellW,sy=b.row*cellH;
+ // Draw the complete cell with its bottom-centre aligned to the building's ground anchor.
+ const h=scale*8.2,w=h*(cellW/cellH);
+ ctx.drawImage(structureAtlas,sx,sy,cellW,cellH,p.x-w*.5,p.y-h,w,h);
 }
 function drawLabel(str,x,y,color='#f4dfb4',size=11){
  const p=iso(x,y);ctx.save();ctx.font='700 '+size+'px system-ui';ctx.textAlign='center';
@@ -136,7 +138,7 @@ function debugOverlay(){
   const corners=[[b.x-hw,b.y-hd],[b.x+hw,b.y-hd],[b.x+hw,b.y+hd],[b.x-hw,b.y+hd]];
   ctx.strokeStyle='#ff4545';ctx.lineWidth=3;ctx.beginPath();
   corners.forEach(([x,y],i)=>{const p=iso(x,y);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.closePath();ctx.stroke();
-  const p=iso(b.x,b.y),h=scale*8.2,w=h;
+  const p=iso(b.x,b.y),h=scale*8.2,w=h*(structureAtlas.naturalWidth/structureAtlas.naturalHeight);
   ctx.strokeStyle='#42cfff';ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.strokeRect(p.x-w*.5,p.y-h,w,h);ctx.setLineDash([]);
   ctx.strokeStyle='#ffe45c';ctx.lineWidth=2;ctx.beginPath();
   ctx.moveTo(p.x-9,p.y);ctx.lineTo(p.x+9,p.y);ctx.moveTo(p.x,p.y-9);ctx.lineTo(p.x,p.y+9);ctx.stroke();
