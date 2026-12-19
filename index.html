@@ -560,7 +560,7 @@ const BUILDING_DEFS={
   portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
 };
 
-const bridgeTune={ox:0,oy:0,scale:0.72};
+const bridgeTune={ox:0,oy:52,scale:0.72};
 const townBridgeTune={ox:0,oy:84,scale:1};
 const townLandmarks=[
   {name:'watchtower',wx:-9.0,wy:-8.8,w:170,h:170,ox:0,oy:0},
@@ -1759,7 +1759,7 @@ function checkBridgeAutoTransition(){
   const point=currentFloor==='town'?townGate:currentFloor==='overworld'?overworldReturn:null;
   if(!point)return false;
   const {wx,wy}=getWorldCoords();
-  if(Math.hypot(wx-point.wx,wy-point.wy)>0.72)return false;
+  if(Math.hypot(wx-point.wx,wy-point.wy)>point.radius)return false;
   if(currentFloor==='town')enterOverworld();
   else exitOverworld();
   return true;
@@ -2292,8 +2292,6 @@ function drawScene(){
     const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);
     list.push({sortY:rp.y+8,draw:()=>{
       drawStructureSprite('waystone',rp.x+bridgeTune.ox,rp.y+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale);
-      ellipse(ctx,rp.x,rp.y,23,10,'#191620');
-      ellipse(ctx,rp.x,rp.y,17,7.5,null,'#e6c67c',1.5);
       if(alignMode){drawCircleDebug(overworldReturn.wx,overworldReturn.wy,overworldReturn.colRad,'#fb923c');drawCircleDebug(overworldReturn.wx,overworldReturn.wy,overworldReturn.radius,'#f0d18a99',true);}
     }});
   }else{
@@ -2304,7 +2302,7 @@ function drawScene(){
     for(const landmark of townLandmarks){const q=worldToScreen(landmark.wx,landmark.wy);list.push({sortY:q.y+8,draw:()=>drawStructureSprite(landmark.name,q.x+landmark.ox,q.y+landmark.oy,landmark.w,landmark.h)});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
     const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
-    list.push({sortY:gate.y+8,draw:()=>{drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale);if(gateNear){ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(gate.x,gate.y,43,20,0,0,Math.PI*2);ctx.stroke();ctx.restore();}}});
+    list.push({sortY:gate.y+8,draw:()=>drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale)});
     const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
     list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
