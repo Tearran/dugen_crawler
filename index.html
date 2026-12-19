@@ -516,7 +516,7 @@ const BUILDING_DEFS={
   portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
 };
 
-const bridgeTune={ox:0,oy:0,scale:1};
+const bridgeTune={ox:51,oy:-4,scale:1};
 const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
@@ -1227,6 +1227,7 @@ const groundSprites=(()=>{
       grass:{base:'#3f4c39',hi:'#485641',lo:'#384433',speck:'#53634b'},
       forest_grass:{base:'#344231',hi:'#3c4b38',lo:'#2c382a',speck:'#465742'},
       outer_grass:{base:'#252d24',hi:'#2b342a',lo:'#20271f',speck:'#343f33'},
+      river:{base:'#244b55',hi:'#326773',lo:'#193b47',speck:'#5b8990'},
       dirt:{base:'#574738',hi:'#614f3f',lo:'#4c3e31',speck:'#6b5846'},
       cobble:{base:'#5c5650',hi:'#66605a',lo:'#524d47',speck:'#726c65'},
       crypt:{base:'#26222f',hi:'#2d2837',lo:'#201c28',speck:'#373143'},
@@ -1244,6 +1245,11 @@ const groundSprites=(()=>{
     }
     g.globalAlpha=1;
 
+    if(kind==='river'){
+      g.strokeStyle='#83b8b0';g.globalAlpha=0.42;g.lineWidth=1.5;
+      for(let wave=0;wave<3;wave++){const yy=14+wave*10;g.beginPath();g.moveTo(22,yy);g.quadraticCurveTo(38,yy-4,52,yy);g.quadraticCurveTo(67,yy+4,78,yy-1);g.stroke();}
+      g.globalAlpha=1;
+    }
     if(kind==='grass'||kind==='forest_grass'){
       const fSeed=hash2(a*19.3,b*47.9);
       if(fSeed>0.36){
@@ -1977,7 +1983,8 @@ function drawScene(){
     const b=sum-a;if(b<-15||b>15)continue;
     const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-80||q.y>H+80)continue;
     const inside=currentFloor==='crypt'?isCryptFloorAt(a,b):Math.abs(a)<=bound&&Math.abs(b)<=bound;
-    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?'outer_grass':currentFloor==='overworld'?'overworld':getTownTileType(a,b));
+    const townRiver=currentFloor==='town'&&(Math.abs(a)===12||Math.abs(b)===12)&&!(b===12&&(a===0||a===1));
+    const kind=currentFloor==='crypt'?(inside?'crypt':'void_tile'):(!inside?(townRiver?'river':'outer_grass'):currentFloor==='overworld'?'overworld':getTownTileType(a,b));
     const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
     if(currentFloor==='crypt'&&inside&&useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
       const tileIndex=Math.floor(environmentHash(a,b,5)*environmentGroundNames.length);
@@ -2025,7 +2032,7 @@ function drawScene(){
       list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.name,q.x,q.y+10,deco.height)});
     }
   }
-  if(currentFloor==='town')for(const wc of getPerimeterWallCells(currentFloor)){const q=worldToScreen(wc.wx,wc.wy);if(q.x>=-90&&q.x<=W+90&&q.y>=-90&&q.y<=H+110)list.push({sortY:q.y+14,draw:()=>drawIsoWallBlock(q.x,q.y,false,wc.pillar)});}
+  // The town's old perimeter wall is now a river; the two-tile south opening is the bridge crossing.
 
   for(const af of ambientFauna){
     if(af.floor!==currentFloor)continue;
