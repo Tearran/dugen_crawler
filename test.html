@@ -144,7 +144,7 @@ function generate(){
 function sprite(img,col,row,x,y,w=CELL,h=CELL){if(img.complete&&img.naturalWidth)ctx.drawImage(img,col*128,row*128,128,128,x,y,w,h);}
 function drawTile(x,y,kind,rand){
  const px=x*CELL,py=y*CELL;
- if(kind==='adventure'){
+ if(kind!=='dungeon'){
   const ground=rand()<.17?1:rand()<.35?2:0;sprite(atlas.overworld,ground,0,px,py);
   if(rand()<.10)sprite(atlas.overworld,Math.floor(rand()*8),2,px,py);
  }else{
