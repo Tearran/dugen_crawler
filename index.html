@@ -1653,6 +1653,34 @@ function ensureOverworldArea(wx,wy){
   overworldChunks=activeChunks;
 }
 function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
+// Stable location identities and explicit connections. Display names can change;
+// IDs are used by travel links and future world-map entries.
+const WorldLocations=(()=>{
+  const locations=new Map([
+    ['settlement_ashen_crossing',{id:'settlement_ashen_crossing',name:'Ashen Crossing',type:'settlement',scene:'town'}],
+    ['adventure_ashen_meadow',{id:'adventure_ashen_meadow',name:'Ashen Meadow',type:'adventure',scene:'overworld'}],
+    ['dungeon_cinder_crypt',{id:'dungeon_cinder_crypt',name:'Cinder Crypt',type:'dungeon',scene:'crypt'}]
+  ]);
+  const connections=new Map([
+    ['ashen-crossing.bridge',{id:'ashen-crossing.bridge',from:'settlement_ashen_crossing',to:'adventure_ashen_meadow',label:'Town Bridge',arrival:'meadow-entrance',activate:()=>WorldLocations.travel('ashen-crossing.bridge')}],
+    ['ashen-meadow.return',{id:'ashen-meadow.return',from:'adventure_ashen_meadow',to:'settlement_ashen_crossing',label:'Return Waystone',arrival:'town-bridge',activate:()=>WorldLocations.travel('ashen-meadow.return')}],
+    ['ashen-crossing.crypt-entrance',{id:'ashen-crossing.crypt-entrance',from:'settlement_ashen_crossing',to:'dungeon_cinder_crypt',label:'Crypt Entrance',arrival:'upper-stair',activate:()=>WorldLocations.travel('ashen-crossing.crypt-entrance')}],
+    ['cinder-crypt.upper-stairs',{id:'cinder-crypt.upper-stairs',from:'dungeon_cinder_crypt',to:'dungeon_cinder_crypt',label:'Upper Stairwell',arrival:'previous-depth',activate:()=>WorldLocations.travel('cinder-crypt.upper-stairs')}],
+    ['cinder-crypt.lower-stairs',{id:'cinder-crypt.lower-stairs',from:'dungeon_cinder_crypt',to:'dungeon_cinder_crypt',label:'Lower Stairwell',arrival:'next-depth',activate:()=>WorldLocations.travel('cinder-crypt.lower-stairs')}]
+  ]);
+  return {
+    get(id){return locations.get(id)||null;},
+    connection(id){return connections.get(id)||null;},
+    travel(id){
+      const link=connections.get(id);
+      if(!link||!locations.has(link.from)||!locations.has(link.to)){console.warn('Unknown world connection:',id);return false;}
+      link.activate();
+      return true;
+    },
+    list(){return [...locations.values()];}
+  };
+})();
+
 function enterOverworld(){
   velX=velY=0;generateOverworld();currentFloor='overworld';
   // Arrive just inside the zone from its right-hand bridge entrance.
@@ -1783,8 +1811,8 @@ function checkBridgeAutoTransition(){
   if(!point)return false;
   const {wx,wy}=getWorldCoords();
   if(Math.hypot(wx-point.wx,wy-point.wy)>point.radius)return false;
-  if(currentFloor==='town')enterOverworld();
-  else exitOverworld();
+  if(currentFloor==='town')WorldLocations.travel('ashen-crossing.bridge');
+  else WorldLocations.travel('ashen-meadow.return');
   return true;
 }
 
