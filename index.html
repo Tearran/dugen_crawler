@@ -43,6 +43,27 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #minimap-wrap{background:linear-gradient(180deg,#211d26e8,#121015f0);border:1px solid #8f774988;border-radius:8px;padding:3px;box-shadow:0 4px 12px #000a}
 #minimap{display:block;width:78px;height:78px;border-radius:5px;background:#17151c}
 
+.orb-wrap{position:relative;width:62px;height:62px;border-radius:50%;padding:3px;background:radial-gradient(circle at 30% 25%,#d8be84,#5d4929 72%,#261d12);box-shadow:0 6px 16px #000c,inset 0 0 8px #000a;flex-shrink:0}
+.orb-glass{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#241b22,#0d0a10 82%);border:1px solid #120f14}
+.orb-fill{position:absolute;left:0;right:0;bottom:0;height:75%;transition:height .22s ease;overflow:hidden}
+#hp-orb-fill{height:75%;background:radial-gradient(circle at 50% 20%,#ff7a66,#c92a2a 58%,#590d14 100%);box-shadow:0 0 18px #e03131aa}
+#ash-orb-fill{height:65%;background:radial-gradient(circle at 50% 20%,#ffd073,#d97706 60%,#5c2908 100%);box-shadow:0 0 18px #f59f00aa}
+.orb-wave{position:absolute;left:-25%;right:-25%;top:-7px;height:14px;border-radius:45%;background:rgba(255,240,210,.28);animation:orbSlosh 3.2s ease-in-out infinite}
+#ash-orb-fill .orb-wave{animation-duration:2.6s;animation-direction:reverse}
+@keyframes orbSlosh{0%,100%{transform:translateX(-6%) rotate(-2deg)}50%{transform:translateX(6%) rotate(2deg)}}
+.orb-shine{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 28% 22%,rgba(255,255,255,.36),rgba(255,255,255,.06) 36%,transparent 62%),inset 0 -8px 14px rgba(0,0,0,.65);pointer-events:none}
+.orb-readout{position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 1px 4px #000,0 0 8px #000;line-height:1}
+.orb-label{font-size:8px;font-weight:800;letter-spacing:1px;color:#f7ebd0;opacity:.92}
+.orb-val{font-size:14px;font-weight:900;color:#fff8e7;font-variant-numeric:tabular-nums;margin-top:1px}
+.bar-row,.bar-label,.bar-track,.bar-fill,.bar-val{display:none}
+
+
+/* Live HUD Minimap (top-right under sprocket) */
+#hud-minimap-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 66px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:11;cursor:pointer;pointer-events:auto}
+#hud-minimap{display:block;width:96px;height:96px;border-radius:50%;border:2px solid #c4a76bcc;background:#141219e8;box-shadow:0 6px 18px #000c,inset 0 0 10px #000a}
+#hud-loc-pill{background:linear-gradient(180deg,#241f2ae8,#141217f0);border:1px solid #8f774999;border-radius:999px;padding:2px 8px;font-size:8.5px;font-weight:800;letter-spacing:.7px;color:#f3e4c3;text-transform:uppercase;white-space:nowrap;box-shadow:0 3px 8px #000a}
+
+
 /* 78% Height Drawers */
 .panel-drawer{display:none;position:fixed;left:10px;right:10px;top:11dvh;height:78dvh;background:linear-gradient(180deg,#221e28fa,#131116fc);border:1px solid #a68952bb;border-radius:12px;box-shadow:0 12px 34px #000e;z-index:15;flex-direction:column;overflow:hidden;touch-action:pan-y}
 .panel-drawer.open{display:flex}
@@ -215,6 +236,9 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 }
 
 
+@media(max-width:390px){.orb-wrap{width:54px;height:54px}#hud-minimap{width:82px;height:82px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 64px);right:8px}}
+@media(min-width:700px){.orb-wrap{width:70px;height:70px}#hud-minimap{width:112px;height:112px}}
+
 /* Regional world map */
 #world-map-body{gap:12px}
 #world-map-legend{display:flex;gap:12px;flex-wrap:wrap;color:#b9aa8d;font-size:10px}
@@ -237,9 +261,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <div id="hud-top">
   <div id="hud-left">
     <div id="status-panel">
-      <div class="bar-row"><span class="bar-label">HP</span><div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div><span id="hp-val" class="bar-val">100</span></div>
-      <div class="bar-row"><span class="bar-label">ASH</span><div class="bar-track"><div id="ash-fill" class="bar-fill"></div></div><span id="ash-val" class="bar-val">65</span></div>
-      <div class="stat-mini"><span id="atk-stat">ATK 14</span><span id="def-stat">DEF 10</span><span id="coin-stat">COIN 50</span></div>
+      <div class="orb-wrap" title="Health"><div class="orb-glass"><div id="hp-orb-fill" class="orb-fill"><div class="orb-wave"></div></div><div class="orb-shine"></div><div class="orb-readout"><span class="orb-label">HP</span><span id="hp-val" class="orb-val">100</span></div></div></div>
+      <div class="orb-wrap" title="Ash"><div class="orb-glass"><div id="ash-orb-fill" class="orb-fill"><div class="orb-wave"></div></div><div class="orb-shine"></div><div class="orb-readout"><span class="orb-label">ASH</span><span id="ash-val" class="orb-val">65</span></div></div></div>
     </div>
     <div id="quest-mini" role="button" tabindex="0" aria-label="Expand Quest Log">
       <div class="quest-mini-top"><span>📜 QUESTS</span><span id="quest-mini-count">0/3</span></div>
@@ -253,6 +276,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <div id="zone">ASHEN CROSSING</div>
   </div>
 
+  <div id="hud-minimap-wrap" title="Tap to open World Map"><canvas id="hud-minimap" width="104" height="104"></canvas><div id="hud-loc-pill">CROSSING</div></div>
   <div id="hud-controls">
     <div class="btn-row">
       <button id="quick-heal" type="button" aria-label="Use healing potion" title="Quick heal">🧪 <span id="quick-heal-count">×0</span></button>
@@ -466,6 +490,7 @@ const GameEvents=(()=>{
 
 const canvas=$('game'),ctx=canvas.getContext('2d');
 const miniCanvas=$('minimap'),mctx=miniCanvas.getContext('2d');
+const hudMiniCanvas=$('hud-minimap'),hctx=hudMiniCanvas?hudMiniCanvas.getContext('2d'):null;
 const dollCanvas=$('doll-canvas'),dctx=dollCanvas.getContext('2d');
 const joy=$('joy'),knob=$('knob'),tipEl=$('tip'),toastEl=$('toast'),zoneEl=$('zone'),interactBtn=$('interact-btn');
 
@@ -844,10 +869,16 @@ const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{ite
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 
 const RECIPES=[
-  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',coinCost:15,shardCost:1,relicCost:0},
-  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',coinCost:25,shardCost:2,relicCost:1},
-  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',coinCost:30,shardCost:2,relicCost:2},
-  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',coinCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
+  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
+  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
+  {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
+  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'Craft-only two-way portal between town and your anchored crypt depth.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
+  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
+  {id:'r_cleaver',outputId:'cinder_cleaver',outputQty:1,icon:'🪓',name:'Cinder Cleaver (T2)',desc:'Tier 2 weapon · +14 ATK.',ashCost:30,shardCost:2,relicCost:0,gemCost:1,unlocked:false,scrollId:'scroll_cinder_cleaver',priceCoins:45},
+  {id:'r_greatsword',outputId:'sanctum_greatsword',outputQty:1,icon:'⚔️',name:'Sanctum Greatsword (T3)',desc:'Tier 3 weapon · +19 ATK.',ashCost:55,shardCost:3,relicCost:2,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_greatsword',priceCoins:95},
+  {id:'r_cuirass',outputId:'cinder_cuirass',outputQty:1,icon:'🛡️',name:'Cinder Cuirass (T2)',desc:'Tier 2 armor · +13 DEF.',ashCost:35,shardCost:2,relicCost:0,gemCost:1,oreCost:1,unlocked:false,scrollId:'scroll_cinder_cuirass',priceCoins:50},
+  {id:'r_regalia',outputId:'sanctum_regalia',outputQty:1,icon:'⚜️',name:'Sanctum Regalia (T3)',desc:'Tier 3 armor · +18 DEF, +3 ATK.',ashCost:60,shardCost:3,relicCost:2,gemCost:1,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_regalia',priceCoins:105}
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -876,13 +907,17 @@ function syncHudBars(){
   const healCount=getItemCount('crimson_draught');
   const healButton=$('quick-heal');
   if(healButton){healButton.disabled=healCount<=0||p.hp>=p.maxHp;healButton.title=healCount>0?'Use Crimson Draught (+35 HP)':'No healing potions';$('quick-heal-count').textContent='×'+healCount;}
-  $('hp-fill').style.width=Math.max(0,Math.min(100,p.hp/p.maxHp*100))+'%';
+  const hpPct=Math.max(0,Math.min(100,p.hp/p.maxHp*100));
+  if($('hp-fill'))$('hp-fill').style.width=hpPct+'%';
+  if($('hp-orb-fill'))$('hp-orb-fill').style.height=hpPct+'%';
   $('hp-val').textContent=Math.round(p.hp);
-  $('ash-fill').style.width=Math.max(0,Math.min(100,p.ash/p.maxAsh*100))+'%';
+  const ashPct=Math.max(0,Math.min(100,p.ash/p.maxAsh*100));
+  if($('ash-fill'))$('ash-fill').style.width=ashPct+'%';
+  if($('ash-orb-fill'))$('ash-orb-fill').style.height=ashPct+'%';
   $('ash-val').textContent=Math.round(p.ash);
-  $('atk-stat').textContent=`ATK ${atk}`;$('def-stat').textContent=`DEF ${def}`;
+  if($('atk-stat'))$('atk-stat').textContent=`ATK ${atk}`;if($('def-stat'))$('def-stat').textContent=`DEF ${def}`;
   $('drawer-atk').textContent=`ATK ${atk}`;$('drawer-def').textContent=`DEF ${def}`;
-  $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
+  $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;if($('coin-stat'))$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
 }
 
 function useQuickHeal(){
@@ -1153,25 +1188,29 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
-function canCraft(r){return r.unlocked!==false&&p.coins>=(r.coinCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
+function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('crimson_draught')>=(r.draughtCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
-  $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')}`;
+  $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')} · GEM ×${getItemCount('ember_gem')} · GARNET ×${getItemCount('void_garnet')}`;
   const list=$('craft-list');list.innerHTML='';
   for(const r of RECIPES){
     if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.coinCost&&`${r.coinCost} Coins`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.gemCost&&`${r.gemCost} Ember Gem`,r.draughtCost&&`${r.draughtCost} Crimson Draught`,r.relicCost&&`${r.relicCost} Crypt Relic`,r.shardCost&&`${r.shardCost} Shard`,r.garnetCost&&`${r.garnetCost} Garnet`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
       if(!canCraft(r))return;
       if(!addItemToBag(r.outputId,r.outputQty)){sfx.ui();showToast('Bag full');return;}
-      p.coins=Math.max(0,p.coins-(r.coinCost||0));saveCoins();
+      p.ash=Math.max(0,p.ash-(r.ashCost||0));
       if(r.shardCost)consumeItem('ash_shard',r.shardCost);
       if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
-      
+      if(r.gemCost)consumeItem('ember_gem',r.gemCost);
+      if(r.garnetCost)consumeItem('void_garnet',r.garnetCost);
+      if(r.draughtCost)consumeItem('crimson_draught',r.draughtCost);
+      if(r.woodCost)consumeItem('ashwood',r.woodCost);
+      if(r.oreCost)consumeItem('iron_ore',r.oreCost);
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;
     });
@@ -2333,6 +2372,62 @@ function drawMinimap(){
   mctx.fillStyle='#ff695c66';mctx.beginPath();mctx.moveTo(0,0);mctx.arc(0,0,7.5,-0.55,0.55);mctx.closePath();mctx.fill();
   mctx.restore();ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a','#fff3d1',0.9);
 }
+function renderRadarToCanvas(targetCanvas,tctx){
+  if(!targetCanvas||!tctx)return;
+  const mw=targetCanvas.width,mh=targetCanvas.height;
+  const mctx=tctx;
+  const overworld=currentFloor==='overworld';
+  const bound=currentFloor==='crypt'?CRYPT_BOUND:TOWN_BOUND,sc=overworld?2.05:35/bound;
+  const player=getWorldCoords();
+  const pt=(wx,wy)=>overworld
+    ?{x:mw/2+((wx-player.wx)-(wy-player.wy))*sc,y:mh/2+((wx-player.wx)+(wy-player.wy))*sc*0.5}
+    :{x:mw/2+(wx-wy)*sc,y:mh/2+(wx+wy)*sc*0.5};
+  mctx.clearRect(0,0,mw,mh);
+  mctx.fillStyle=currentFloor==='crypt'?'#15131c':'#1a2019';
+  mctx.fillRect(0,0,mw,mh);
+  mctx.strokeStyle='#ffffff14';mctx.lineWidth=1;
+  mctx.beginPath();mctx.moveTo(mw/2,4);mctx.lineTo(mw/2,mh-4);mctx.moveTo(4,mh/2);mctx.lineTo(mw-4,mh/2);mctx.stroke();
+
+  if(currentFloor==='crypt'){
+    const corners=[pt(-bound,-bound),pt(bound,-bound),pt(bound,bound),pt(-bound,bound)];
+    mctx.strokeStyle='#8e7b58';mctx.lineWidth=1.4;mctx.beginPath();corners.forEach((c,i)=>i?mctx.lineTo(c.x,c.y):mctx.moveTo(c.x,c.y));mctx.closePath();mctx.stroke();
+    const ep=pt(cryptExit.wx,cryptExit.wy);mctx.fillStyle='#93c5fd';mctx.fillRect(ep.x-2.2,ep.y-2.2,4.4,4.4);
+    const dp=pt(cryptDescend.wx,cryptDescend.wy);mctx.fillStyle='#f0d18a';mctx.fillRect(dp.x-2.2,dp.y-2.2,4.4,4.4);
+    for(const wall of cryptWalls){const q=pt(wall.wx,wall.wy);mctx.fillStyle='#494252';mctx.fillRect(q.x-1.35,q.y-1.35,2.7,2.7);}
+    for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
+  }else if(overworld){
+    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=pt(node.wx,node.wy);if(q.x<2||q.x>mw-2||q.y<2||q.y>mh-2)continue;ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':'#a49a8b');}
+    // The town marker stays visible at the map edge, pointing toward the fixed return bridge.
+    const townDx=overworldReturn.wx-player.wx,townDy=overworldReturn.wy-player.wy;
+    const townDistance=Math.hypot(townDx,townDy);
+    if(townDistance>1.2){
+      const vx=townDx-townDy,vy=(townDx+townDy)*0.5,len=Math.hypot(vx,vy)||1;
+      const edge= Math.min((mw/2-9)/Math.abs(vx/len||0.0001),(mh/2-9)/Math.abs(vy/len||0.0001));
+      const x=mw/2+(vx/len)*edge,y=mh/2+(vy/len)*edge;
+      mctx.save();mctx.translate(x,y);mctx.rotate(Math.atan2(vy,vx));mctx.fillStyle='#e6c67c';mctx.beginPath();mctx.moveTo(5,0);mctx.lineTo(-4,-4);mctx.lineTo(-4,4);mctx.closePath();mctx.fill();mctx.restore();
+    }
+    mctx.fillStyle='#e6c67c';mctx.font='9px sans-serif';mctx.textAlign='center';mctx.fillText('TOWN '+Math.round(townDistance)+' tiles',mw/2,mh-5);
+  }else{
+    const pl0=pt(-3,-2),pl1=pt(1,-2),pl2=pt(1,3),pl3=pt(-3,3);
+    mctx.fillStyle='#5c565099';mctx.beginPath();mctx.moveTo(pl0.x,pl0.y);mctx.lineTo(pl1.x,pl1.y);mctx.lineTo(pl2.x,pl2.y);mctx.lineTo(pl3.x,pl3.y);mctx.closePath();mctx.fill();
+    mctx.strokeStyle='#6e675f';mctx.lineWidth=2.4;
+    const pN=pt(-0.5,-bound),pS=pt(0.5,bound),pW=pt(-5.5,0.5),pE=pt(5.5,0.5);
+    mctx.beginPath();mctx.moveTo(pN.x,pN.y);mctx.lineTo(pS.x,pS.y);mctx.moveTo(pW.x,pW.y);mctx.lineTo(pE.x,pE.y);mctx.stroke();
+    for(const t of treeLayout){const q=pt(t.wx,t.wy);ellipse(mctx,q.x,q.y,1.6,1.6,'#4c6943');}
+    for(const bs of bushLayout){const q=pt(bs.wx,bs.wy);ellipse(mctx,q.x,q.y,1.2,1.2,'#628752');}
+    for(const rk of rockLayout){const q=pt(rk.wx,rk.wy);ellipse(mctx,q.x,q.y,1.2,1.2,'#858079');}
+    for(const b of townLayout){const q=pt(b.wx,b.wy);mctx.fillStyle=b.type==='blacksmith'||b.type==='inn'?'#e68a2e':'#d4be90';mctx.fillRect(q.x-2.2,q.y-2.2,4.4,4.4);}
+    for(const n of townNpcs){const q=pt(n.wx,n.wy);ellipse(mctx,q.x,q.y,2.2,2.2,n.accent,'#141218',0.8);}
+    const wp=pt(wellPos.wx,wellPos.wy);ellipse(mctx,wp.x,wp.y,2.2,2.2,'#6fa3c7');
+    const gp=pt(townGate.wx,townGate.wy);mctx.fillStyle='#e6c67c';mctx.fillRect(gp.x-2.2,gp.y-2.2,4.4,4.4);
+  }
+  for(const a of ambientFauna){if(a.floor!==currentFloor)continue;const q=pt(a.wx,a.wy);if(q.x>=0&&q.x<=mw&&q.y>=0&&q.y<=mh)ellipse(mctx,q.x,q.y,1.1,1.1,a.color);}
+  const pp=overworld?{x:mw/2,y:mh/2}:pt(player.wx,player.wy);
+  const ang=p.dir*(Math.PI/4);
+  mctx.save();mctx.translate(pp.x,pp.y);mctx.rotate(ang);
+  mctx.fillStyle='#ff695c66';mctx.beginPath();mctx.moveTo(0,0);mctx.arc(0,0,7.5,-0.55,0.55);mctx.closePath();mctx.fill();
+  mctx.restore();ellipse(mctx,pp.x,pp.y,2.8,2.8,'#ff594a','#fff3d1',0.9);
+}
 function drawScene(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle=currentFloor==='crypt'?'#131118':'#1d241c';ctx.fillRect(0,0,W,H);
@@ -2453,6 +2548,8 @@ function drawScene(){
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
+  renderRadarToCanvas(hudMiniCanvas,hctx);
+  if($('hud-loc-pill')){$('hud-loc-pill').textContent=(currentFloor==='crypt'?'CRYPT D'+DungeonManager.depth:currentFloor==='overworld'?'MEADOW':'CROSSING');}
   drawMinimap();
 }
 
