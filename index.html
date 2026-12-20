@@ -389,6 +389,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Player Location HUD</div><div class="setting-sub">Show live world coordinates for sharing</div></div>
         <button id="player-loc-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Reset Game Save</div><div class="setting-sub">Erase character progress and restart in town. Keeps debug and tile preferences.</div></div>
+        <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1437,6 +1441,11 @@ function showSettingsView(view){
 }
 $('debug-menu-btn').addEventListener('click',()=>{showSettingsView('debug');sfx.ui();});
 $('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.ui();});
+$('reset-game-save').addEventListener('click',()=>{
+  if(!confirm('Reset all game progress and start a new character in town? Debug and tile preferences will be kept.'))return;
+  try{localStorage.removeItem(GAME_SAVE_KEY);}catch(err){console.warn('Game save could not be cleared.',err);alert('Could not clear the game save. Check this site’s storage permissions and try again.');return;}
+  location.reload();
+});
 
 function getSelectedTune(){
   const key=$('bldg-select').value;
