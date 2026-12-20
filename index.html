@@ -104,6 +104,12 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .inv-name{font-size:9.5px;font-weight:700;color:#f2e5c6;line-height:1.15;margin-top:3px}
 .inv-meta{font-size:8.5px;color:#b8a582;margin-top:2px}
 #item-detail,#craft-detail{background:#19161e;border:1px solid #7d684488;border-radius:7px;padding:7px 9px;font-size:10px;color:#e8d9b8;line-height:1.35;flex-shrink:0}
+#item-detail{min-height:54px}
+.item-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.item-action{min-height:32px;padding:0 11px;background:linear-gradient(180deg,#4a3920,#292014);border:1px solid #a58a58;border-radius:6px;color:#f3e4c3;font-size:9.5px;font-weight:700;letter-spacing:.45px;cursor:pointer}
+.item-action.secondary{background:#2a2530;border-color:#756548;color:#cbbf9f}
+.item-action:active{filter:brightness(1.2)}
+
 
 /* Crafting List */
 .craft-list{display:flex;flex-direction:column;gap:7px}
@@ -1397,10 +1403,10 @@ function renderGearAndInventory(){
       description.style.marginTop='4px';description.textContent=it.desc||'No description available.';
       detail.appendChild(description);
       const actions=document.createElement('div');
-      actions.style.display='flex';actions.style.flexWrap='wrap';actions.style.gap='6px';actions.style.marginTop='8px';
+      actions.className='item-actions';
       const addAction=(label,handler)=>{
         const button=document.createElement('button');
-        button.type='button';button.className='salvage';button.textContent=label;
+        button.type='button';button.className='item-action'+(label==='DISCARD STACK'?' secondary':'');button.textContent=label;
         button.addEventListener('click',handler);actions.appendChild(button);
       };
       if(it.waystone){
