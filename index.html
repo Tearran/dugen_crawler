@@ -866,6 +866,7 @@ const ITEMS={
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
   cracked_training_sword:{id:'cracked_training_sword',name:'Cracked Training Sword',slot:'weapon',stackable:false,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
+  dented_iron_dirk:{id:'dented_iron_dirk',name:'Dented Iron Dirk',slot:'weapon',stackable:false,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Bram. Can be equipped, sold, or salvaged.'},
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
@@ -1220,7 +1221,7 @@ function talkToBlacksmith(){
   }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
 }
 
-function merchantSellPrice(item){if(item.id==='cracked_training_sword')return 2;if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
+function merchantSellPrice(item){if(item.id==='dented_iron_dirk')return 4;if(item.id==='cracked_training_sword')return 2;if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
 function openMerchantTrade(){
   const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions');
   dialog.classList.add('merchant-mode');
@@ -1229,7 +1230,19 @@ function openMerchantTrade(){
   $('quest-dialog-text').textContent='Sell unwanted gear and supplies for Coins, or salvage equipment into Ember Shards.';
   $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='flex';
   function refresh(){
-    $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';let count=0;
+    $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';
+    const stock=ITEMS.dented_iron_dirk;
+    const stockRow=document.createElement('div');stockRow.className='merchant-row';
+    const stockInfo=document.createElement('div');
+    const stockName=document.createElement('div');stockName.className='merchant-item-name';stockName.textContent=stock.icon+' '+stock.name;
+    const stockMeta=document.createElement('div');stockMeta.className='merchant-item-meta';stockMeta.textContent='FOR SALE · EQUIPMENT · +2 ATK · NON-STACKABLE';
+    stockInfo.append(stockName,stockMeta);
+    const stockControls=document.createElement('div');stockControls.className='merchant-actions';
+    const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · 12 COINS';
+    buy.addEventListener('click',()=>{if(p.coins<12){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=12;saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
+    stockControls.appendChild(buy);stockRow.append(stockInfo,stockControls);list.appendChild(stockRow);
+    const divider=document.createElement('div');divider.className='merchant-item-meta';divider.textContent='YOUR INVENTORY · SELL OR SALVAGE';list.appendChild(divider);
+    let count=0;
     bagSlots.forEach((entry,index)=>{
       if(!entry||entry.qty<=0)return;
       const item=ITEMS[entry.itemId];if(!item)return;count++;
