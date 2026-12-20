@@ -824,6 +824,7 @@ const DungeonManager=(()=>{
     saved.levels[levelKey(activeDungeon,activeDepth)]={
       seed:depthSeed(activeDungeon,activeDepth),generationVersion:GENERATION_VERSION,
       player:{wx:pos.wx,wy:pos.wy},
+      cleared:cryptEnemies.length>0&&cryptEnemies.every(e=>e.hp<=0),
       enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd})),
       loot:cryptLoot.map(drop=>({id:drop.id,itemId:drop.itemId,wx:drop.wx,wy:drop.wy}))
     };
@@ -849,6 +850,7 @@ const DungeonManager=(()=>{
     restore,exportState,
     get depth(){return activeDepth;},
     get seed(){return activeDungeon?depthSeed(activeDungeon,activeDepth):null;},
+    get isCleared(){return activeDungeon==='crypt'&&cryptEnemies.length>0&&cryptEnemies.every(e=>e.hp<=0);},
     enter,snapshot,
     update(dt){if(activeDungeon){autosaveClock+=dt;if(autosaveClock>=5){autosaveClock=0;snapshot();}}},
     leave(){snapshot();activeDungeon=null;activeDepth=0;autosaveClock=0;}
@@ -2451,7 +2453,11 @@ function updateCryptCombatAndAi(dt){
         }
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
-        showToast(`Defeated ${nearest.name}${nearest.isBoss?' · BOSS DEFEATED':''}${drops.length?' · +'+drops.join(', '):''}`);
+        const floorJustCleared=DungeonManager.isCleared;
+        if(floorJustCleared)DungeonManager.snapshot();
+        showToast(floorJustCleared
+          ? `Depth ${DungeonManager.depth} CLEARED · ${nearest.name} defeated${drops.length?' · +'+drops.join(', '):''}`
+          : `Defeated ${nearest.name}${nearest.isBoss?' · BOSS DEFEATED':''}${drops.length?' · +'+drops.join(', '):''}`);
       }
     }
   }
