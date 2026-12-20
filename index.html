@@ -1522,6 +1522,7 @@ function renderCrafting(){
       if(r.draughtCost)consumeItem('crimson_draught',r.draughtCost);
       if(r.woodCost)consumeItem('ashwood',r.woodCost);
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
+       syncRoadsideQuestProgress();
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;
     });
