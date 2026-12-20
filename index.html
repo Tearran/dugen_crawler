@@ -722,6 +722,7 @@ function createCryptEnemies(seed=1,depth=1){
   return enemies;
 }
 let cryptEnemies=createCryptEnemies();
+let cryptLoot=[];
 
 // Reusable seeded dungeon identity and local level-state persistence.
 // Layout generation is versioned independently from saved progress.
@@ -730,6 +731,7 @@ const DungeonManager=(()=>{
   let worldSeed=Math.floor(Math.random()*4294967295)>>>0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed,levels:{}};
   function generateLevel(seed,depth){
+    cryptLoot=[];
     const rand=seededRandom(seed);
     cryptExit={wx:-5.8,wy:-5.8,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
     cryptDescend={wx:5.8,wy:5.8,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
@@ -813,7 +815,8 @@ const DungeonManager=(()=>{
     saved.levels[levelKey(activeDungeon,activeDepth)]={
       seed:depthSeed(activeDungeon,activeDepth),generationVersion:GENERATION_VERSION,
       player:{wx:pos.wx,wy:pos.wy},
-      enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd}))
+      enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd})),
+      loot:cryptLoot.map(drop=>({id:drop.id,itemId:drop.itemId,wx:drop.wx,wy:drop.wy}))
     };
     saved.worldSeed=worldSeed;
   }
@@ -827,6 +830,7 @@ const DungeonManager=(()=>{
         const enemy=cryptEnemies.find(e=>e.id===stored.id);
         if(enemy)Object.assign(enemy,stored);
       }
+      cryptLoot=(state.loot||[]).filter(drop=>drop&&ITEMS[drop.itemId]).map(drop=>({id:String(drop.id),itemId:drop.itemId,wx:Number(drop.wx)||0,wy:Number(drop.wy)||0}));
       return state.player||null;
     }
     return null;
@@ -2324,6 +2328,17 @@ function updateCryptCombatAndAi(dt){
       }
     }
   }
+  // Walk-over collection; a full inventory leaves the item on the floor.
+  for(let i=cryptLoot.length-1;i>=0;i--){
+    const drop=cryptLoot[i];
+    if(Math.hypot(wx-drop.wx,wy-drop.wy)>0.72)continue;
+    if(addItemToBag(drop.itemId,1)){
+      cryptLoot.splice(i,1);
+      showToast('Collected '+ITEMS[drop.itemId].name);
+      renderGearAndInventory();
+      if($('forge-view').style.display==='flex')renderCrafting();
+    }
+  }
   if(nearest){
     const ang=Math.atan2(nearest.wy-wy,nearest.wx-wx);
     if(!p.moving)p.dir=(Math.round(ang/(Math.PI/4))+8)%8;
@@ -2341,7 +2356,9 @@ function updateCryptCombatAndAi(dt){
         p.ash=Math.min(p.maxAsh,p.ash+reward.ash);
         const drops=[];
         for(const itemId of reward.drops){
-          if(addItemToBag(itemId,1))drops.push(ITEMS[itemId]?.name||itemId);
+          const drop={id:'loot-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),itemId,wx:nearest.wx+(Math.random()-0.5)*0.32,wy:nearest.wy+(Math.random()-0.5)*0.32};
+          cryptLoot.push(drop);
+          drops.push(ITEMS[itemId]?.name||itemId);
         }
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
@@ -2831,6 +2848,14 @@ function drawScene(){
       // belongs only to sprite placement, not depth ordering.
       const wallDepth=(a.y+b.y)/2;
       list.push({sortY:wallDepth,draw:()=>drawCryptWall(wall)});
+    }
+    for(const drop of cryptLoot){
+      const q=worldToScreen(drop.wx,drop.wy),item=ITEMS[drop.itemId];
+      list.push({sortY:q.y+3,draw:()=>{
+        ellipse(ctx,q.x,q.y+3,10,5,'#08070aaa');
+        ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='20px system-ui';
+        ctx.shadowColor='#f5c66a';ctx.shadowBlur=9;ctx.fillText(item.icon||'✦',q.x,q.y-8);ctx.restore();
+      }});
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='overworld'){
