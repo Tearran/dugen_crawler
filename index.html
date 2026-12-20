@@ -247,6 +247,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
 </style></head><body>
 <canvas id="game"></canvas>
+<canvas id="minimap" width="180" height="180" aria-hidden="true" style="display:none"></canvas>
 
 <div id="hud-top">
   <div id="hud-left">
@@ -275,6 +276,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 </div>
 
 <button id="opt-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
+<div id="zone" aria-hidden="true" style="display:none"></div>
 <div id="hud-minimap-wrap" title="Tap to open World Map">
   <canvas id="hud-minimap" width="104" height="104"></canvas>
   <div id="hud-loc-pill">MEADOW</div>
