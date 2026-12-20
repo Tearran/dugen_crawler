@@ -1381,8 +1381,75 @@ function renderGearAndInventory(){
     if(!entry||entry.qty<=0){
       el.className='inv-slot empty';
       el.innerHTML=`<div class="inv-top"><span class="inv-icon">·</span><span class="inv-qty">#${i+1}</span></div><div class="inv-name">Empty</div><div class="inv-meta">OPEN</div>`;
-      el.addEventListener('click',()=>{sfx.ui();$('item-detail').textContent=`Slot #${i+1} is empty.`;});
-      grid.appendChild(el);continue;
+      el.addEventListener('click',()=>{
+      sfx.ui();
+      const detail=$('item-detail');
+      detail.innerHTML='';
+      const heading=document.createElement('strong');
+      heading.textContent=it.name+(entry.qty>1?` ×${entry.qty}`:'');
+      detail.appendChild(heading);
+      const description=document.createElement('div');
+      description.style.marginTop='4px';
+      description.textContent=it.desc||'No description available.';
+      detail.appendChild(description);
+      const actions=document.createElement('div');
+      actions.style.display='flex';actions.style.flexWrap='wrap';actions.style.gap='6px';actions.style.marginTop='8px';
+      const addAction=(label,handler)=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='salvage';button.textContent=label;
+        button.addEventListener('click',handler);actions.appendChild(button);
+      };
+      if(it.waystone){
+        addAction('USE WAYSTONE',()=>{
+          useWaypointStone();renderGearAndInventory();
+          $('item-detail').textContent=`${it.name}: ${it.desc}`;
+        });
+      }else if(it.type==='consumable'){
+        addAction('USE',()=>{
+          const current=bagSlots[i];
+          if(!current||current.itemId!==it.id)return;
+          if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
+          if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
+          if(--current.qty<=0)bagSlots[i]=null;
+          syncHudBars();sfx.ui('equip');showToast(`Used ${it.name}`);
+          renderGearAndInventory();$('item-detail').textContent=`Used ${it.name}: ${it.desc}`;
+        });
+      }else if(it.slot&&!isEq){
+        addAction('EQUIP',()=>{
+          const current=bagSlots[i];
+          if(!current||current.itemId!==it.id)return;
+          const prev=equipped[it.slot];
+          if(prev===it.id)return;
+          const oldEntry={...current};
+          if(--current.qty<=0)bagSlots[i]=null;
+          if(prev&&!addItemToBag(prev,1)){
+            bagSlots[i]=oldEntry;
+            showToast('No room to swap equipment');
+            $('item-detail').textContent='Make room in your bag before changing equipment.';
+            return;
+          }
+          equipped[it.slot]=it.id;selectedSlot=it.slot;
+          syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);
+          renderGearAndInventory();$('item-detail').textContent=`Equipped ${it.name}: ${it.desc}`;
+        });
+      }else if(isEq){
+        const status=document.createElement('div');
+        status.style.marginTop='6px';status.textContent='Currently equipped.';
+        detail.appendChild(status);
+      }
+      if(!isEq){
+        addAction('DISCARD STACK',()=>{
+          const current=bagSlots[i];
+          if(!current||current.itemId!==it.id)return;
+          const amount=current.qty;bagSlots[i]=null;
+          syncHudBars();renderGearAndInventory();renderCrafting();
+          $('item-detail').textContent=`Discarded ${amount>1?amount+' × ':''}${it.name}.`;
+          showToast('Discarded '+it.name);sfx.ui('equip');
+        });
+      }
+      if(actions.children.length)detail.appendChild(actions);
+    });
+    grid.appendChild(el);continue;
     }
     const it=ITEMS[entry.itemId],isEq=it.slot&&equipped[it.slot]===it.id;
     el.className='inv-slot'+(isEq?' equipped':'');
