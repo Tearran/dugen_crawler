@@ -680,7 +680,8 @@ const DungeonManager=(()=>{
   const GENERATION_VERSION=9;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   const LAST_DEPTH_KEY='sanctum-last-crypt-depth-v1';
-  let worldSeed=0,activeDungeon=null,activeDepth=0,lastVisitedDepth=1,autosaveClock=0;
+  const PORTAL_ANCHOR_KEY='sanctum-portal-anchor-v1';
+  let worldSeed=0,activeDungeon=null,activeDepth=0,lastVisitedDepth=1,portalAnchor=null,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
   function generateLevel(seed,depth){
     const rand=seededRandom(seed);
@@ -816,6 +817,7 @@ const DungeonManager=(()=>{
     if(saved.worldSeed&&saved.worldSeed!==worldSeed)saved={worldSeed,levels:{}};
     saved.worldSeed=worldSeed;
     try{const d=Number(localStorage.getItem(LAST_DEPTH_KEY));if(Number.isFinite(d)&&d>=1)lastVisitedDepth=Math.floor(d);}catch(_){}
+    try{const a=JSON.parse(localStorage.getItem(PORTAL_ANCHOR_KEY)||'null');if(a&&a.depth>=1)portalAnchor=a;}catch(_){}
   }
   function levelKey(dungeonId,depth){return dungeonId+':'+depth;}
   function snapshot(){
@@ -857,6 +859,13 @@ const DungeonManager=(()=>{
     get worldSeed(){return worldSeed;},
     get depth(){return activeDepth;},
     get lastDepth(){return lastVisitedDepth;},
+    get portalAnchor(){return portalAnchor;},
+    setPortalAnchor(anchor){
+      portalAnchor=anchor?{depth:Math.max(1,Math.floor(anchor.depth)),wx:anchor.wx,wy:anchor.wy}:null;
+      if(portalAnchor){lastVisitedDepth=portalAnchor.depth;try{localStorage.setItem(LAST_DEPTH_KEY,String(lastVisitedDepth));}catch(_){}}
+      try{if(portalAnchor)localStorage.setItem(PORTAL_ANCHOR_KEY,JSON.stringify(portalAnchor));else localStorage.removeItem(PORTAL_ANCHOR_KEY);}catch(_){}
+    },
+    clearPortalAnchor(){this.setPortalAnchor(null);},
     get seed(){return activeDungeon?depthSeed(activeDungeon,activeDepth):null;},
     enter,snapshot,
     update(dt){if(activeDungeon){autosaveClock+=dt;if(autosaveClock>=5){autosaveClock=0;snapshot();}}},
@@ -881,7 +890,7 @@ const ITEMS={
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'💎',desc:'Warm facet stone found in crypt chests; prized by the Cinder Forge.'},
   void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'♦️',desc:'Dark crypt gem that sharpens steel and fuels relic crafting.'},
-  waystone_scroll:{id:'waystone_scroll',name:'Waystone Scroll',type:'consumable',icon:'🌀',desc:'Portals directly to your last visited Cinder Crypt depth.'}
+  waystone_scroll:{id:'waystone_scroll',name:'Town Portal Scroll',type:'consumable',icon:'📜',desc:'Consumable recall: in the crypt, opens a two-way town portal; in town, returns to your last crypt depth.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
@@ -894,7 +903,7 @@ const RECIPES=[
   {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
   {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
-  {id:'r_scroll',outputId:'waystone_scroll',outputQty:2,icon:'🌀',name:'Waystone Scroll ×2',desc:'Shortcut portal to last visited crypt depth.',ashCost:10,shardCost:0,relicCost:1},
+  {id:'r_scroll',outputId:'waystone_scroll',outputQty:2,icon:'📜',name:'Town Portal Scroll ×2',desc:'Two-way consumable portal between town and last crypt depth.',ashCost:10,shardCost:0,relicCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
 ];
 
@@ -1179,17 +1188,35 @@ function renderGearAndInventory(){
     el.addEventListener('click',()=>{
       if(it.type==='consumable'){
         if(it.id==='waystone_scroll'){
-          const targetDepth=Math.max(1,DungeonManager.lastDepth||1);
-          if(currentFloor==='crypt'&&DungeonManager.depth===targetDepth){
-            showToast(`Already at Depth ${targetDepth}`);sfx.ui();return;
+          if(currentFloor==='crypt'){
+            const curDepth=Math.max(1,DungeonManager.depth||1);
+            const pos=getWorldCoords();
+            DungeonManager.snapshot();
+            DungeonManager.setPortalAnchor({depth:curDepth,wx:pos.wx,wy:pos.wy});
+            if(--entry.qty<=0)bagSlots[i]=null;
+            UI.closeAll(true);
+            DungeonManager.leave();
+            velX=velY=0;currentFloor='town';
+            setWorldCoords(0,0);
+            nearTarget=null;
+            syncHudBars();renderGearAndInventory();sfx.interact('blessing');
+            showToast(`Town Portal opened from Depth ${curDepth} · Use scroll again to return`);
+            $('item-detail').textContent=`Opened town portal from Depth ${curDepth}.`;
+            return;
           }
+          const anchor=DungeonManager.portalAnchor;
+          const targetDepth=Math.max(1,(anchor&&anchor.depth)||DungeonManager.lastDepth||1);
           if(--entry.qty<=0)bagSlots[i]=null;
           UI.closeAll(true);
-          if(currentFloor==='crypt')DungeonManager.snapshot();
+          if(currentFloor==='overworld')saveOverworld();
           loadCryptDepth(targetDepth,false);
+          if(anchor&&anchor.depth===targetDepth&&typeof anchor.wx==='number'&&typeof anchor.wy==='number'){
+            setWorldCoords(anchor.wx,anchor.wy);
+          }
+          DungeonManager.clearPortalAnchor();
           syncHudBars();renderGearAndInventory();sfx.interact('crypt');
-          showToast(`Portaled to Cinder Crypt · Depth ${targetDepth}`);
-          $('item-detail').textContent=`Portaled to Depth ${targetDepth}.`;
+          showToast(`Recalled to Cinder Crypt · Depth ${targetDepth}`);
+          $('item-detail').textContent=`Recalled to Depth ${targetDepth}.`;
           return;
         }
         if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
@@ -2609,6 +2636,14 @@ function drawScene(){
         }
         ctx.restore();
         if(alignMode)drawCircleDebug(c.wx,c.wy,c.colRad,'#f0d18a');
+      }});
+    }
+    if(DungeonManager.portalAnchor&&DungeonManager.portalAnchor.depth===DungeonManager.depth){
+      const pa=DungeonManager.portalAnchor,pq=worldToScreen(pa.wx,pa.wy);
+      list.push({sortY:pq.y-2,draw:()=>{
+        ellipse(ctx,pq.x,pq.y+2,22,10,'#38bdf833','#7dd3fc',1.8);
+        ctx.font='700 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#bae6fd';
+        ctx.fillText('PORTAL',pq.x,pq.y-18);
       }});
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
