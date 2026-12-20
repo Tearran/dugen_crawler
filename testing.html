@@ -377,7 +377,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <option value="general_store">Relic &amp; Sundries</option>
     <option value="blacksmith">Cinder Forge</option>
     <option value="town_hall">Warden Hall</option>
-    <option value="chapel">Saint’s Chapel</option>
     <option value="portal">Waygate</option>
     <option value="town_bridge">Town Exit Bridge</option>
     <option value="overworld_bridge">Town Return Waystone</option>
@@ -566,7 +565,6 @@ const BUILDING_DEFS={
   general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'ASH replenished (+15)',ash:15},
   blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'ASH replenished (+20)',ash:20,sound:'forge'},
   town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'ASH replenished (+10)',ash:10},
-  chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
   portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.55,name:'Waygate',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt',entersCrypt:true}
 };
 
@@ -579,7 +577,6 @@ const townLandmarks=[
 const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
-  {wx:-0.8,wy:-7.2,type:'chapel',scale:1.0},
   {wx:0.8,wy:-9.0,type:'portal',scale:1.0}
 ];
 
