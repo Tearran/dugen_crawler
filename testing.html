@@ -890,12 +890,12 @@ const ITEMS={
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'💎',desc:'Warm facet stone found in crypt chests; prized by the Cinder Forge.'},
   void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'♦️',desc:'Dark crypt gem that sharpens steel and fuels relic crafting.'},
-  waystone_scroll:{id:'waystone_scroll',name:'Town Portal Scroll',type:'consumable',icon:'📜',desc:'Consumable recall: in the crypt, opens a two-way town portal; in town, returns to your last crypt depth.'}
+  waystone_scroll:{id:'waystone_scroll',name:'Waystone',type:'consumable',icon:'🌀',desc:'Craft-only consumable waystone: in the crypt, opens a two-way portal to town; in town, returns to your anchored crypt depth.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
-const bagSlots=[{itemId:'waystone_scroll',qty:2},{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(18).fill(null)];
+const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 
 const RECIPES=[
@@ -903,7 +903,7 @@ const RECIPES=[
   {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
   {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
-  {id:'r_scroll',outputId:'waystone_scroll',outputQty:2,icon:'📜',name:'Town Portal Scroll ×2',desc:'Two-way consumable portal between town and last crypt depth.',ashCost:10,shardCost:0,relicCost:1},
+  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'Craft-only two-way portal between town and your anchored crypt depth.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
 ];
 
@@ -1200,8 +1200,8 @@ function renderGearAndInventory(){
             setWorldCoords(0,0);
             nearTarget=null;
             syncHudBars();renderGearAndInventory();sfx.interact('blessing');
-            showToast(`Town Portal opened from Depth ${curDepth} · Use scroll again to return`);
-            $('item-detail').textContent=`Opened town portal from Depth ${curDepth}.`;
+            showToast(`Waystone portal opened from Depth ${curDepth} · Use scroll again to return`);
+            $('item-detail').textContent=`Opened Waystone portal from Depth ${curDepth}.`;
             return;
           }
           const anchor=DungeonManager.portalAnchor;
@@ -1246,7 +1246,7 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
-function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
+function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('crimson_draught')>=(r.draughtCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
@@ -1255,7 +1255,7 @@ function renderCrafting(){
   for(const r of RECIPES){
     if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.gemCost&&`${r.gemCost} Gem`,r.garnetCost&&`${r.garnetCost} Garnet`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.gemCost&&`${r.gemCost} Ember Gem`,r.draughtCost&&`${r.draughtCost} Crimson Draught`,r.relicCost&&`${r.relicCost} Crypt Relic`,r.shardCost&&`${r.shardCost} Shard`,r.garnetCost&&`${r.garnetCost} Garnet`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
@@ -1266,6 +1266,7 @@ function renderCrafting(){
       if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
       if(r.gemCost)consumeItem('ember_gem',r.gemCost);
       if(r.garnetCost)consumeItem('void_garnet',r.garnetCost);
+      if(r.draughtCost)consumeItem('crimson_draught',r.draughtCost);
       if(r.woodCost)consumeItem('ashwood',r.woodCost);
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
@@ -2193,7 +2194,7 @@ function updateCryptCombatAndAi(dt){
         if(Math.random()<0.35){addItemToBag('ember_gem',1);drops.push('Ember Gem');}
         if(Math.random()<0.20){addItemToBag('void_garnet',1);drops.push('Void Garnet');}
         if(Math.random()<0.22){addItemToBag('crimson_draught',1);drops.push('Draught');}
-        if(Math.random()<0.15){addItemToBag('waystone_scroll',1);drops.push('Waystone Scroll');}
+
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
         showToast(`Defeated ${nearest.name} · +${drops.join(', ')}`);
@@ -2641,9 +2642,19 @@ function drawScene(){
     if(DungeonManager.portalAnchor&&DungeonManager.portalAnchor.depth===DungeonManager.depth){
       const pa=DungeonManager.portalAnchor,pq=worldToScreen(pa.wx,pa.wy);
       list.push({sortY:pq.y-2,draw:()=>{
-        ellipse(ctx,pq.x,pq.y+2,22,10,'#38bdf833','#7dd3fc',1.8);
+        const pulse=0.85+Math.sin(performance.now()*0.005)*0.15;
+        ellipse(ctx,pq.x,pq.y+3,26*pulse,12*pulse,'#38bdf826','#7dd3fc',1.6);
+        ctx.save();
+        ctx.translate(pq.x,pq.y-12);
+        ctx.beginPath();
+        ctx.moveTo(0,-14);ctx.lineTo(10,0);ctx.lineTo(0,14);ctx.lineTo(-10,0);
+        ctx.closePath();
+        ctx.fillStyle='#16324a';ctx.fill();
+        ctx.strokeStyle='#bae6fd';ctx.lineWidth=1.8;ctx.stroke();
+        ctx.beginPath();ctx.arc(0,0,3.2,0,Math.PI*2);ctx.fillStyle='#e0f2fe';ctx.fill();
+        ctx.restore();
         ctx.font='700 9px system-ui';ctx.textAlign='center';ctx.fillStyle='#bae6fd';
-        ctx.fillText('PORTAL',pq.x,pq.y-18);
+        ctx.fillText('WAYSTONE',pq.x,pq.y-30);
       }});
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
