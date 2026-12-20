@@ -893,6 +893,38 @@ function addItemToBag(itemId,qty=1){
   if(empty!==-1){bagSlots[empty]={itemId,qty};return true;}
   return false;
 }
+// Shared circular damage-volume foundation. Combat actors use the same
+// overlap test; visuals are retained briefly for the optional debug overlay.
+const DamageVolumes=(()=>{
+  const active=[];
+  function strike({x,y,radius,damage,targets,source='unknown',duration=0.14}){
+    const volume={x,y,radius,life:duration,maxLife:duration,source};
+    active.push(volume);
+    const hits=[];
+    for(const target of targets||[]){
+      if(!target||target.hp<=0)continue;
+      const reach=radius+(target.colRad||0);
+      if(Math.hypot(target.wx-x,target.wy-y)>reach)continue;
+      const amount=Math.max(0,Math.round(damage));
+      if(!amount)continue;
+      target.hp=Math.max(0,target.hp-amount);
+      hits.push({target,amount});
+    }
+    return hits;
+  }
+  function update(dt){
+    for(let i=active.length-1;i>=0;i--){active[i].life-=dt;if(active[i].life<=0)active.splice(i,1);}
+  }
+  function draw(ctx,worldToScreen){
+    for(const v of active){
+      const q=worldToScreen(v.x,v.y),alpha=Math.max(0,v.life/v.maxLife);
+      ctx.save();ctx.globalAlpha=0.25+alpha*0.45;ctx.fillStyle=v.source==='player'?'#e8c36b':'#e45b55';ctx.strokeStyle=v.source==='player'?'#ffe3a0':'#ff9a8f';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(q.x,q.y,v.radius*48,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
+    }
+  }
+  return {strike,update,draw};
+})();
+
 function getCombatStats(){
   let atk=6,def=4;
   for(const k of Object.keys(equipped)){const it=equipped[k]&&ITEMS[equipped[k]];if(it){atk+=it.atk||0;def+=it.def||0;}}
@@ -2208,7 +2240,8 @@ function updateCryptCombatAndAi(dt){
     if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;e.attackAnim=0.18;e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
-      p.hp=Math.max(0,p.hp-taken);syncHudBars();sfx.swing(false);showToast(`${e.name} -${taken} HP`);
+      const hit=DamageVolumes.strike({x:wx,y:wy,radius:e.colRad+0.28,damage:taken,targets:[{wx,wy,hp:p.hp,colRad:0,onDamage:()=>{}}],source:'enemy'});
+      if(hit.length){p.hp=Math.max(0,p.hp-taken);syncHudBars();sfx.swing(false);showToast(`${e.name} -${taken} HP`);}
       if(p.hp<=0){
         p.hp=Math.round(p.maxHp*0.6);
         DungeonManager.leave();
@@ -2225,7 +2258,8 @@ function updateCryptCombatAndAi(dt){
     if(!p.moving)p.dir=(Math.round(ang/(Math.PI/4))+8)%8;
     if(attackCooldown<=0){
       attackCooldown=0.55;swingTimer=0.18;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
-      nearest.hp=Math.max(0,nearest.hp-stats.atk);nearest.hitFlash=0.14;sfx.swing(true);
+      const hits=DamageVolumes.strike({x:wx,y:wy,radius:PLAYER_TRIG_RAD,damage:stats.atk,targets:[nearest],source:'player'});
+      if(hits.length){nearest.hitFlash=0.14;sfx.swing(true);}
       if(nearest.hp<=0){
         const quest=questState.ashesBelow;
         if(quest.status==='accepted'){
@@ -2762,6 +2796,7 @@ function drawScene(){
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
+  if(alignMode)DamageVolumes.draw(ctx,worldToScreen);
   renderRadarToCanvas(hudMiniCanvas,hctx);
   if($('hud-loc-pill')){$('hud-loc-pill').textContent=(currentFloor==='crypt'?'CRYPT D'+DungeonManager.depth:currentFloor==='overworld'?'MEADOW':'CROSSING');}
   drawMinimap();
@@ -2794,6 +2829,7 @@ function frame(t){
     }else{velX=velY=0;walkPhase=0;stepTimer=0.22;}
 
     updateAmbientFauna(dt);
+    DamageVolumes.update(dt);
     updateTownNpcs(dt);
     updateCryptCombatAndAi(dt);
     checkBridgeAutoTransition();
