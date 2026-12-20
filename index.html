@@ -953,8 +953,9 @@ function syncHudBars(){
 }
 
 const GAME_SAVE_KEY='sanctum-game-save-v3';
-let gameSaveClock=0;
+let gameSaveClock=0,resettingGameSave=false;
 function saveGameState(){
+  if(resettingGameSave)return false;
   try{
     if(currentFloor==='crypt')DungeonManager.snapshot();
     const pos=getWorldCoords();
@@ -1443,7 +1444,8 @@ $('debug-menu-btn').addEventListener('click',()=>{showSettingsView('debug');sfx.
 $('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.ui();});
 $('reset-game-save').addEventListener('click',()=>{
   if(!confirm('Reset all game progress and start a new character in town? Debug and tile preferences will be kept.'))return;
-  try{localStorage.removeItem(GAME_SAVE_KEY);}catch(err){console.warn('Game save could not be cleared.',err);alert('Could not clear the game save. Check this site’s storage permissions and try again.');return;}
+  resettingGameSave=true;
+  try{localStorage.removeItem(GAME_SAVE_KEY);}catch(err){resettingGameSave=false;console.warn('Game save could not be cleared.',err);alert('Could not clear the game save. Check this site’s storage permissions and try again.');return;}
   location.reload();
 });
 
