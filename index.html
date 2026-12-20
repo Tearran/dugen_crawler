@@ -2565,10 +2565,12 @@ function drawEnemy(x,y,e){
   const bw=e.isBoss?52:e.isElite?38:28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp)),barY=e.isBoss?y-92:y-72;
   ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,barY,bw,e.isBoss?6:4);
   ctx.fillStyle=e.isBoss?'#e6a34a':e.isElite?'#a78bfa':'#d9483b';ctx.fillRect(x-bw/2,barY,bw*pct,e.isBoss?6:4);
-  if(e.isBoss||e.isElite){
-    ctx.save();ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillStyle=e.isBoss?'#f4c779':'#d8b4fe';ctx.shadowColor='#000';ctx.shadowBlur=3;
-    ctx.fillText(e.isBoss?'CRYPT WARDEN':e.name.toUpperCase(),x,barY-5);ctx.restore();
-  }
+  // Keep the enemy's identity visible even when multiple types share a sprite.
+  ctx.save();ctx.font=e.isBoss?'bold 10px system-ui':'bold 9px system-ui';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.fillStyle=e.isBoss?'#f4c779':e.isElite?'#d8b4fe':'#eee2cf';
+  ctx.shadowColor='#08070a';ctx.shadowBlur=4;ctx.lineWidth=2;ctx.strokeStyle='#08070a';
+  const enemyLabel=e.isBoss?'CRYPT WARDEN':e.isElite?'ELITE · '+e.name.toUpperCase():e.name.toUpperCase();
+  ctx.strokeText(enemyLabel,x,barY-5);ctx.fillText(enemyLabel,x,barY-5);ctx.restore();
   if(alignMode)drawCircleDebug(e.wx,e.wy,e.colRad,'#f87171');
 }
 
