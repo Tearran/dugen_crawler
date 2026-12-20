@@ -676,7 +676,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=8;
+  const GENERATION_VERSION=9;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -700,7 +700,8 @@ const DungeonManager=(()=>{
       if(horizontalFirst){horizontal();vertical();}else{vertical();horizontal();}
       carve(x,y);
     }
-    carveRoom({x:-9,y:-9,w:6,h:6,cx:-9,cy:-9});
+    const startRoom={x:-9,y:-9,w:6,h:6,cx:-6,cy:-6};
+    carveRoom(startRoom);
     for(let i=0;i<4;i++){
       const w=4+Math.floor(rand()*3),h=4+Math.floor(rand()*3);let room=null;
       for(let attempt=0;attempt<40&&!room;attempt++){
@@ -711,10 +712,45 @@ const DungeonManager=(()=>{
       }
       if(room)carveRoom(room);
     }
-    carveRoom({x:4,y:4,w:6,h:6,cx:9,cy:9});
+    const endRoom={x:4,y:4,w:6,h:6,cx:7,cy:7};
+    carveRoom(endRoom);
     for(let i=1;i<rooms.length;i++)carveCorridor(rooms[i-1],rooms[i]);
-    cryptExit={wx:-9,wy:-9,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
-    cryptDescend={wx:9,wy:9,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    // Guarantee reachability from start to end using BFS on carved floor cells;
+    // if any component is disconnected, bridge it with a wide corridor.
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    const startKey=cryptCellKey(startRoom.cx,startRoom.cy);
+    const endKey=cryptCellKey(endRoom.cx,endRoom.cy);
+    function collectReachable(){
+      const visited=new Set([startKey]);
+      const queue=[[startRoom.cx,startRoom.cy]];
+      for(let head=0;head<queue.length;head++){
+        const [x,y]=queue[head];
+        for(const [dx,dy] of dirs){
+          const nx=x+dx,ny=y+dy,k=cryptCellKey(nx,ny);
+          if(cryptFloorCells.has(k)&&!visited.has(k)){visited.add(k);queue.push([nx,ny]);}
+        }
+      }
+      return visited;
+    }
+    let reachable=collectReachable();
+    let safety=0;
+    while(!reachable.has(endKey)&&safety++<32){
+      let bestA=null,bestB=null,bestDist=Infinity;
+      for(const kA of reachable){
+        const [ax,ay]=kA.split(',').map(Number);
+        for(const kB of cryptFloorCells){
+          if(reachable.has(kB))continue;
+          const [bx,by]=kB.split(',').map(Number);
+          const d=Math.hypot(ax-bx,ay-by);
+          if(d<bestDist){bestDist=d;bestA=[ax,ay];bestB=[bx,by];}
+        }
+      }
+      if(!bestA||!bestB)break;
+      carveCorridor({cx:bestA[0],cy:bestA[1]},{cx:bestB[0],cy:bestB[1]});
+      reachable=collectReachable();
+    }
+    cryptExit={wx:-8.5,wy:-8.5,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
+    cryptDescend={wx:8.5,wy:8.5,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
     // Build thin boundary segments only where walkable floor meets empty space.
     const wallEdges=new Set();
     for(const key of cryptFloorCells){
