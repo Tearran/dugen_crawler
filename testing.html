@@ -1685,35 +1685,26 @@ const townAtlas = new Image();
 townAtlas.src = 'assets/overworld.webp';
 const townTileBounds=new Map();
 function townSpriteForCell(index){return townSprites['overworld_r'+(Math.floor(index/8)+1)+'_c'+((index%8)+1)];}
-const OVERWORLD_CELL_SIZE=128,OVERWORLD_TILE_W=96,OVERWORLD_TILE_H=48;
 function getTownTileBounds(index){
   if(townTileBounds.has(index))return townTileBounds.get(index);
   const sprite=townSpriteForCell(index);
-  if(!sprite||!townAtlas.complete||!townAtlas.naturalWidth)return {x:0,y:0,w:OVERWORLD_CELL_SIZE,h:OVERWORLD_CELL_SIZE,anchorX:0.5,anchorY:0.5};
-  const sample=document.createElement('canvas');sample.width=sprite.width;sample.height=sprite.height;
+  if(!sprite||!townAtlas.complete||!townAtlas.naturalWidth)return {x:0,y:0,w:128,h:128};
+  const sample=document.createElement('canvas');sample.width=128;sample.height=128;
   const g=sample.getContext('2d',{willReadFrequently:true});
-  g.drawImage(townAtlas,sprite.x,sprite.y,sprite.width,sprite.height,0,0,sprite.width,sprite.height);
-  const pixels=g.getImageData(0,0,sprite.width,sprite.height).data;
-  let minX=sprite.width,minY=sprite.height,maxX=-1,maxY=-1,baseSumX=0,baseCount=0;
-  for(let py=0;py<sprite.height;py++)for(let px=0;px<sprite.width;px++)if(pixels[(py*sprite.width+px)*4+3]>8){
-    if(px<minX)minX=px;if(py<minY)minY=py;if(px>maxX)maxX=px;if(py>maxY)maxY=py;
-  }
-  if(maxX<0){const b={x:0,y:0,w:sprite.width,h:sprite.height,anchorX:0.5,anchorY:0.5};townTileBounds.set(index,b);return b;}
-  for(let px=minX;px<=maxX;px++)if(pixels[(maxY*sprite.width+px)*4+3]>8){baseSumX+=px;baseCount++;}
-  const w=maxX-minX+1,h=maxY-minY+1;
-  const baseCenterX=baseCount?baseSumX/baseCount:(minX+maxX)*0.5;
-  const bounds={x:minX,y:minY,w,h,anchorX:Math.max(0,Math.min(1,(baseCenterX-minX)/Math.max(1,w))),anchorY:1};
+  g.drawImage(townAtlas,sprite.x,sprite.y,sprite.width,sprite.height,0,0,128,128);
+  const pixels=g.getImageData(0,0,128,128).data;let minX=128,minY=128,maxX=-1,maxY=-1;
+  for(let py=0;py<128;py++)for(let px=0;px<128;px++)if(pixels[(py*128+px)*4+3]>8){minX=Math.min(minX,px);minY=Math.min(minY,py);maxX=Math.max(maxX,px);maxY=Math.max(maxY,py);}
+  const bounds=maxX<0?{x:0,y:0,w:128,h:128}:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
   townTileBounds.set(index,bounds);return bounds;
 }
 function drawTownAtlasCell(index,x,y,w,h){
   const sprite=townSpriteForCell(index);
   if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
-  ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(townAtlas,sprite.x,sprite.y,sprite.width,sprite.height,x,y,w,h);
-  return true;
+  const crop=getTownTileBounds(index);
+  ctx.drawImage(townAtlas,sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,x,y,w,h);return true;
 }
-function townCellIndex(sprite){return Math.round(sprite.y/OVERWORLD_CELL_SIZE)*8+Math.round(sprite.x/OVERWORLD_CELL_SIZE);}
-function drawTownSprite(name,x,y,w=OVERWORLD_TILE_W,h=OVERWORLD_TILE_H){
+function townCellIndex(sprite){return Math.round(sprite.y/128)*8+Math.round(sprite.x/128);}
+function drawTownSprite(name,x,y,w=96,h=48){
   const sprite=townSprites[name];
   if(!sprite)return false;
   return drawTownAtlasCell(townCellIndex(sprite),x,y,w,h);
@@ -1721,12 +1712,15 @@ function drawTownSprite(name,x,y,w=OVERWORLD_TILE_W,h=OVERWORLD_TILE_H){
 function drawTownDecoration(name,centerX,baseY,height){
   const sprite=townSprites[name];
   if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
+  // Crop transparent atlas padding before scaling. The visible artwork,
+  // not the 128px source cell, is aligned to the shared ground-foot anchor.
   const crop=getTownTileBounds(townCellIndex(sprite));
   const width=height*(crop.w/crop.h);
-  const dx=Math.round(centerX-width*crop.anchorX),dy=Math.round(baseY-height*crop.anchorY);
+  const dx=Math.round(centerX-width/2),dy=Math.round(baseY-height);
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(townAtlas,sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,dx,dy,Math.round(width),Math.round(height));
-  if(alignMode){ctx.save();ctx.strokeStyle='#38bdf888';ctx.strokeRect(dx,dy,Math.round(width),Math.round(height));ctx.restore();}
+  ctx.drawImage(townAtlas,
+    sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,
+    dx,dy,Math.round(width),Math.round(height));
   return true;
 }
 function environmentHash(a,b,salt=0){const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;return n-Math.floor(n);}
@@ -2609,7 +2603,7 @@ function drawScene(){
   if((currentFloor==='town'||currentFloor==='overworld')&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
     for(const deco of townDecorations){
       const q=worldToScreen(deco.wx,deco.wy);
-      list.push({sortY:q.y+34,draw:()=>drawTownDecoration(deco.name,q.x,q.y+34,deco.height)});
+      list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.name,q.x,q.y+10,deco.height)});
     }
   }
   // The town's old perimeter wall is now a river; the south opening is marked by the town waystone.
@@ -2743,7 +2737,7 @@ function drawScene(){
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='overworld'){
-    for(const node of overworldResources){if(overworldHarvested.has(node.id)||Math.abs(node.wx-playerWorld.wx)>25||Math.abs(node.wy-playerWorld.wy)>25)continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode){drawCircleDebug(node.wx,node.wy,node.colRad,'#fb923c');drawCircleDebug(node.wx,node.wy,1.25,'#f0d18a99',true);}}});}
+    for(const node of overworldResources){if(overworldHarvested.has(node.id)||Math.abs(node.wx-playerWorld.wx)>25||Math.abs(node.wy-playerWorld.wy)>25)continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
     const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);
     list.push({sortY:rp.y+8,draw:()=>{
       drawStructureSprite('waystone',rp.x+bridgeTune.ox,rp.y+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale);
@@ -2759,7 +2753,7 @@ function drawScene(){
     const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
     list.push({sortY:gate.y+8,draw:()=>drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale)});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
-    list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);if(!drawTownDecoration('overworld_r8_c5',w.x,w.y+24,96)){ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);}if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
+    list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);if(!drawTownDecoration('overworld_r8_c5',w.x,w.y,96)){ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);}if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
