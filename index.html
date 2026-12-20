@@ -581,12 +581,10 @@ let overworldTileGroups=(()=>{
 })();
 function saveOverworldTileGroups(){try{localStorage.setItem(OVERWORLD_TILE_STORAGE,JSON.stringify(overworldTileGroups));}catch(err){console.warn('Floor tile settings could not be saved.',err);}}
 
-let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set(),overworldChunks=new Set();
+let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set(),overworldChunks=new Set(),savedOverworldHarvested=[];
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
-const COIN_STORAGE_KEY="sanctum-coins-v1";
-try{const savedCoins=Number(localStorage.getItem(COIN_STORAGE_KEY));if(Number.isFinite(savedCoins)&&savedCoins>=0)p.coins=Math.floor(savedCoins);}catch(err){console.warn("Coin balance could not be loaded.",err);}
-function saveCoins(){try{localStorage.setItem(COIN_STORAGE_KEY,String(p.coins));}catch(err){console.warn("Coin balance could not be saved.",err);}}
+function saveCoins(){}
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
@@ -738,11 +736,9 @@ let cryptEnemies=createCryptEnemies();
 // Reusable seeded dungeon identity and local level-state persistence.
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
-  const STORAGE_KEY='sanctum-dungeon-save-v1';
   const GENERATION_VERSION=7;
-  const WORLD_SEED_KEY='sanctum-world-seed-v1';
-  let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
-  let saved={worldSeed:0,levels:{}};
+  let worldSeed=Math.floor(Math.random()*4294967295)>>>0,activeDungeon=null,activeDepth=0,autosaveClock=0;
+  let saved={worldSeed,levels:{}};
   function generateLevel(seed,depth){
     const rand=seededRandom(seed);
     cryptExit={wx:-5.8,wy:-5.8,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
@@ -810,18 +806,15 @@ const DungeonManager=(()=>{
   function depthSeed(dungeonId,depth){
     return hashSeed(worldSeed+':'+dungeonId+':'+depth+':'+GENERATION_VERSION);
   }
-  function readStorage(){
-    try{
-      const raw=localStorage.getItem(STORAGE_KEY);
-      if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.levels)saved=parsed;}
-    }catch(err){console.warn('Dungeon save could not be read.',err);}
-    try{
-      const storedSeed=localStorage.getItem(WORLD_SEED_KEY);
-      worldSeed=storedSeed?Number(storedSeed)>>>0:Math.floor(Math.random()*4294967295)>>>0;
-      if(!storedSeed)localStorage.setItem(WORLD_SEED_KEY,String(worldSeed));
-    }catch(err){worldSeed=hashSeed(Date.now());}
-    if(saved.worldSeed&&saved.worldSeed!==worldSeed)saved={worldSeed,levels:{}};
-    saved.worldSeed=worldSeed;
+  function restore(state){
+    const seed=Number(state&&state.worldSeed);
+    worldSeed=Number.isFinite(seed)&&seed>=0?seed>>>0:worldSeed;
+    saved={worldSeed,levels:state&&state.levels&&typeof state.levels==='object'?state.levels:{}};
+    activeDungeon=null;activeDepth=0;autosaveClock=0;
+  }
+  function exportState(){
+    if(activeDungeon==='crypt'&&activeDepth)snapshot();
+    return {worldSeed,levels:saved.levels};
   }
   function levelKey(dungeonId,depth){return dungeonId+':'+depth;}
   function snapshot(){
@@ -833,7 +826,6 @@ const DungeonManager=(()=>{
       enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd}))
     };
     saved.worldSeed=worldSeed;
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));}catch(err){console.warn('Dungeon save could not be written.',err);}
   }
   function enter(dungeonId,depth,spawnAtDown=false){
     activeDungeon=dungeonId;activeDepth=depth;
@@ -849,9 +841,9 @@ const DungeonManager=(()=>{
     }
     return null;
   }
-  readStorage();
   return {
     get worldSeed(){return worldSeed;},
+    restore,exportState,
     get depth(){return activeDepth;},
     get seed(){return activeDungeon?depthSeed(activeDungeon,activeDepth):null;},
     enter,snapshot,
@@ -885,7 +877,6 @@ const BAG_CAPACITY=24;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 let waypointAnchorDepth=0;
-try{waypointAnchorDepth=Math.max(0,Number(localStorage.getItem('sanctum-waypoint-depth-v1'))||0);}catch(_){}
 
 const RECIPES=[
   {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
@@ -939,15 +930,14 @@ function syncHudBars(){
   $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;if($('coin-stat'))$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
 }
 
-const GAME_SAVE_KEY='sanctum-game-save-v2';
+const GAME_SAVE_KEY='sanctum-game-save-v3';
 let gameSaveClock=0;
 function saveGameState(){
   try{
     if(currentFloor==='crypt')DungeonManager.snapshot();
-    saveOverworld();
     const pos=getWorldCoords();
     const data={
-      version:2,
+      version:3,
       player:{hp:p.hp,ash:p.ash,coins:p.coins,dir:p.dir,wx:pos.wx,wy:pos.wy,floor:currentFloor,depth:currentFloor==='crypt'?DungeonManager.depth:0},
       bag:bagSlots.map(slot=>slot?{itemId:slot.itemId,qty:slot.qty}:null),
       equipped:{...equipped},
@@ -956,6 +946,11 @@ function saveGameState(){
         roadsideMaterials:{...questState.roadsideMaterials}
       },
       waypointDepth:waypointAnchorDepth,
+      world:{
+        dungeon:DungeonManager.exportState(),
+        overworldHarvested:[...overworldHarvested],
+        discovered:WorldLocations.exportDiscovery()
+      },
       savedAt:Date.now()
     };
     localStorage.setItem(GAME_SAVE_KEY,JSON.stringify(data));
@@ -968,8 +963,11 @@ function saveGameState(){
 function loadGameState(){
   let data=null;
   try{data=JSON.parse(localStorage.getItem(GAME_SAVE_KEY)||'null');}catch(err){console.warn('Game save could not be read.',err);}
-  if(!data||data.version!==2||!data.player)return false;
+  if(!data||data.version!==3||!data.player)return false;
   const player=data.player;
+  DungeonManager.restore(data.world&&data.world.dungeon);
+  savedOverworldHarvested=Array.isArray(data.world&&data.world.overworldHarvested)?data.world.overworldHarvested.filter(id=>typeof id==='string'):[];
+  WorldLocations.restoreDiscovery(data.world&&data.world.discovered);
   if(Number.isFinite(player.hp))p.hp=Math.max(0,Math.min(p.maxHp,player.hp));
   if(Number.isFinite(player.ash))p.ash=Math.max(0,Math.min(p.maxAsh,player.ash));
   if(Number.isFinite(player.coins))p.coins=Math.max(0,Math.floor(player.coins));
@@ -977,8 +975,8 @@ function loadGameState(){
   if(Array.isArray(data.bag)){
     for(let i=0;i<BAG_CAPACITY;i++){
       const slot=data.bag[i];
-      bagSlots[i]=slot&&ITEMS[slot.itemId]&&Number.isFinite(slot.qty)&&slot.qty>0
-        ?{itemId:slot.itemId,qty:Math.floor(slot.qty)}:null;
+      const qty=slot&&Number.isFinite(slot.qty)?Math.floor(slot.qty):0;
+      bagSlots[i]=slot&&ITEMS[slot.itemId]&&qty>0?{itemId:slot.itemId,qty}:null;
     }
   }
   if(data.equipped&&typeof data.equipped==='object'){
@@ -993,7 +991,6 @@ function loadGameState(){
     if(savedQuest&&typeof savedQuest==='object')Object.assign(questState[key],savedQuest);
   }
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
-  try{localStorage.setItem('sanctum-waypoint-depth-v1',String(waypointAnchorDepth));}catch(_){}
   const floor=['town','crypt','overworld'].includes(player.floor)?player.floor:'town';
   if(floor==='overworld')generateOverworld();
   if(floor==='crypt'){
@@ -1015,8 +1012,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function useWaypointStone(){
   if(currentFloor==='crypt'){
     waypointAnchorDepth=DungeonManager.depth;
-    try{localStorage.setItem('sanctum-waypoint-depth-v1',String(waypointAnchorDepth));}catch(_){}
-    DungeonManager.snapshot();DungeonManager.leave();velX=velY=0;currentFloor='town';
+      DungeonManager.snapshot();DungeonManager.leave();velX=velY=0;currentFloor='town';
     setWorldCoords(0.8,-7.35);nearTarget=null;syncHudBars();sfx.interact('crypt');
     saveGameState();
     showToast('Waypoint bound · Returned to Ashen Crossing. Use the stone here to return to the crypt.');
@@ -1031,7 +1027,6 @@ function useWaypointStone(){
     loadCryptDepth(returnDepth,false);
     consumeItem('waystone_scroll',1);
     waypointAnchorDepth=0;
-    try{localStorage.removeItem('sanctum-waypoint-depth-v1');}catch(_){}
     syncHudBars();renderGearAndInventory();saveGameState();
     showToast('Returned to Cinder Crypt depth '+returnDepth+' · Waypoint Stone consumed');
     return true;
@@ -1829,7 +1824,7 @@ function hashWorldSeed(value){let h=2166136261;for(const ch of String(value)){h^
 function generateOverworld(){
   overworldSeed=hashWorldSeed(DungeonManager.worldSeed+':'+OVERWORLD_ID+':1');
   overworldTiles.clear();overworldResources=[];overworldChunks=new Set();overworldHarvested=new Set();
-  try{const saved=JSON.parse(localStorage.getItem('sanctum-overworld-'+OVERWORLD_ID)||'{}');if(saved.seed===overworldSeed)overworldHarvested=new Set(saved.harvested||[]);}catch(err){console.warn('Overworld save could not be read.',err);}
+  overworldHarvested=new Set(savedOverworldHarvested);
   ensureOverworldArea(overworldSpawn.wx,overworldSpawn.wy);
 }
 // Each 16x16 chunk is recreated from the world seed and its coordinates.
@@ -1865,7 +1860,6 @@ function ensureOverworldArea(wx,wy){
   overworldResources=overworldResources.filter(node=>activeChunks.has(Math.floor(node.wx/OVERWORLD_CHUNK_SIZE)+','+Math.floor(node.wy/OVERWORLD_CHUNK_SIZE)));
   overworldChunks=activeChunks;
 }
-function saveOverworld(){try{localStorage.setItem('sanctum-overworld-'+OVERWORLD_ID,JSON.stringify({seed:overworldSeed,harvested:[...overworldHarvested]}));}catch(err){console.warn('Overworld save could not be written.',err);}}
 // Stable location identities and explicit connections. Display names can change;
 // IDs are used by travel links and future world-map entries.
 const WorldLocations=(()=>{
@@ -1895,10 +1889,7 @@ const WorldLocations=(()=>{
       }
     }]
   ]);
-  const DISCOVERY_KEY='sanctum-discovered-locations-v1';
   let discovered=new Set(['settlement_ashen_crossing']);
-  try{discovered=new Set(JSON.parse(localStorage.getItem(DISCOVERY_KEY)||'["settlement_ashen_crossing"]'));}catch(_){}
-  function saveDiscovery(){try{localStorage.setItem(DISCOVERY_KEY,JSON.stringify([...discovered]));}catch(_){}}
   const connections=new Map([
     ['ashen-crossing.bridge',{id:'ashen-crossing.bridge',from:'settlement_ashen_crossing',to:'adventure_ashen_meadow',label:'Town Bridge',arrival:'meadow-entrance',activate:()=>enterOverworld()}],
     ['ashen-meadow.return',{id:'ashen-meadow.return',from:'adventure_ashen_meadow',to:'settlement_ashen_crossing',label:'Return Waystone',arrival:'town-bridge',activate:()=>exitOverworld()}],
@@ -1909,7 +1900,9 @@ const WorldLocations=(()=>{
   return {
     get(id){return locations.get(id)||null;},
     connection(id){return connections.get(id)||null;},
-    discover(id){if(!locations.has(id))return false;discovered.add(id);saveDiscovery();return true;},
+    discover(id){if(!locations.has(id))return false;discovered.add(id);return true;},
+    exportDiscovery(){return [...discovered];},
+    restoreDiscovery(ids){discovered=new Set(Array.isArray(ids)?ids.filter(id=>locations.has(id)):['settlement_ashen_crossing']);discovered.add('settlement_ashen_crossing');},
     isDiscovered(id){return discovered.has(id);},
     discovered(){return [...discovered].map(id=>locations.get(id)).filter(Boolean);},
     travel(id){
@@ -1954,12 +1947,12 @@ function enterOverworld(){
   p.y=(overworldSpawn.wx+overworldSpawn.wy)*24;
   nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
-function exitOverworld(){saveOverworld();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
+function exitOverworld(){velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
 function harvestOverworldResource(node){
   if(overworldHarvested.has(node.id))return;
   const itemId=node.kind==='tree'?'ashwood':'iron_ore';
   if(!addItemToBag(itemId,1)){showToast('Bag full');return;}
-  overworldHarvested.add(node.id);saveOverworld();
+  overworldHarvested.add(node.id);
   const q=questState.roadsideMaterials;
   if(q.status==='accepted'){
     if(node.kind==='tree')q.wood=Math.min(3,q.wood+1);else q.ore=Math.min(3,q.ore+1);
