@@ -725,7 +725,7 @@ function createCryptEnemies(seed=1,depth=1){
     enemies.push({id,name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*power),maxHp:Math.round(type.hp*power),atk:Math.round(type.atk*scale*(flags.isBoss?1.2:flags.isElite?1.18:1)),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color,...flags});
   }
   for(let i=0;i<count;i++){
-    const type=types[Math.floor(rand()*types.length)];
+    const type=types[i%types.length];
     spawn(type,'e'+(i+1),{isElite:eliteDepth&&i===count-1});
   }
   if(bossDepth){
@@ -2248,7 +2248,6 @@ function updateCryptCombatAndAi(dt){
       attackCooldown=0.55;swingTimer=0.18;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
       nearest.hp=Math.max(0,nearest.hp-stats.atk);nearest.hitFlash=0.14;sfx.swing(true);
       if(nearest.hp<=0){
-        p.ash=Math.min(p.maxAsh,p.ash+12);
         const quest=questState.ashesBelow;
         if(quest.status==='accepted'){
           quest.kills=Math.min(2,quest.kills+1);
