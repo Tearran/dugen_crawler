@@ -2505,7 +2505,7 @@ function drawScene(){
   if((currentFloor==='town'||currentFloor==='overworld')&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
     for(const deco of townDecorations){
       const q=worldToScreen(deco.wx,deco.wy);
-      list.push({sortY:q.y+10,draw:()=>drawTownDecoration(deco.name,q.x,q.y+10,deco.height)});
+      list.push({sortY:q.y,draw:()=>drawTownDecoration(deco.name,q.x,q.y,deco.height)});
     }
   }
   // The town's old perimeter wall is now a river; the south opening is marked by the town waystone.
