@@ -1445,7 +1445,7 @@ $('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.u
 $('reset-game-save').addEventListener('click',()=>{
   if(!confirm('Reset all game progress and start a new character in town? Debug and tile preferences will be kept.'))return;
   resettingGameSave=true;
-  try{localStorage.removeItem(GAME_SAVE_KEY);}catch(err){resettingGameSave=false;console.warn('Game save could not be cleared.',err);alert('Could not clear the game save. Check this site’s storage permissions and try again.');return;}
+  try{localStorage.removeItem(GAME_SAVE_KEY);localStorage.removeItem('sanctum-opening-v1');}catch(err){resettingGameSave=false;console.warn('Game save could not be cleared.',err);alert('Could not clear the game save. Check this site’s storage permissions and try again.');return;}
   location.reload();
 });
 
