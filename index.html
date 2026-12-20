@@ -875,10 +875,8 @@ const ITEMS={
   warden_edge:{id:'warden_edge',sellPrice:34,name:'Warden’s Edge',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
   cracked_training_sword:{id:'cracked_training_sword',sellPrice:2,name:'Cracked Training Sword',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
   dented_iron_dirk:{id:'dented_iron_dirk',buyPrice:12,sellPrice:4,name:'Dented Iron Dirk',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Bram. Can be equipped, sold, or salvaged.'},
-  cinder_cleaver:{id:'cinder_cleaver',sellPrice:36,name:'Cinder Cleaver',slot:'weapon',stackable:false,maxStack:1,icon:'🪓',atk:14,bladeCol:'#d97942',desc:'+14 ATK · Tier 2 forged cleaver.'},
-  sanctum_greatsword:{id:'sanctum_greatsword',sellPrice:46,name:'Sanctum Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:19,bladeCol:'#e2c477',desc:'+19 ATK · Tier 3 sanctum blade.'},
-  cinder_cuirass:{id:'cinder_cuirass',sellPrice:34,name:'Cinder Cuirass',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:13,trimCol:'#d97942',desc:'+13 DEF · Tier 2 forged cuirass.'},
-  sanctum_regalia:{id:'sanctum_regalia',sellPrice:50,name:'Sanctum Regalia',slot:'armor',stackable:false,maxStack:1,icon:'⚜️',def:18,atk:3,trimCol:'#e2c477',desc:'+18 DEF, +3 ATK · Tier 3 sanctum armor.'},
+  scavenged_hood:{id:'scavenged_hood',sellPrice:5,name:'Scavenged Hood',slot:'helm',stackable:false,maxStack:1,icon:'🧢',def:2,trimCol:'#82796c',desc:'+2 DEF · A padded hood recovered from the crypt.'},
+  patchwork_guard:{id:'patchwork_guard',sellPrice:8,name:'Patchwork Guard',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:4,trimCol:'#88745d',desc:'+4 DEF · Old leather and scrap plates stitched together.'},
   iron_ore:{id:'iron_ore',sellPrice:3,name:'Iron Ore',type:'material',stackable:true,maxStack:50,icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   waystone_scroll:{id:'waystone_scroll',sellPrice:5,name:'Waypoint Stone',type:'consumable',stackable:true,maxStack:5,icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
@@ -901,10 +899,7 @@ const RECIPES=[
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
   {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
-  {id:'r_cleaver',outputId:'cinder_cleaver',outputQty:1,icon:'🪓',name:'Cinder Cleaver (T2)',desc:'Tier 2 weapon · +14 ATK.',ashCost:30,shardCost:2,relicCost:0,gemCost:1,unlocked:false,scrollId:'scroll_cinder_cleaver',priceCoins:45},
-  {id:'r_greatsword',outputId:'sanctum_greatsword',outputQty:1,icon:'⚔️',name:'Sanctum Greatsword (T3)',desc:'Tier 3 weapon · +19 ATK.',ashCost:55,shardCost:3,relicCost:2,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_greatsword',priceCoins:95},
-  {id:'r_cuirass',outputId:'cinder_cuirass',outputQty:1,icon:'🛡️',name:'Cinder Cuirass (T2)',desc:'Tier 2 armor · +13 DEF.',ashCost:35,shardCost:2,relicCost:0,gemCost:1,oreCost:1,unlocked:false,scrollId:'scroll_cinder_cuirass',priceCoins:50},
-  {id:'r_regalia',outputId:'sanctum_regalia',outputQty:1,icon:'⚜️',name:'Sanctum Regalia (T3)',desc:'Tier 3 armor · +18 DEF, +3 ATK.',ashCost:60,shardCost:3,relicCost:2,gemCost:1,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_regalia',priceCoins:105}
+  // Forge selection stays small; stronger dungeon gear comes from exploration and quests.
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -926,6 +921,8 @@ function consumeItem(id,qty){
 // Loot is defined once per enemy class; each entry is rolled only once.
 const ENEMY_LOOT={
   normal:{ash:12,drops:[
+    {itemId:'scavenged_hood',chance:0.10},
+    {itemId:'patchwork_guard',chance:0.08},
     {itemId:'crypt_relic',chance:0.65},
     {itemId:'ash_shard',chance:0.55},
     {itemId:'ember_gem',chance:0.18},
