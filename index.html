@@ -862,6 +862,7 @@ const ITEMS={
   void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'🔴',desc:'A very rare garnet found deep in the crypt.'},
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
+  cracked_training_sword:{id:'cracked_training_sword',name:'Cracked Training Sword',slot:'weapon',stackable:false,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
@@ -921,11 +922,17 @@ function rollEnemyLoot(enemy){
   for(const entry of table.drops){
     if(Math.random()<entry.chance)drops.push(entry.itemId);
   }
+  // Cinder Seers sometimes carry a battered practice weapon.
+  if(enemy.name==='Cinder Seer'&&Math.random()<0.65)drops.push('cracked_training_sword');
   return {ash:table.ash,drops};
 }
 function addItemToBag(itemId,qty=1){
-  const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
-  if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
+  const item=ITEMS[itemId];
+  if(!item)return false;
+  if(item.stackable!==false){
+    const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
+    if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
+  }
   const empty=bagSlots.findIndex(s=>s===null);
   if(empty!==-1){bagSlots[empty]={itemId,qty};return true;}
   return false;
@@ -1210,7 +1217,7 @@ function talkToBlacksmith(){
   }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
 }
 
-function merchantSellPrice(item){if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
+function merchantSellPrice(item){if(item.id==='cracked_training_sword')return 2;if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
 function openMerchantTrade(){
   const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions');
   dialog.classList.add('merchant-mode');
