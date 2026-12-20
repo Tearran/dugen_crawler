@@ -857,24 +857,28 @@ const DungeonManager=(()=>{
 
 // --- Gear, Inventory, Crafting & Quests ---
 const ITEMS={
-  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
-  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
-  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
-  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
-  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
-  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
-  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
-  crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
-  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',desc:'A warm crafting reagent recovered from salvaged equipment.'},
-  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
-  ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'🔶',desc:'A rare ember crystal recovered from crypt creatures.'},
-  void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'🔴',desc:'A very rare garnet found deep in the crypt.'},
-  ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
-  warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
-  cracked_training_sword:{id:'cracked_training_sword',name:'Cracked Training Sword',slot:'weapon',stackable:false,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
-  dented_iron_dirk:{id:'dented_iron_dirk',name:'Dented Iron Dirk',slot:'weapon',stackable:false,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Bram. Can be equipped, sold, or salvaged.'},
-  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
-  waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
+  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',stackable:false,maxStack:1,icon:'🪖',def:3,trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
+  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',stackable:false,maxStack:1,icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
+  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
+  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
+  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
+  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
+  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
+  crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',stackable:true,maxStack:10,icon:'🧪',heal:35,desc:'Restores +35 HP.'},
+  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',stackable:true,maxStack:50,icon:'🔥',desc:'A warm crafting reagent recovered from salvaged equipment.'},
+  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',stackable:true,maxStack:50,icon:'💠',desc:'Crypt drop for forge recipes.'},
+  ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',stackable:true,maxStack:50,icon:'🔶',desc:'A rare ember crystal recovered from crypt creatures.'},
+  void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',stackable:true,maxStack:50,icon:'🔴',desc:'A very rare garnet found deep in the crypt.'},
+  ashwood:{id:'ashwood',name:'Ashwood',type:'material',stackable:true,maxStack:50,icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
+  warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
+  cracked_training_sword:{id:'cracked_training_sword',name:'Cracked Training Sword',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
+  dented_iron_dirk:{id:'dented_iron_dirk',name:'Dented Iron Dirk',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Bram. Can be equipped, sold, or salvaged.'},
+  cinder_cleaver:{id:'cinder_cleaver',name:'Cinder Cleaver',slot:'weapon',stackable:false,maxStack:1,icon:'🪓',atk:14,bladeCol:'#d97942',desc:'+14 ATK · Tier 2 forged cleaver.'},
+  sanctum_greatsword:{id:'sanctum_greatsword',name:'Sanctum Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:19,bladeCol:'#e2c477',desc:'+19 ATK · Tier 3 sanctum blade.'},
+  cinder_cuirass:{id:'cinder_cuirass',name:'Cinder Cuirass',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:13,trimCol:'#d97942',desc:'+13 DEF · Tier 2 forged cuirass.'},
+  sanctum_regalia:{id:'sanctum_regalia',name:'Sanctum Regalia',slot:'armor',stackable:false,maxStack:1,icon:'⚜️',def:18,atk:3,trimCol:'#e2c477',desc:'+18 DEF, +3 ATK · Tier 3 sanctum armor.'},
+  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',stackable:true,maxStack:50,icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
+  waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',stackable:true,maxStack:5,icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
@@ -938,14 +942,27 @@ function rollEnemyLoot(enemy){
 }
 function addItemToBag(itemId,qty=1){
   const item=ITEMS[itemId];
-  if(!item)return false;
-  if(item.stackable!==false){
-    const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
-    if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
+  if(!item||!Number.isInteger(qty)||qty<=0)return false;
+  const stackable=item.stackable===true;
+  const maxStack=stackable?Math.max(1,item.maxStack||1):1;
+  let remaining=qty;
+  const matching=stackable?bagSlots.filter(s=>s&&s.itemId===itemId):[];
+  const emptyCount=bagSlots.filter(s=>s===null).length;
+  const roomInStacks=matching.reduce((n,s)=>n+Math.max(0,maxStack-s.qty),0);
+  const neededSlots=Math.ceil(Math.max(0,remaining-roomInStacks)/maxStack);
+  if(neededSlots>emptyCount)return false;
+  for(const slot of matching){
+    const add=Math.min(remaining,Math.max(0,maxStack-slot.qty));
+    slot.qty+=add;remaining-=add;
+    if(remaining<=0)return true;
   }
-  const empty=bagSlots.findIndex(s=>s===null);
-  if(empty!==-1){bagSlots[empty]={itemId,qty};return true;}
-  return false;
+  while(remaining>0){
+    const empty=bagSlots.findIndex(s=>s===null);
+    if(empty===-1)return false;
+    const add=Math.min(remaining,maxStack);
+    bagSlots[empty]={itemId,qty:add};remaining-=add;
+  }
+  return true;
 }
 // Floating combat feedback. Numbers are independent of the debug hitbox overlay.
 const DamageNumbers=(()=>{
