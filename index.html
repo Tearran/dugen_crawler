@@ -897,6 +897,35 @@ function addItemToBag(itemId,qty=1){
   if(empty!==-1){bagSlots[empty]={itemId,qty};return true;}
   return false;
 }
+// Floating combat feedback. Numbers are independent of the debug hitbox overlay.
+const DamageNumbers=(()=>{
+  const active=[];
+  function add(x,y,amount,source='player'){
+    if(amount<=0)return;
+    active.push({x,y,amount,source,age:0,duration:0.85});
+  }
+  function update(dt){
+    for(let i=active.length-1;i>=0;i--){
+      active[i].age+=dt;
+      if(active[i].age>=active[i].duration)active.splice(i,1);
+    }
+  }
+  function draw(ctx,worldToScreen){
+    for(const n of active){
+      const q=worldToScreen(n.x,n.y),progress=n.age/n.duration;
+      const rise=progress*34,alpha=Math.min(1,(1-progress)*2.8);
+      ctx.save();ctx.globalAlpha=alpha;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='bold 17px system-ui, sans-serif';ctx.lineWidth=3;
+      ctx.strokeStyle='rgba(20,15,18,.9)';
+      ctx.fillStyle=n.source==='player'?'#ffe49a':'#ff8b82';
+      const label=String(n.amount);
+      ctx.strokeText(label,q.x,q.y-30-rise);ctx.fillText(label,q.x,q.y-30-rise);
+      ctx.restore();
+    }
+  }
+  return {add,update,draw};
+})();
+
 // Shared circular damage-volume foundation. Combat actors use the same
 // overlap test; visuals are retained briefly for the optional debug overlay.
 const DamageVolumes=(()=>{
@@ -911,8 +940,10 @@ const DamageVolumes=(()=>{
       if(Math.hypot(target.wx-x,target.wy-y)>reach)continue;
       const amount=Math.max(0,Math.round(damage));
       if(!amount)continue;
+      const before=target.hp;
       target.hp=Math.max(0,target.hp-amount);
-      hits.push({target,amount});
+      const applied=before-target.hp;
+      if(applied>0)hits.push({target,amount:applied});
     }
     return hits;
   }
@@ -2251,8 +2282,8 @@ function updateCryptCombatAndAi(dt){
     if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;e.attackAnim=0.18;e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
-      const hit=DamageVolumes.strike({x:wx,y:wy,radius:e.colRad+0.28,damage:taken,targets:[{wx,wy,hp:p.hp,colRad:0,onDamage:()=>{}}],source:'enemy'});
-      if(hit.length){p.hp=Math.max(0,p.hp-taken);syncHudBars();sfx.swing(false);showToast(`${e.name} -${taken} HP`);}
+      const hit=DamageVolumes.strike({x:wx,y:wy,radius:e.colRad+0.28,damage:taken,targets:[{wx,wy,hp:p.hp,colRad:0}],source:'enemy'});
+      if(hit.length){const applied=hit[0].amount;p.hp=Math.max(0,p.hp-applied);DamageNumbers.add(wx,wy,applied,'enemy');syncHudBars();sfx.swing(false);showToast(`${e.name} -${applied} HP`);}
       if(p.hp<=0){
         p.hp=Math.round(p.maxHp*0.6);
         DungeonManager.leave();
@@ -2270,7 +2301,7 @@ function updateCryptCombatAndAi(dt){
     if(attackCooldown<=0){
       attackCooldown=0.55;swingTimer=0.18;swingDir=(Math.round(ang/(Math.PI/4))+8)%8;
       const hits=DamageVolumes.strike({x:wx,y:wy,radius:PLAYER_TRIG_RAD,damage:stats.atk,targets:[nearest],source:'player'});
-      if(hits.length){nearest.hitFlash=0.14;sfx.swing(true);}
+      if(hits.length){nearest.hitFlash=0.14;DamageNumbers.add(nearest.wx,nearest.wy,hits[0].amount,'player');sfx.swing(true);}
       if(nearest.hp<=0){
         const quest=questState.ashesBelow;
         if(quest.status==='accepted'){
@@ -2808,6 +2839,7 @@ function drawScene(){
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
   if(alignMode)DamageVolumes.draw(ctx,worldToScreen);
+  DamageNumbers.draw(ctx,worldToScreen);
   renderRadarToCanvas(hudMiniCanvas,hctx);
   if($('hud-loc-pill')){$('hud-loc-pill').textContent=(currentFloor==='crypt'?'CRYPT D'+DungeonManager.depth:currentFloor==='overworld'?'MEADOW':'CROSSING');}
   drawMinimap();
@@ -2841,6 +2873,7 @@ function frame(t){
 
     updateAmbientFauna(dt);
     DamageVolumes.update(dt);
+    DamageNumbers.update(dt);
     updateTownNpcs(dt);
     updateCryptCombatAndAi(dt);
     checkBridgeAutoTransition();
