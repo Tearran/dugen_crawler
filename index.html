@@ -947,12 +947,7 @@ function rollEnemyLoot(enemy){
   for(const entry of table.drops){
     if(Math.random()<entry.chance)drops.push(entry.itemId);
   }
-  // The first-floor scavenger carries the starter sword and both testable gear drops.
-  // Later scavengers keep the sword drop without flooding the bag with duplicate armor.
-  if(enemy.name==='Crypt Scavenger'){
-    drops.push('cracked_training_sword');
-    if(enemy.lootTier===1)drops.push('scavenged_hood','patchwork_guard');
-  }
+  if(enemy.name==='Cinder Seer'&&Math.random()<0.65)drops.push('cracked_training_sword');
   return {ash:table.ash,drops};
 }
 function addItemToBag(itemId,qty=1){
