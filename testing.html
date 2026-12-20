@@ -855,10 +855,10 @@ const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{ite
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 
 const RECIPES=[
-  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',coinCost:15,shardCost:1,relicCost:0},
-  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',coinCost:25,shardCost:2,relicCost:1},
-  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',coinCost:30,shardCost:2,relicCost:2},
-  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',coinCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
+  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
+  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2},
+  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -1168,7 +1168,7 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
-function canCraft(r){return r.unlocked!==false&&p.coins>=(r.coinCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
+function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
@@ -1177,13 +1177,13 @@ function renderCrafting(){
   for(const r of RECIPES){
     if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.coinCost&&`${r.coinCost} Coins`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
       if(!canCraft(r))return;
       if(!addItemToBag(r.outputId,r.outputQty)){sfx.ui();showToast('Bag full');return;}
-      p.coins=Math.max(0,p.coins-(r.coinCost||0));saveCoins();
+      p.ash=Math.max(0,p.ash-(r.ashCost||0));
       if(r.shardCost)consumeItem('ash_shard',r.shardCost);
       if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
       
@@ -2434,41 +2434,73 @@ function drawScene(){
   if(currentFloor==='crypt'){
     const drawStair=(pt,stair,near,tint)=>{
       const isDown=stair===cryptDescend;
-      const archSprite=environmentSprites['underworld_r6_c5'];
-      const archW=96,archH=96;
-      const archX=Math.round(pt.x-archW/2),archY=Math.round(pt.y-archH+14);
-      // Threshold shadow + glowing floor ring so the archway reads clearly as a transition.
-      ellipse(ctx,pt.x,pt.y+3,30,13,'#07060ab8');
-      if(near)ellipse(ctx,pt.x,pt.y+2,38,17,null,'#f0d18a',2.2);
-      else ellipse(ctx,pt.x,pt.y+2,26,11,null,tint+'88',1.2);
-      // Draw the stone archway from the underworld atlas (row 6, col 5) when loaded.
-      let drewArch=false;
-      if(useSpriteSheets&&environmentAtlas.complete&&environmentAtlas.naturalWidth){
-        if(archSprite){
-          ctx.imageSmoothingEnabled=false;
-          ctx.drawImage(environmentAtlas,archSprite.x,archSprite.y,archSprite.width,archSprite.height,archX,archY,archW,archH);
-          drewArch=true;
-        }else{
-          // Fallback crop at 8x8 atlas grid coordinates for row 6, col 5.
-          const cw=environmentAtlas.naturalWidth/8,ch=environmentAtlas.naturalHeight/8;
-          ctx.imageSmoothingEnabled=false;
-          ctx.drawImage(environmentAtlas,4*cw,5*ch,cw,ch,archX,archY,archW,archH);
-          drewArch=true;
-        }
+      ctx.save();
+      // Isometric stone stairwell with visible steps going down or up.
+      const steps=6;
+      const stepW=34,stepD=14,stepDrop=isDown?4.5:-3.8;
+      // Outer recessed stone frame
+      ctx.beginPath();
+      ctx.moveTo(pt.x,pt.y-stepD);
+      ctx.lineTo(pt.x+stepW,pt.y);
+      ctx.lineTo(pt.x,pt.y+stepD);
+      ctx.lineTo(pt.x-stepW,pt.y);
+      ctx.closePath();
+      ctx.fillStyle=isDown?'#110f16':'#1f1c26';
+      ctx.fill();
+      ctx.strokeStyle=near?'#f0d18a':'#6d6577';
+      ctx.lineWidth=near?2.2:1.4;
+      ctx.stroke();
+
+      // Side cheek walls so the stairwell reads as 3D masonry
+      ctx.fillStyle='#3b3644';
+      ctx.beginPath();
+      ctx.moveTo(pt.x-stepW,pt.y);
+      ctx.lineTo(pt.x,pt.y+stepD);
+      ctx.lineTo(pt.x,pt.y+stepD+(isDown?14:6));
+      ctx.lineTo(pt.x-stepW,pt.y+(isDown?14:6));
+      ctx.closePath();ctx.fill();
+
+      ctx.fillStyle='#2a2632';
+      ctx.beginPath();
+      ctx.moveTo(pt.x+stepW,pt.y);
+      ctx.lineTo(pt.x,pt.y+stepD);
+      ctx.lineTo(pt.x,pt.y+stepD+(isDown?14:6));
+      ctx.lineTo(pt.x+stepW,pt.y+(isDown?14:6));
+      ctx.closePath();ctx.fill();
+
+      // Individual treads descending into darkness (DOWN) or ascending into light (UP)
+      for(let i=0;i<steps;i++){
+        const t=i/(steps-1);
+        const yOff=isDown?(t*stepD*0.85+i*2.2):((1-t)*stepD*0.85-i*2.1);
+        const wScale=isDown?(1-t*0.32):(0.72+t*0.28);
+        const treadW=stepW*0.82*wScale;
+        const treadH=stepD*0.42*wScale;
+        const shade=isDown
+          ?Math.round(118-t*74)
+          :Math.round(88+t*62);
+        const riserShade=Math.max(24,shade-28);
+        // Step riser
+        ctx.fillStyle=`rgb(${riserShade},${riserShade-4},${riserShade+6})`;
+        ctx.fillRect(pt.x-treadW*0.72,pt.y-treadH+yOff+3,treadW*1.44,4);
+        // Step tread
+        ctx.fillStyle=`rgb(${shade},${shade-3},${shade+8})`;
+        ctx.beginPath();
+        ctx.moveTo(pt.x,pt.y-treadH+yOff);
+        ctx.lineTo(pt.x+treadW,pt.y+yOff);
+        ctx.lineTo(pt.x,pt.y+treadH+yOff);
+        ctx.lineTo(pt.x-treadW,pt.y+yOff);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle='rgba(20,17,26,0.65)';
+        ctx.lineWidth=1;
+        ctx.stroke();
       }
-      if(!drewArch){
-        ctx.save();ctx.strokeStyle='#6e6878';ctx.lineWidth=6;
-        ctx.beginPath();ctx.moveTo(pt.x-18,pt.y+2);ctx.lineTo(pt.x-18,pt.y-34);ctx.arc(pt.x,pt.y-34,18,Math.PI,0,false);ctx.lineTo(pt.x+18,pt.y+2);ctx.stroke();
-        ctx.restore();
-      }
-      // Subtle tint glow inside the arch opening to distinguish UP vs DOWN.
-      const grad=ctx.createRadialGradient(pt.x,pt.y-20,2,pt.x,pt.y-16,26);
-      grad.addColorStop(0,isDown?'rgba(240,209,138,0.28)':'rgba(147,197,253,0.24)');
-      grad.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=grad;ctx.beginPath();ctx.ellipse(pt.x,pt.y-18,16,22,0,0,Math.PI*2);ctx.fill();
-      ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle=tint;
+
+      if(near)ellipse(ctx,pt.x,pt.y+2,40,17,null,'#f0d18a',2);
+      ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle=tint;
       ctx.shadowColor='#08070b';ctx.shadowBlur=4;
-      ctx.fillText(isDown?'▼ DOWN':'▲ UP',pt.x,archY-3);ctx.restore();
+      ctx.fillText(isDown?'▼ DOWN':'▲ UP',pt.x,pt.y-(isDown?24:42));
+      ctx.restore();
       if(alignMode){drawCircleDebug(stair.wx,stair.wy,stair.colRad,'#fb923c');drawCircleDebug(stair.wx,stair.wy,stair.radius,'#f0d18a99',true);}
     };
     const ex=worldToScreen(cryptExit.wx,cryptExit.wy),near=nearTarget&&nearTarget.id==='crypt_exit';
