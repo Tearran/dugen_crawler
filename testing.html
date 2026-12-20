@@ -645,6 +645,7 @@ let cryptPillars=[];
 cryptRocks=[];
 let cryptFloorCells=new Set();
 let cryptWalls=[];
+let cryptContainers=[];
 function cryptCellKey(x,y){return x+','+y;}
 function isCryptFloorAt(wx,wy){return cryptFloorCells.has(cryptCellKey(Math.round(wx),Math.round(wy)));}
 
@@ -772,6 +773,25 @@ const DungeonManager=(()=>{
     }
     // Crypt floors are intentionally clear: rooms, corridors, walls, and enemies define the space.
     cryptPillars=[];cryptRocks=[];
+    cryptContainers=[];
+    const containerCandidates=rooms.filter(r=>r!==startRoom);
+    for(let i=0;i<containerCandidates.length;i++){
+      const rm=containerCandidates[i];
+      const cx=rm.x+1+Math.floor(rand()*Math.max(1,rm.w-2));
+      const cy=rm.y+1+Math.floor(rand()*Math.max(1,rm.h-2));
+      const isChest=i===containerCandidates.length-1||rand()<0.45;
+      cryptContainers.push({
+        id:'chest_'+depth+'_'+i,
+        kind:isChest?'chest':'urn',
+        name:isChest?'Relic Chest':'Crypt Urn',
+        wx:cx,wy:cy,colRad:0.34,radius:1.45,
+        opened:false,
+        coins:(isChest?14:6)+depth*4+Math.floor(rand()*8),
+        gem:rand()<(isChest?0.75:0.35)?'ember_gem':null,
+        garnet:rand()<(isChest?0.45:0.15)?'void_garnet':null,
+        gear:isChest&&rand()<0.55?(rand()<0.5?'ember_flail':'sanctum_crown'):(rand()<0.2?'crimson_draught':null)
+      });
+    }
     cryptEnemies=createCryptEnemies(seed^0x9e3779b9,depth);
   }
   function hashSeed(value){
@@ -802,7 +822,8 @@ const DungeonManager=(()=>{
     saved.levels[levelKey(activeDungeon,activeDepth)]={
       seed:depthSeed(activeDungeon,activeDepth),generationVersion:GENERATION_VERSION,
       player:{wx:pos.wx,wy:pos.wy},
-      enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd}))
+      enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd})),
+      containers:cryptContainers.map(c=>({id:c.id,opened:c.opened}))
     };
     saved.worldSeed=worldSeed;
     try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));}catch(err){console.warn('Dungeon save could not be written.',err);}
@@ -816,6 +837,10 @@ const DungeonManager=(()=>{
       for(const stored of state.enemies||[]){
         const enemy=cryptEnemies.find(e=>e.id===stored.id);
         if(enemy)Object.assign(enemy,stored);
+      }
+      for(const stored of state.containers||[]){
+        const box=cryptContainers.find(c=>c.id===stored.id);
+        if(box)box.opened=Boolean(stored.opened);
       }
       return state.player||null;
     }
@@ -846,7 +871,9 @@ const ITEMS={
   crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
-  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'}
+  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
+  ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'💎',desc:'Warm facet stone found in crypt chests; prized by the Cinder Forge.'},
+  void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'♦️',desc:'Dark crypt gem that sharpens steel and fuels relic crafting.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
@@ -857,7 +884,8 @@ const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{sta
 const RECIPES=[
   {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
   {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
-  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2},
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
+  {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
 ];
 
@@ -1168,16 +1196,16 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
-function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
+function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
-  $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')}`;
+  $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')} · GEM ×${getItemCount('ember_gem')} · GARNET ×${getItemCount('void_garnet')}`;
   const list=$('craft-list');list.innerHTML='';
   for(const r of RECIPES){
     if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.shardCost&&`${r.shardCost} Shard`,r.relicCost&&`${r.relicCost} Relic`,r.gemCost&&`${r.gemCost} Gem`,r.garnetCost&&`${r.garnetCost} Garnet`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
@@ -1186,7 +1214,10 @@ function renderCrafting(){
       p.ash=Math.max(0,p.ash-(r.ashCost||0));
       if(r.shardCost)consumeItem('ash_shard',r.shardCost);
       if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
-      
+      if(r.gemCost)consumeItem('ember_gem',r.gemCost);
+      if(r.garnetCost)consumeItem('void_garnet',r.garnetCost);
+      if(r.woodCost)consumeItem('ashwood',r.woodCost);
+      if(r.oreCost)consumeItem('iron_ore',r.oreCost);
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;
     });
@@ -1903,6 +1934,23 @@ WorldTriggers.register({
   describe:()=>({id:'crypt_descend',label:cryptDescend.label,action:cryptDescend.action,btnLabel:'DESCEND'}),
   activate:()=>WorldLocations.travel('cinder-crypt.lower-stairs')
 });
+WorldTriggers.register({
+  id:'crypt-container',floor:'crypt',targets:()=>cryptContainers.filter(c=>!c.opened),range:item=>item.radius,
+  describe:c=>({id:c.id,label:c.name,action:'Loot coins & gems',btnLabel:'OPEN',sound:'blessing'}),
+  activate:c=>{
+    if(c.opened)return;
+    c.opened=true;
+    const found=[];
+    if(c.coins>0){p.coins+=c.coins;saveCoins();found.push('+'+c.coins+' Coins');}
+    if(c.gem&&addItemToBag(c.gem,1))found.push('Ember Gem');
+    if(c.garnet&&addItemToBag(c.garnet,1))found.push('Void Garnet');
+    if(c.gear&&addItemToBag(c.gear,1))found.push(ITEMS[c.gear].name);
+    syncHudBars();renderGearAndInventory();
+    if($('forge-view').style.display==='flex')renderCrafting();
+    showToast(c.name+': '+(found.length?found.join(' · '):'Empty'));
+    DungeonManager.snapshot();
+  }
+});
 
 // Crossing either bridge is automatic once the player reaches its deck.
 function checkBridgeAutoTransition(){
@@ -2088,11 +2136,16 @@ function updateCryptCombatAndAi(dt){
           if(quest.kills>=2)quest.status='ready';
         }
         const drops=[];
+        const coinDrop=6+Math.floor(Math.random()*8)+(DungeonManager.depth||1)*2;
+        p.coins+=coinDrop;saveCoins();drops.push(coinDrop+' Coins');
         if(Math.random()<0.65){addItemToBag('crypt_relic',1);drops.push('Relic');}
         if(Math.random()<0.55){addItemToBag('ash_shard',1);drops.push('Shard');}
+        if(Math.random()<0.35){addItemToBag('ember_gem',1);drops.push('Ember Gem');}
+        if(Math.random()<0.20){addItemToBag('void_garnet',1);drops.push('Void Garnet');}
+        if(Math.random()<0.22){addItemToBag('crimson_draught',1);drops.push('Draught');}
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
-        showToast(`Defeated ${nearest.name}${drops.length?' · +'+drops.join(', '):''}`);
+        showToast(`Defeated ${nearest.name} · +${drops.join(', ')}`);
       }
     }
   }
@@ -2506,6 +2559,33 @@ function drawScene(){
       // belongs only to sprite placement, not depth ordering.
       const wallDepth=(a.y+b.y)/2;
       list.push({sortY:wallDepth,draw:()=>drawCryptWall(wall)});
+    }
+    for(const c of cryptContainers){
+      const q=worldToScreen(c.wx,c.wy),near=nearTarget&&nearTarget.id===c.id;
+      list.push({sortY:q.y+4,draw:()=>{
+        ctx.save();
+        ellipse(ctx,q.x,q.y+3,c.kind==='chest'?18:13,c.kind==='chest'?8:6,'#09080ca8');
+        if(near&&!c.opened)ellipse(ctx,q.x,q.y+3,24,11,null,'#f0d18a',2);
+        if(c.kind==='chest'){
+          ctx.fillStyle=c.opened?'#3d332a':'#6b4728';
+          ctx.strokeStyle=c.opened?'#5c524a':'#d4a656';
+          ctx.lineWidth=1.5;
+          ctx.fillRect(q.x-13,q.y-12,26,14);ctx.strokeRect(q.x-13,q.y-12,26,14);
+          ctx.fillStyle=c.opened?'#4a4238':'#e6c67c';
+          ctx.fillRect(q.x-3,q.y-8,6,6);
+        }else{
+          ctx.fillStyle=c.opened?'#383340':'#594f66';
+          ctx.beginPath();ctx.ellipse(q.x,q.y-7,8,9,0,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=c.opened?'#24202b':'#8a7d9c';
+          ctx.fillRect(q.x-5,q.y-17,10,4);
+        }
+        if(!c.opened){
+          ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#f0d18a';
+          ctx.fillText(c.kind==='chest'?'💎':'🏺',q.x,q.y-22);
+        }
+        ctx.restore();
+        if(alignMode)drawCircleDebug(c.wx,c.wy,c.colRad,'#f0d18a');
+      }});
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='overworld'){
