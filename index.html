@@ -1400,6 +1400,22 @@ function renderGearAndInventory(){
         if(prev&&prev!==it.id)addItemToBag(prev,1);
         selectedSlot=it.slot;syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);$('item-detail').textContent=`${it.name}: ${it.desc}`;
       }else{sfx.ui();$('item-detail').textContent=`${it.name} (×${entry.qty}): ${it.desc}`;}
+      const detail=$('item-detail');
+      if(bagSlots[i]&&bagSlots[i].itemId===it.id){
+        const drop=document.createElement('button');
+        drop.type='button';drop.className='salvage';drop.textContent='DISCARD STACK';
+        drop.style.marginTop='8px';
+        drop.addEventListener('click',()=>{
+          const current=bagSlots[i];
+          if(!current||current.itemId!==it.id)return;
+          const amount=current.qty;bagSlots[i]=null;
+          syncHudBars();renderGearAndInventory();renderCrafting();
+          $('item-detail').textContent=`Discarded ${amount>1?amount+' × ':''}${it.name}.`;
+          showToast('Discarded '+it.name);sfx.ui('equip');
+        });
+        detail.appendChild(document.createElement('br'));
+        detail.appendChild(drop);
+      }
       renderGearAndInventory();
     });
     grid.appendChild(el);
