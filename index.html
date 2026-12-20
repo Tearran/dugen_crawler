@@ -908,6 +908,13 @@ const RECIPES=[
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
+function syncRoadsideQuestProgress(){
+  const q=questState.roadsideMaterials;
+  if(q.status!=='accepted'&&q.status!=='ready')return;
+  q.wood=Math.min(3,getItemCount('ashwood'));
+  q.ore=Math.min(3,getItemCount('iron_ore'));
+  q.status=q.wood>=3&&q.ore>=3?'ready':'accepted';
+}
 function consumeItem(id,qty){
   let rem=qty;
   for(let i=0;i<bagSlots.length&&rem>0;i++){
@@ -1240,7 +1247,7 @@ function talkToBlacksmith(){
   const q=questState.roadsideMaterials;
   if(q.status==='available'){
     openQuestDialog('The Road Beyond','The old south bridge is passable again, but the meadow beyond has useful timber and iron. Bring me 3 Ashwood and 3 Iron Ore. The materials will let me teach you a new blade pattern.',[
-      {label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: The Road Beyond');sfx.ui('equip');}},
+      {label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';syncRoadsideQuestProgress();renderQuests();closeQuestDialog();showToast('Quest accepted: The Road Beyond');sfx.ui('equip');}},
       {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
@@ -1284,7 +1291,7 @@ function openMerchantTrade(){
       const meta=document.createElement('div');meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
       const controls=document.createElement('div');controls.className='merchant-actions';
       const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+merchantSellPrice(item)+' COINS';
-      sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;p.coins+=merchantSellPrice(item);saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
+      sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();p.coins+=merchantSellPrice(item);saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
       controls.appendChild(sell);
       if(item.slot){const salvage=document.createElement('button');salvage.className='salvage';salvage.textContent='SALVAGE · 1 SHARD';salvage.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;if(!addItemToBag('ash_shard',1)){showToast('Bag full · make room before salvaging');sfx.ui();return;}bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');refresh();});controls.appendChild(salvage);}
       row.append(info,controls);list.appendChild(row);
@@ -1469,7 +1476,7 @@ function renderGearAndInventory(){
       if(!isEq){
         addAction('DISCARD STACK',()=>{
           const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
-          const amount=current.qty;bagSlots[i]=null;
+          const amount=current.qty;bagSlots[i]=null;syncRoadsideQuestProgress();
           syncHudBars();renderGearAndInventory();renderCrafting();
           $('item-detail').textContent=`Discarded ${amount>1?amount+' × ':''}${it.name}.`;
           showToast('Discarded '+it.name);sfx.ui('equip');
@@ -2145,11 +2152,8 @@ function harvestOverworldResource(node){
   if(!addItemToBag(itemId,1)){showToast('Bag full');return;}
   overworldHarvested.add(node.id);
   const q=questState.roadsideMaterials;
-  if(q.status==='accepted'){
-    if(node.kind==='tree')q.wood=Math.min(3,q.wood+1);else q.ore=Math.min(3,q.ore+1);
-    if(q.wood>=3&&q.ore>=3)q.status='ready';
-    renderQuests();
-  }
+  syncRoadsideQuestProgress();
+  if(q.status==='accepted'||q.status==='ready')renderQuests();
   syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);
 }
 
