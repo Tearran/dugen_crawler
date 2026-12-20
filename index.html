@@ -883,6 +883,11 @@ const ITEMS={
   waystone_scroll:{id:'waystone_scroll',sellPrice:5,name:'Waypoint Stone',type:'consumable',stackable:true,maxStack:5,icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
 
+// Merchant inventory is declared here; add or remove stock without rewriting trade logic.
+const MERCHANT_STOCK=[
+  {itemId:'dented_iron_dirk',description:'FOR SALE · EQUIPMENT · +2 ATK · NON-STACKABLE'}
+];
+
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
@@ -1256,16 +1261,18 @@ function openMerchantTrade(){
   $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='flex';
   function refresh(){
     $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';
-    const stock=ITEMS.dented_iron_dirk;
-    const stockRow=document.createElement('div');stockRow.className='merchant-row';
-    const stockInfo=document.createElement('div');
-    const stockName=document.createElement('div');stockName.className='merchant-item-name';stockName.textContent=stock.icon+' '+stock.name;
-    const stockMeta=document.createElement('div');stockMeta.className='merchant-item-meta';stockMeta.textContent='FOR SALE · EQUIPMENT · +2 ATK · NON-STACKABLE';
-    stockInfo.append(stockName,stockMeta);
-    const stockControls=document.createElement('div');stockControls.className='merchant-actions';
-    const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
-    buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
-    stockControls.appendChild(buy);stockRow.append(stockInfo,stockControls);list.appendChild(stockRow);
+    MERCHANT_STOCK.forEach(stockEntry=>{
+      const stock=ITEMS[stockEntry.itemId];if(!stock||!Number.isFinite(stock.buyPrice))return;
+      const stockRow=document.createElement('div');stockRow.className='merchant-row';
+      const stockInfo=document.createElement('div');
+      const stockName=document.createElement('div');stockName.className='merchant-item-name';stockName.textContent=stock.icon+' '+stock.name;
+      const stockMeta=document.createElement('div');stockMeta.className='merchant-item-meta';stockMeta.textContent=stockEntry.description||'FOR SALE';
+      stockInfo.append(stockName,stockMeta);
+      const stockControls=document.createElement('div');stockControls.className='merchant-actions';
+      const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
+      buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
+      stockControls.appendChild(buy);stockRow.append(stockInfo,stockControls);list.appendChild(stockRow);
+    });
     const divider=document.createElement('div');divider.className='merchant-item-meta';divider.textContent='YOUR INVENTORY · SELL OR SALVAGE';list.appendChild(divider);
     let count=0;
     bagSlots.forEach((entry,index)=>{
