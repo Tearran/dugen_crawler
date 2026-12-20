@@ -711,16 +711,195 @@ function createCryptEnemies(seed=1,depth=1){
     {name:'Barrow Shade',hp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,color:'#694a6e'},
     {name:'Sanctum Warden',hp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,color:'#9e562a'}
   ];
-  const enemies=[];
-  for(let i=0;i<count;i++){
-    const type=types[i%types.length],scale=1+(depth-1)*0.12;
+  if(depth>=3)types.push({name:'Grave Ravager',hp:54,atk:10,colRad:0.47,aggroRad:5.0,speed:1.45,color:'#a34d38'});
+  if(depth>=5)types.push({name:'Cinder Seer',hp:48,atk:12,colRad:0.40,aggroRad:5.3,speed:1.25,color:'#8b5aa5'});
+  if(depth>=8)types.push({name:'Ashbound Knight',hp:68,atk:13,colRad:0.50,aggroRad:5.0,speed:1.2,color:'#b07a42'});
+  const enemies=[],scale=1+(depth-1)*0.10;
+  const bossDepth=depth%5===0;
+  const eliteDepth=depth%3===0&&!bossDepth;
+  function spawn(type,id,flags={}){
     let wx=0,wy=0,tries=0;
     do{wx=-6.2+rand()*12.4;wy=-6.2+rand()*12.4;tries++;}
-    while(tries<100&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.2||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<1.5)));
-    enemies.push({id:'e'+(i+1),name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*scale),maxHp:Math.round(type.hp*scale),atk:Math.round(type.atk*scale),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color});
+    while(tries<120&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<(flags.isBoss?1.6:2.2)||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<(flags.isBoss?2.0:1.5))));
+    const power=scale*(flags.isBoss?1.0:flags.isElite?1.45:1);
+    enemies.push({id,name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*power),maxHp:Math.round(type.hp*power),atk:Math.round(type.atk*scale*(flags.isBoss?1.2:flags.isElite?1.18:1)),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color,...flags});
+  }
+  for(let i=0;i<count;i++){
+    const type=types[i%types.length];
+    spawn(type,'e'+(i+1),{isElite:eliteDepth&&i===count-1});
+  }
+  if(bossDepth){
+    spawn({name:'Crypt Warden',hp:190,atk:15,colRad:0.56,aggroRad:5.8,speed:1.2,color:'#d08a45'},'boss-'+depth,{isBoss:true});
   }
   return enemies;
 }
+let cryptEnemies=createCryptEnemies();
+
+// Reusable seeded dungeon identity and local level-state persistence.
+// Layout generation is versioned independently from saved progress.
+const DungeonManager=(()=>{
+  const STORAGE_KEY='sanctum-dungeon-save-v1';
+  const GENERATION_VERSION=7;
+  const WORLD_SEED_KEY='sanctum-world-seed-v1';
+  let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
+  let saved={worldSeed:0,levels:{}};
+  function generateLevel(seed,depth){
+    const rand=seededRandom(seed);
+    cryptExit={wx:-5.8,wy:-5.8,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
+    cryptDescend={wx:5.8,wy:5.8,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    // Carve connected rooms and corridors on an integer world grid.
+    cryptFloorCells=new Set();cryptWalls=[];
+    const rooms=[];
+    const carve=(x,y)=>cryptFloorCells.add(cryptCellKey(x,y));
+    function carveRoom(room){
+      for(let x=room.x;x<room.x+room.w;x++)for(let y=room.y;y<room.y+room.h;y++)carve(x,y);
+      rooms.push(room);
+    }
+    function carveCorridor(a,b){
+      let x=a.cx,y=a.cy;
+      const horizontalFirst=rand()<0.5;
+      const horizontal=()=>{while(x!==b.cx){carve(x,y);carve(x,y+1);x+=x<b.cx?1:-1;}};
+      const vertical=()=>{while(y!==b.cy){carve(x,y);carve(x+1,y);y+=y<b.cy?1:-1;}};
+      if(horizontalFirst){horizontal();vertical();}else{vertical();horizontal();}
+      carve(x,y);
+    }
+    carveRoom({x:-9,y:-9,w:6,h:6,cx:-6,cy:-6});
+    for(let i=0;i<4;i++){
+      const w=4+Math.floor(rand()*3),h=4+Math.floor(rand()*3);let room=null;
+      for(let attempt=0;attempt<40&&!room;attempt++){
+        const x=-7+Math.floor(rand()*10),y=-7+Math.floor(rand()*10);
+        const candidate={x,y,w,h,cx:x+Math.floor(w/2),cy:y+Math.floor(h/2)};
+        const overlaps=rooms.some(o=>candidate.x<o.x+o.w+1&&candidate.x+candidate.w+1>o.x&&candidate.y<o.y+o.h+1&&candidate.y+candidate.h+1>o.y)||candidate.x<9&&candidate.x+candidate.w+1>4&&candidate.y<9&&candidate.y+candidate.h+1>4;
+        if(!overlaps&&x+w<=9&&y+h<=9)room=candidate;
+      }
+      if(room)carveRoom(room);
+    }
+    carveRoom({x:4,y:4,w:6,h:6,cx:7,cy:7});
+    for(let i=1;i<rooms.length;i++)carveCorridor(rooms[i-1],rooms[i]);
+    cryptExit={wx:rooms[0].cx,wy:rooms[0].cy,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
+    const lastRoom=rooms[rooms.length-1];
+    cryptDescend={wx:lastRoom.cx,wy:lastRoom.cy,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    // Build thin boundary segments only where walkable floor meets empty space.
+    const wallEdges=new Set();
+    for(const key of cryptFloorCells){
+      const [cx,cy]=key.split(',').map(Number);
+      const edges=[
+        {ax:cx-0.5,ay:cy-0.5,bx:cx-0.5,by:cy+0.5,nx:cx-1,ny:cy},
+        {ax:cx+0.5,ay:cy-0.5,bx:cx+0.5,by:cy+0.5,nx:cx+1,ny:cy},
+        {ax:cx-0.5,ay:cy-0.5,bx:cx+0.5,by:cy-0.5,nx:cx,ny:cy-1},
+        {ax:cx-0.5,ay:cy+0.5,bx:cx+0.5,by:cy+0.5,nx:cx,ny:cy+1}
+      ];
+      for(const edge of edges){
+        const mx=(edge.ax+edge.bx)/2,my=(edge.ay+edge.by)/2;
+        if(cryptFloorCells.has(cryptCellKey(edge.nx,edge.ny)))continue;
+        const key=edge.ax+','+edge.ay+':'+edge.bx+','+edge.by;
+        if(wallEdges.has(key))continue;
+        wallEdges.add(key);
+        cryptWalls.push({...edge,wx:mx,wy:my});
+      }
+    }
+    // Crypt floors are intentionally clear: rooms, corridors, walls, and enemies define the space.
+    cryptPillars=[];cryptRocks=[];
+    cryptEnemies=createCryptEnemies(seed^0x9e3779b9,depth);
+  }
+  function hashSeed(value){
+    let h=2166136261;
+    for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
+    return h>>>0;
+  }
+  function depthSeed(dungeonId,depth){
+    return hashSeed(worldSeed+':'+dungeonId+':'+depth+':'+GENERATION_VERSION);
+  }
+  function readStorage(){
+    try{
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(raw){const parsed=JSON.parse(raw);if(parsed&&parsed.levels)saved=parsed;}
+    }catch(err){console.warn('Dungeon save could not be read.',err);}
+    try{
+      const storedSeed=localStorage.getItem(WORLD_SEED_KEY);
+      worldSeed=storedSeed?Number(storedSeed)>>>0:Math.floor(Math.random()*4294967295)>>>0;
+      if(!storedSeed)localStorage.setItem(WORLD_SEED_KEY,String(worldSeed));
+    }catch(err){worldSeed=hashSeed(Date.now());}
+    if(saved.worldSeed&&saved.worldSeed!==worldSeed)saved={worldSeed,levels:{}};
+    saved.worldSeed=worldSeed;
+  }
+  function levelKey(dungeonId,depth){return dungeonId+':'+depth;}
+  function snapshot(){
+    if(activeDungeon!=='crypt'||!activeDepth)return;
+    const pos=getWorldCoords();
+    saved.levels[levelKey(activeDungeon,activeDepth)]={
+      seed:depthSeed(activeDungeon,activeDepth),generationVersion:GENERATION_VERSION,
+      player:{wx:pos.wx,wy:pos.wy},
+      enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,homeX:e.homeX,homeY:e.homeY,atkCd:e.atkCd}))
+    };
+    saved.worldSeed=worldSeed;
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(saved));}catch(err){console.warn('Dungeon save could not be written.',err);}
+  }
+  function enter(dungeonId,depth,spawnAtDown=false){
+    activeDungeon=dungeonId;activeDepth=depth;
+    const seed=depthSeed(dungeonId,depth);
+    generateLevel(seed,depth);
+    const state=saved.levels[levelKey(dungeonId,depth)];
+    if(state&&state.generationVersion===GENERATION_VERSION){
+      for(const stored of state.enemies||[]){
+        const enemy=cryptEnemies.find(e=>e.id===stored.id);
+        if(enemy)Object.assign(enemy,stored);
+      }
+      return state.player||null;
+    }
+    return null;
+  }
+  readStorage();
+  return {
+    get worldSeed(){return worldSeed;},
+    get depth(){return activeDepth;},
+    get seed(){return activeDungeon?depthSeed(activeDungeon,activeDepth):null;},
+    enter,snapshot,
+    update(dt){if(activeDungeon){autosaveClock+=dt;if(autosaveClock>=5){autosaveClock=0;snapshot();}}},
+    leave(){snapshot();activeDungeon=null;activeDepth=0;autosaveClock=0;}
+  };
+})();
+
+// --- Gear, Inventory, Crafting & Quests ---
+const ITEMS={
+  iron_bascinet:{id:'iron_bascinet',name:'Ash Bascinet',slot:'helm',icon:'🪖',def:3,trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
+  sanctum_crown:{id:'sanctum_crown',name:'Cinder Sallet',slot:'helm',icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
+  ash_greatsword:{id:'ash_greatsword',name:'Ash Greatsword',slot:'weapon',icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
+  ember_flail:{id:'ember_flail',name:'Cinder Mace',slot:'weapon',icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
+  paladin_plate:{id:'paladin_plate',name:'Warden Plate',slot:'armor',icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
+  sanctum_plate:{id:'sanctum_plate',name:'Sanctum Aegis',slot:'armor',icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
+  ember_lantern:{id:'ember_lantern',name:'Ash Lantern',slot:'relic',icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
+  crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
+  ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',desc:'A warm crafting reagent recovered from salvaged equipment.'},
+  crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
+  ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'🔶',desc:'A rare ember crystal recovered from crypt creatures.'},
+  void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'🔴',desc:'A very rare garnet found deep in the crypt.'},
+  ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
+  warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
+  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
+  waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
+};
+
+const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
+const BAG_CAPACITY=24;
+const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
+const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
+let waypointAnchorDepth=0;
+try{waypointAnchorDepth=Math.max(0,Number(localStorage.getItem('sanctum-waypoint-depth-v1'))||0);}catch(_){}
+
+const RECIPES=[
+  {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
+  {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
+  {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
+  {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
+  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
+  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
+  {id:'r_cleaver',outputId:'cinder_cleaver',outputQty:1,icon:'🪓',name:'Cinder Cleaver (T2)',desc:'Tier 2 weapon · +14 ATK.',ashCost:30,shardCost:2,relicCost:0,gemCost:1,unlocked:false,scrollId:'scroll_cinder_cleaver',priceCoins:45},
+  {id:'r_greatsword',outputId:'sanctum_greatsword',outputQty:1,icon:'⚔️',name:'Sanctum Greatsword (T3)',desc:'Tier 3 weapon · +19 ATK.',ashCost:55,shardCost:3,relicCost:2,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_greatsword',priceCoins:95},
+  {id:'r_cuirass',outputId:'cinder_cuirass',outputQty:1,icon:'🛡️',name:'Cinder Cuirass (T2)',desc:'Tier 2 armor · +13 DEF.',ashCost:35,shardCost:2,relicCost:0,gemCost:1,oreCost:1,unlocked:false,scrollId:'scroll_cinder_cuirass',priceCoins:50},
+  {id:'r_regalia',outputId:'sanctum_regalia',outputQty:1,icon:'⚜️',name:'Sanctum Regalia (T3)',desc:'Tier 3 armor · +18 DEF, +3 ATK.',ashCost:60,shardCost:3,relicCost:2,gemCost:1,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_regalia',priceCoins:105}
+];
+
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
 function consumeItem(id,qty){
   let rem=qty;
