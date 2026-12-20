@@ -1575,31 +1575,31 @@ function drawTownSprite(name,x,y,w=96,h=48){
 }
 function drawSpriteAnchorDebug(x,y,label='ANCHOR'){
   ctx.save();
-  // Tile footprint: one 96x48 isometric ground diamond, centered on the world anchor.
+  // Blue diamond is the tile footprint; red cross is its bottom-corner anchor.
   ctx.beginPath();ctx.moveTo(x,y-24);ctx.lineTo(x+48,y);ctx.lineTo(x,y+24);ctx.lineTo(x-48,y);ctx.closePath();
   ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
-  // Exact ground-contact anchor.
+  const ax=x,ay=y+24;
   ctx.strokeStyle='#ff4d5e';ctx.lineWidth=2.2;
-  ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+9,y);ctx.moveTo(x,y-9);ctx.lineTo(x,y+9);ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(ax-9,ay);ctx.lineTo(ax+9,ay);ctx.moveTo(ax,ay-9);ctx.lineTo(ax,ay+9);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ax,ay,2.5,0,Math.PI*2);ctx.fill();
   ctx.font='700 9px monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
-  ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.strokeText(label,x,y-28);
-  ctx.fillStyle='#ff9aa4';ctx.fillText(label,x,y-28);
+  ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.strokeText(label,ax,ay-28);
+  ctx.fillStyle='#ff9aa4';ctx.fillText(label,ax,ay-28);
   ctx.restore();
 }
-function drawTownDecoration(name,centerX,baseY,height){
+function drawTownDecoration(name,centerX,tileY,height){
   const sprite=townSprites[name];
   if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
-  // Crop transparent atlas padding before scaling. The visible artwork,
-  // not the 128px source cell, is aligned to the shared ground-foot anchor.
+  // Overworld prop sprites are grounded at the bottom vertex of their tile diamond.
+  const groundY=tileY+24;
   const crop=getTownTileBounds(townCellIndex(sprite));
   const width=height*(crop.w/crop.h);
-  const dx=Math.round(centerX-width/2),dy=Math.round(baseY-height);
+  const dx=Math.round(centerX-width/2),dy=Math.round(groundY-height);
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(townAtlas,
     sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,
     dx,dy,Math.round(width),Math.round(height));
-  if(alignMode)drawSpriteAnchorDebug(centerX,baseY,name);
+  if(alignMode)drawSpriteAnchorDebug(centerX,tileY,name);
   return true;
 }
 function environmentHash(a,b,salt=0){const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;return n-Math.floor(n);}
