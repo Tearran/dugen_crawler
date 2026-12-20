@@ -860,6 +860,8 @@ const ITEMS={
   crimson_draught:{id:'crimson_draught',name:'Crimson Draught',type:'consumable',icon:'🧪',heal:35,desc:'Restores +35 HP.'},
   ash_shard:{id:'ash_shard',name:'Ember Shard',type:'material',icon:'🔥',desc:'A warm crafting reagent recovered from salvaged equipment.'},
   crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
+  ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'🔶',desc:'A rare ember crystal recovered from crypt creatures.'},
+  void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'🔴',desc:'A very rare garnet found deep in the crypt.'},
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
@@ -2150,8 +2152,11 @@ function updateCryptCombatAndAi(dt){
           if(quest.kills>=2)quest.status='ready';
         }
         const drops=[];
-        if(Math.random()<0.65){addItemToBag('crypt_relic',1);drops.push('Relic');}
-        if(Math.random()<0.55){addItemToBag('ash_shard',1);drops.push('Shard');}
+        const awardDrop=(itemId,label,chance)=>{if(Math.random()<chance&&addItemToBag(itemId,1))drops.push(label);};
+        awardDrop('crypt_relic','Relic',0.65);
+        awardDrop('ash_shard','Shard',0.55);
+        awardDrop('ember_gem','Ember Gem',0.18);
+        awardDrop('void_garnet','Void Garnet',0.06);
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
         showToast(`Defeated ${nearest.name}${drops.length?' · +'+drops.join(', '):''}`);
