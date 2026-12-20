@@ -865,7 +865,7 @@ const ITEMS={
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
-  waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A reusable bound stone. Use it in a crypt to return to town, then use it again in town to return to the same depth.'}
+  waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
@@ -880,7 +880,7 @@ const RECIPES=[
   {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
   {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
-  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'Reusable bound stone. Use in a crypt to return to town, then use again in town to return to that depth.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
+  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
   {id:'r_cleaver',outputId:'cinder_cleaver',outputQty:1,icon:'🪓',name:'Cinder Cleaver (T2)',desc:'Tier 2 weapon · +14 ATK.',ashCost:30,shardCost:2,relicCost:0,gemCost:1,unlocked:false,scrollId:'scroll_cinder_cleaver',priceCoins:45},
   {id:'r_greatsword',outputId:'sanctum_greatsword',outputQty:1,icon:'⚔️',name:'Sanctum Greatsword (T3)',desc:'Tier 3 weapon · +19 ATK.',ashCost:55,shardCost:3,relicCost:2,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_greatsword',priceCoins:95},
@@ -1006,12 +1006,22 @@ function useWaypointStone(){
     try{localStorage.setItem('sanctum-waypoint-depth-v1',String(waypointAnchorDepth));}catch(_){}
     DungeonManager.snapshot();DungeonManager.leave();velX=velY=0;currentFloor='town';
     setWorldCoords(0.8,-7.35);nearTarget=null;syncHudBars();sfx.interact('crypt');
-    showToast('Waypoint bound · Returned to Ashen Crossing');
+    saveGameState();
+    showToast('Waypoint bound · Returned to Ashen Crossing. Use the stone here to return to the crypt.');
     return true;
   }
   if(currentFloor==='town'&&waypointAnchorDepth>0){
-    loadCryptDepth(waypointAnchorDepth,false);syncHudBars();
-    showToast('Waypoint · Cinder Crypt depth '+waypointAnchorDepth);
+    if(getItemCount('waystone_scroll')<1){
+      showToast('The Waypoint Stone is missing.');
+      sfx.ui();return false;
+    }
+    const returnDepth=waypointAnchorDepth;
+    loadCryptDepth(returnDepth,false);
+    consumeItem('waystone_scroll',1);
+    waypointAnchorDepth=0;
+    try{localStorage.removeItem('sanctum-waypoint-depth-v1');}catch(_){}
+    syncHudBars();renderGearAndInventory();saveGameState();
+    showToast('Returned to Cinder Crypt depth '+returnDepth+' · Waypoint Stone consumed');
     return true;
   }
   showToast(currentFloor==='town'?'No crypt waypoint is bound yet. Use the stone inside a crypt first.':'Waypoint stones can only be used in town or a crypt.');
