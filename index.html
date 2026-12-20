@@ -936,7 +936,7 @@ function saveGameState(){
     const pos=getWorldCoords();
     const data={
       version:2,
-      player:{hp:p.hp,ash:p.ash,coins:p.coins,dir:p.dir,wx:pos.wx,wy:pos.wy,floor:currentFloor},
+      player:{hp:p.hp,ash:p.ash,coins:p.coins,dir:p.dir,wx:pos.wx,wy:pos.wy,floor:currentFloor,depth:currentFloor==='crypt'?DungeonManager.depth:0},
       bag:bagSlots.map(slot=>slot?{itemId:slot.itemId,qty:slot.qty}:null),
       equipped:{...equipped},
       quests:{
@@ -985,7 +985,7 @@ function loadGameState(){
   const floor=['town','crypt','overworld'].includes(player.floor)?player.floor:'town';
   if(floor==='overworld')generateOverworld();
   if(floor==='crypt'){
-    const depth=Math.max(1,DungeonManager.depth||1);
+    const depth=Math.max(1,Math.floor(Number(player.depth)||1));
     loadCryptDepth(depth,false);
   }else if(Number.isFinite(player.wx)&&Number.isFinite(player.wy)){
     currentFloor=floor;
