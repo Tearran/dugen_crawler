@@ -676,7 +676,7 @@ let cryptEnemies=createCryptEnemies();
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const STORAGE_KEY='sanctum-dungeon-save-v1';
-  const GENERATION_VERSION=7;
+  const GENERATION_VERSION=8;
   const WORLD_SEED_KEY='sanctum-world-seed-v1';
   let worldSeed=0,activeDungeon=null,activeDepth=0,autosaveClock=0;
   let saved={worldSeed:0,levels:{}};
@@ -700,7 +700,7 @@ const DungeonManager=(()=>{
       if(horizontalFirst){horizontal();vertical();}else{vertical();horizontal();}
       carve(x,y);
     }
-    carveRoom({x:-9,y:-9,w:6,h:6,cx:-6,cy:-6});
+    carveRoom({x:-9,y:-9,w:6,h:6,cx:-9,cy:-9});
     for(let i=0;i<4;i++){
       const w=4+Math.floor(rand()*3),h=4+Math.floor(rand()*3);let room=null;
       for(let attempt=0;attempt<40&&!room;attempt++){
@@ -711,11 +711,10 @@ const DungeonManager=(()=>{
       }
       if(room)carveRoom(room);
     }
-    carveRoom({x:4,y:4,w:6,h:6,cx:7,cy:7});
+    carveRoom({x:4,y:4,w:6,h:6,cx:9,cy:9});
     for(let i=1;i<rooms.length;i++)carveCorridor(rooms[i-1],rooms[i]);
-    cryptExit={wx:rooms[0].cx,wy:rooms[0].cy,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
-    const lastRoom=rooms[rooms.length-1];
-    cryptDescend={wx:lastRoom.cx,wy:lastRoom.cy,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    cryptExit={wx:-9,wy:-9,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
+    cryptDescend={wx:9,wy:9,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
     // Build thin boundary segments only where walkable floor meets empty space.
     const wallEdges=new Set();
     for(const key of cryptFloorCells){
@@ -2397,10 +2396,20 @@ function drawScene(){
   }
 
   if(currentFloor==='crypt'){
+    const drawStair=(pt,stair,near,tint)=>{
+      if(near)ellipse(ctx,pt.x,pt.y+2,34,16,null,'#f0d18a',2);
+      const size=78;
+      if(!drawEnvironmentSprite('underworld_r6_c5',Math.round(pt.x-size/2),Math.round(pt.y-size+14),size,size)){
+        ellipse(ctx,pt.x,pt.y,22,10,'#191620');ellipse(ctx,pt.x,pt.y,17,7.5,null,tint,1.5);
+      }
+      ctx.save();ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle=tint;
+      ctx.fillText(stair===cryptExit?'▲ UP':'▼ DOWN',pt.x,pt.y-size+12);ctx.restore();
+      if(alignMode){drawCircleDebug(stair.wx,stair.wy,stair.colRad,'#fb923c');drawCircleDebug(stair.wx,stair.wy,stair.radius,'#f0d18a99',true);}
+    };
     const ex=worldToScreen(cryptExit.wx,cryptExit.wy),near=nearTarget&&nearTarget.id==='crypt_exit';
-    list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
+    list.push({sortY:ex.y,draw:()=>drawStair(ex,cryptExit,near,'#93c5fd')});
     const dn=worldToScreen(cryptDescend.wx,cryptDescend.wy),nearDown=nearTarget&&nearTarget.id==='crypt_descend';
-    list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
+    list.push({sortY:dn.y,draw:()=>drawStair(dn,cryptDescend,nearDown,'#f0d18a')});
     for(const wall of cryptWalls){
       const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
       // Sort by the wall's actual floor-contact line. The +13 render offset
