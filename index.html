@@ -2226,8 +2226,12 @@ function drawBush(x,y,bs){
 
 function drawRock(x,y,rk){
   const rockName=rk.scale>1.08?'rock_large':rk.scale<0.86?'rock_small':'rock_medium';
-  if(!drawEnvironmentSprite(rockName,x-48*rk.scale,y-96*rk.scale,96*rk.scale,96*rk.scale)){
-    ctx.save();ctx.translate(x,y);ctx.scale(rk.scale,rk.scale);
+  // Resource world coordinate is the collision centre; artwork rests on the
+  // bottom vertex of its 96x48 isometric tile (24 screen px below centre).
+  const groundY=y+24;
+  const spriteDrawn=drawEnvironmentSprite(rockName,x-48*rk.scale,groundY-96*rk.scale,96*rk.scale,96*rk.scale);
+  if(!spriteDrawn){
+    ctx.save();ctx.translate(x,groundY);ctx.scale(rk.scale,rk.scale);
     ellipse(ctx,0,1,13,6,'#09080b88');
     ctx.fillStyle=rk.tint;
     ctx.beginPath();ctx.moveTo(-11,0);ctx.lineTo(-8,-10);ctx.lineTo(1,-13);ctx.lineTo(10,-7);ctx.lineTo(11,0);ctx.closePath();ctx.fill();
@@ -2235,7 +2239,11 @@ function drawRock(x,y,rk){
     ctx.beginPath();ctx.moveTo(-7,-9);ctx.lineTo(1,-12);ctx.lineTo(4,-7);ctx.lineTo(-4,-6);ctx.closePath();ctx.fill();
     ctx.restore();
   }
-  if(alignMode)drawCircleDebug(rk.wx,rk.wy,rk.colRad,'#94a3b8');
+  if(alignMode){
+    // Blue circle = actual collision radius; red cross = visible sprite ground anchor.
+    drawCircleDebug(rk.wx,rk.wy,rk.colRad,'#94a3b8');
+    drawSpriteAnchorDebug(x,y,'ROCK GROUND');
+  }
 }
 
 function drawFauna(x,y,a){
