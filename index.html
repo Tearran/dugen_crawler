@@ -890,6 +890,35 @@ function consumeItem(id,qty){
   }
   return rem===0;
 }
+// Loot is defined once per enemy class; each entry is rolled only once.
+const ENEMY_LOOT={
+  normal:{ash:12,drops:[
+    {itemId:'crypt_relic',chance:0.65},
+    {itemId:'ash_shard',chance:0.55},
+    {itemId:'ember_gem',chance:0.18},
+    {itemId:'void_garnet',chance:0.06}
+  ]},
+  elite:{ash:18,drops:[
+    {itemId:'crypt_relic',chance:0.90},
+    {itemId:'ash_shard',chance:0.75},
+    {itemId:'ember_gem',chance:0.30},
+    {itemId:'void_garnet',chance:0.08}
+  ]},
+  boss:{ash:30,drops:[
+    {itemId:'crypt_relic',chance:1},
+    {itemId:'ember_gem',chance:1},
+    {itemId:'void_garnet',chance:0.65},
+    {itemId:'ash_shard',chance:1}
+  ]}
+};
+function rollEnemyLoot(enemy){
+  const table=enemy.isBoss?ENEMY_LOOT.boss:enemy.isElite?ENEMY_LOOT.elite:ENEMY_LOOT.normal;
+  const drops=[];
+  for(const entry of table.drops){
+    if(Math.random()<entry.chance)drops.push(entry.itemId);
+  }
+  return {ash:table.ash,drops};
+}
 function addItemToBag(itemId,qty=1){
   const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
   if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
@@ -2308,24 +2337,11 @@ function updateCryptCombatAndAi(dt){
           quest.kills=Math.min(2,quest.kills+1);
           if(quest.kills>=2)quest.status='ready';
         }
+        const reward=rollEnemyLoot(nearest);
+        p.ash=Math.min(p.maxAsh,p.ash+reward.ash);
         const drops=[];
-        const awardDrop=(itemId,label,chance)=>{if(Math.random()<chance&&addItemToBag(itemId,1))drops.push(label);};
-        if(nearest.isBoss){
-          p.ash=Math.min(p.maxAsh,p.ash+30);
-          awardDrop('crypt_relic','Relic',1);
-          awardDrop('ember_gem','Ember Gem',1);
-          awardDrop('void_garnet','Void Garnet',0.65);
-          awardDrop('ash_shard','Shard',1);
-        }else{
-          if(nearest.isElite){
-            p.ash=Math.min(p.maxAsh,p.ash+18);
-            awardDrop('crypt_relic','Relic',0.9);
-            awardDrop('ember_gem','Ember Gem',0.3);
-          }else p.ash=Math.min(p.maxAsh,p.ash+12);
-          awardDrop('crypt_relic','Relic',0.65);
-          awardDrop('ash_shard','Shard',0.55);
-          awardDrop('ember_gem','Ember Gem',0.18);
-          awardDrop('void_garnet','Void Garnet',0.06);
+        for(const itemId of reward.drops){
+          if(addItemToBag(itemId,1))drops.push(ITEMS[itemId]?.name||itemId);
         }
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
