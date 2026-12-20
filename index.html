@@ -1287,6 +1287,8 @@ UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
 UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
+$('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
+$('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
 $('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
