@@ -927,6 +927,79 @@ function syncHudBars(){
   $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;if($('coin-stat'))$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
 }
 
+const GAME_SAVE_KEY='sanctum-game-save-v2';
+let gameSaveClock=0;
+function saveGameState(){
+  try{
+    if(currentFloor==='crypt')DungeonManager.snapshot();
+    saveOverworld();
+    const pos=getWorldCoords();
+    const data={
+      version:2,
+      player:{hp:p.hp,ash:p.ash,coins:p.coins,dir:p.dir,wx:pos.wx,wy:pos.wy,floor:currentFloor},
+      bag:bagSlots.map(slot=>slot?{itemId:slot.itemId,qty:slot.qty}:null),
+      equipped:{...equipped},
+      quests:{
+        ashesBelow:{...questState.ashesBelow},
+        roadsideMaterials:{...questState.roadsideMaterials}
+      },
+      waypointDepth:waypointAnchorDepth,
+      savedAt:Date.now()
+    };
+    localStorage.setItem(GAME_SAVE_KEY,JSON.stringify(data));
+    return true;
+  }catch(err){
+    console.warn('Game progress could not be saved.',err);
+    return false;
+  }
+}
+function loadGameState(){
+  let data=null;
+  try{data=JSON.parse(localStorage.getItem(GAME_SAVE_KEY)||'null');}catch(err){console.warn('Game save could not be read.',err);}
+  if(!data||data.version!==2||!data.player)return false;
+  const player=data.player;
+  if(Number.isFinite(player.hp))p.hp=Math.max(0,Math.min(p.maxHp,player.hp));
+  if(Number.isFinite(player.ash))p.ash=Math.max(0,Math.min(p.maxAsh,player.ash));
+  if(Number.isFinite(player.coins))p.coins=Math.max(0,Math.floor(player.coins));
+  if(Number.isInteger(player.dir))p.dir=((player.dir%8)+8)%8;
+  if(Array.isArray(data.bag)){
+    for(let i=0;i<BAG_CAPACITY;i++){
+      const slot=data.bag[i];
+      bagSlots[i]=slot&&ITEMS[slot.itemId]&&Number.isFinite(slot.qty)&&slot.qty>0
+        ?{itemId:slot.itemId,qty:Math.floor(slot.qty)}:null;
+    }
+  }
+  if(data.equipped&&typeof data.equipped==='object'){
+    for(const slot of Object.keys(equipped)){
+      const itemId=data.equipped[slot];
+      if(itemId===null||itemId===undefined)equipped[slot]=null;
+      else if(ITEMS[itemId]&&ITEMS[itemId].slot===slot)equipped[slot]=itemId;
+    }
+  }
+  for(const key of ['ashesBelow','roadsideMaterials']){
+    const savedQuest=data.quests&&data.quests[key];
+    if(savedQuest&&typeof savedQuest==='object')Object.assign(questState[key],savedQuest);
+  }
+  waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
+  try{localStorage.setItem('sanctum-waypoint-depth-v1',String(waypointAnchorDepth));}catch(_){}
+  const floor=['town','crypt','overworld'].includes(player.floor)?player.floor:'town';
+  if(floor==='overworld')generateOverworld();
+  if(floor==='crypt'){
+    const depth=Math.max(1,DungeonManager.depth||1);
+    loadCryptDepth(depth,false);
+  }else if(Number.isFinite(player.wx)&&Number.isFinite(player.wy)){
+    currentFloor=floor;
+    setWorldCoords(player.wx,player.wy);
+  }else currentFloor=floor;
+  const edgeRecipe=RECIPES.find(r=>r.id==='warden_edge');
+  if(edgeRecipe&&questState.roadsideMaterials.status==='complete')edgeRecipe.unlocked=true;
+  saveCoins();
+  syncHudBars();renderGearAndInventory();renderQuests();
+  return true;
+}
+addEventListener('pagehide',saveGameState);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGameState();});
+
 function useWaypointStone(){
   if(currentFloor==='crypt'){
     waypointAnchorDepth=DungeonManager.depth;
@@ -1875,12 +1948,17 @@ function loadCryptDepth(depth,spawnAtDown=false){
   velX=velY=0;currentFloor='crypt';
   // Load the generated layout and saved enemy progress, but always arrive at
   // the stairs. The player position is deliberately not restored on transitions.
-  DungeonManager.enter('crypt',depth);
+  const savedPosition=DungeonManager.enter('crypt',depth);
   const stair=spawnAtDown?cryptDescend:cryptExit;
-  // Place the player directly on the portal; normal movement collision takes
-  // over on the next frame.
-  p.x=(stair.wx-stair.wy)*48;
-  p.y=(stair.wx+stair.wy)*24;
+  // Restore the saved position when re-entering a previously visited depth.
+  // New depths and explicit downward transitions still arrive at the stairs.
+  if(!spawnAtDown&&savedPosition&&Number.isFinite(savedPosition.wx)&&Number.isFinite(savedPosition.wy)){
+    p.x=(savedPosition.wx-savedPosition.wy)*48;
+    p.y=(savedPosition.wx+savedPosition.wy)*24;
+  }else{
+    p.x=(stair.wx-stair.wy)*48;
+    p.y=(stair.wx+stair.wy)*24;
+  }
   nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
@@ -2670,7 +2748,7 @@ function frame(t){
   if(hud&&hud.style.display!=='none')hud.textContent=`PLAYER ${currentFloor.toUpperCase()} · WX ${loc.wx.toFixed(2)} · WY ${loc.wy.toFixed(2)}`;
 
   try{
-    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);
+    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);gameSaveClock+=dt;if(gameSaveClock>=3){gameSaveClock=0;saveGameState();}
     let ax=stick.x,ay=stick.y;
     if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
     if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
@@ -2712,7 +2790,9 @@ function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
 addEventListener('keyup',e=>keys[e.key]=false);
-beginOpening();
+const restoredGame=loadGameState();
+if(!restoredGame)beginOpening();
+else{try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){} }
 requestAnimationFrame(frame);
 })();
 </script></body></html>
