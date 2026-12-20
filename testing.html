@@ -890,7 +890,17 @@ const ITEMS={
   iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   ember_gem:{id:'ember_gem',name:'Ember Gem',type:'material',icon:'💎',desc:'Warm facet stone found in crypt chests; prized by the Cinder Forge.'},
   void_garnet:{id:'void_garnet',name:'Void Garnet',type:'material',icon:'♦️',desc:'Dark crypt gem that sharpens steel and fuels relic crafting.'},
-  waystone_scroll:{id:'waystone_scroll',name:'Waystone',type:'consumable',icon:'🌀',desc:'Craft-only consumable waystone: in the crypt, opens a two-way portal to town; in town, returns to your anchored crypt depth.'}
+  waystone_scroll:{id:'waystone_scroll',name:'Waystone',type:'consumable',icon:'🌀',desc:'Craft-only consumable waystone: in the crypt, opens a two-way portal to town; in town, returns to your anchored crypt depth.'},
+  ash_dirk:{id:'ash_dirk',name:'Ash Dirk',slot:'weapon',tier:1,icon:'🗡️',atk:6,bladeCol:'#94a3b8',desc:'Tier 1 · +6 ATK · Fast starter blade.'},
+  cinder_cleaver:{id:'cinder_cleaver',name:'Cinder Cleaver',slot:'weapon',tier:2,icon:'🪓',atk:14,bladeCol:'#fb923c',desc:'Tier 2 · +14 ATK · Heavy ember-forged chopper.'},
+  sanctum_greatsword:{id:'sanctum_greatsword',name:'Sanctum Greatsword',slot:'weapon',tier:3,icon:'⚔️',atk:19,bladeCol:'#fde68a',desc:'Tier 3 · +19 ATK · Reliquary blade.'},
+  ash_brigandine:{id:'ash_brigandine',name:'Ash Brigandine',slot:'armor',tier:1,icon:'🦺',def:5,trimCol:'#9ca3af',desc:'Tier 1 · +5 DEF · Riveted cloth & iron.'},
+  cinder_cuirass:{id:'cinder_cuirass',name:'Cinder Cuirass',slot:'armor',tier:2,icon:'🛡️',def:13,trimCol:'#f59e0b',desc:'Tier 2 · +13 DEF · Tempered forge plate.'},
+  sanctum_regalia:{id:'sanctum_regalia',name:'Sanctum Regalia',slot:'armor',tier:3,icon:'⚜️',def:18,atk:3,trimCol:'#fde68a',desc:'Tier 3 · +18 DEF, +3 ATK · Masterwork armor.'},
+  scroll_cinder_cleaver:{id:'scroll_cinder_cleaver',name:'Recipe: Cinder Cleaver',type:'recipe',recipeId:'r_cleaver',icon:'📜',desc:'Teaches Torin: Cinder Cleaver (Needs 30 Ash + 2 Ember Shard + 1 Ember Gem).'},
+  scroll_sanctum_greatsword:{id:'scroll_sanctum_greatsword',name:'Recipe: Sanctum Greatsword',type:'recipe',recipeId:'r_greatsword',icon:'📜',desc:'Teaches Torin: Sanctum Greatsword (Needs 55 Ash + 3 Ember Shard + 2 Crypt Relic + 1 Void Garnet).'},
+  scroll_cinder_cuirass:{id:'scroll_cinder_cuirass',name:'Recipe: Cinder Cuirass',type:'recipe',recipeId:'r_cuirass',icon:'📜',desc:'Teaches Torin: Cinder Cuirass (Needs 35 Ash + 2 Ember Shard + 1 Ember Gem + 1 Iron Ore).'},
+  scroll_sanctum_regalia:{id:'scroll_sanctum_regalia',name:'Recipe: Sanctum Regalia',type:'recipe',recipeId:'r_regalia',icon:'📜',desc:'Teaches Torin: Sanctum Regalia (Needs 60 Ash + 3 Ember Shard + 2 Crypt Relic + 1 Ember Gem + 1 Void Garnet).'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
@@ -904,7 +914,11 @@ const RECIPES=[
   {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
   {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'Craft-only two-way portal between town and your anchored crypt depth.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
-  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false}
+  {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
+  {id:'r_cleaver',outputId:'cinder_cleaver',outputQty:1,icon:'🪓',name:'Cinder Cleaver (T2)',desc:'Tier 2 weapon · +14 ATK.',ashCost:30,shardCost:2,relicCost:0,gemCost:1,unlocked:false,scrollId:'scroll_cinder_cleaver',priceCoins:45},
+  {id:'r_greatsword',outputId:'sanctum_greatsword',outputQty:1,icon:'⚔️',name:'Sanctum Greatsword (T3)',desc:'Tier 3 weapon · +19 ATK.',ashCost:55,shardCost:3,relicCost:2,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_greatsword',priceCoins:95},
+  {id:'r_cuirass',outputId:'cinder_cuirass',outputQty:1,icon:'🛡️',name:'Cinder Cuirass (T2)',desc:'Tier 2 armor · +13 DEF.',ashCost:35,shardCost:2,relicCost:0,gemCost:1,oreCost:1,unlocked:false,scrollId:'scroll_cinder_cuirass',priceCoins:50},
+  {id:'r_regalia',outputId:'sanctum_regalia',outputQty:1,icon:'⚜️',name:'Sanctum Regalia (T3)',desc:'Tier 3 armor · +18 DEF, +3 ATK.',ashCost:60,shardCost:3,relicCost:2,gemCost:1,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_regalia',priceCoins:105}
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -917,11 +931,19 @@ function consumeItem(id,qty){
   return rem===0;
 }
 function addItemToBag(itemId,qty=1){
-  const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
-  if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
-  const empty=bagSlots.findIndex(s=>s===null);
-  if(empty!==-1){bagSlots[empty]={itemId,qty};return true;}
-  return false;
+  const item=ITEMS[itemId];
+  const isGear=Boolean(item&&item.slot);
+  if(!isGear){
+    const idx=bagSlots.findIndex(s=>s&&s.itemId===itemId);
+    if(idx!==-1){bagSlots[idx].qty+=qty;return true;}
+  }
+  const count=isGear?Math.max(1,qty):1;
+  for(let n=0;n<count;n++){
+    const empty=bagSlots.findIndex(s=>s===null);
+    if(empty===-1)return false;
+    bagSlots[empty]={itemId,qty:1};
+  }
+  return true;
 }
 function getCombatStats(){
   let atk=6,def=4;
@@ -1016,19 +1038,66 @@ function beginOpening(){
     }}
   ]);
 }
+function openBlacksmithShop(){
+  const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions');
+  dialog.classList.add('merchant-mode');
+  $('quest-dialog-kicker').textContent='ASHEN CROSSING · CINDER FORGE';
+  $('quest-dialog-title').textContent='Torin’s Recipe Scrolls';
+  $('quest-dialog-text').textContent='Buy a recipe scroll to unlock it at the forge. Each scroll lists the exact materials Torin needs to craft the weapon or armor.';
+  $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='flex';
+  const scrollRecipes=RECIPES.filter(r=>r.scrollId);
+  function refresh(){
+    $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';
+    list.innerHTML='';
+    for(const r of scrollRecipes){
+      const scrollItem=ITEMS[r.scrollId];
+      const mats=[r.ashCost&&`${r.ashCost} Ash`,r.shardCost&&`${r.shardCost} Ember Shard`,r.relicCost&&`${r.relicCost} Crypt Relic`,r.gemCost&&`${r.gemCost} Ember Gem`,r.garnetCost&&`${r.garnetCost} Void Garnet`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+      const owned=r.unlocked||getItemCount(r.scrollId)>0;
+      const row=document.createElement('div');row.className='merchant-row';
+      const info=document.createElement('div');
+      const name=document.createElement('div');name.className='merchant-item-name';name.textContent=`${scrollItem.icon} ${scrollItem.name}`;
+      const meta=document.createElement('div');meta.className='merchant-item-meta';meta.textContent=`${r.desc} · Needs: ${mats}`;
+      info.append(name,meta);
+      const controls=document.createElement('div');controls.className='merchant-actions';
+      const buy=document.createElement('button');
+      buy.className='sell';
+      if(owned){buy.textContent=r.unlocked?'LEARNED':'IN BAG';buy.disabled=true;}
+      else{
+        buy.textContent=`BUY · ${r.priceCoins} COINS`;
+        buy.disabled=p.coins<r.priceCoins;
+        buy.addEventListener('click',()=>{
+          if(p.coins<r.priceCoins)return;
+          if(!addItemToBag(r.scrollId,1)){showToast('Bag full');return;}
+          p.coins-=r.priceCoins;saveCoins();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast(`Bought ${scrollItem.name}`);refresh();
+        });
+      }
+      controls.appendChild(buy);
+      row.append(info,controls);list.appendChild(row);
+    }
+  }
+  refresh();
+  actions.innerHTML='';
+  const forgeTab=document.createElement('button');forgeTab.textContent='OPEN FORGE';
+  forgeTab.addEventListener('click',()=>{closeQuestDialog();UI.open('bag');setBagTab('forge');});
+  const close=document.createElement('button');close.className='primary';close.textContent='LEAVE FORGE';close.addEventListener('click',closeQuestDialog);
+  actions.append(forgeTab,close);
+  dialog.classList.add('open');
+}
 function talkToBlacksmith(){
   const q=questState.roadsideMaterials;
+  const actions=[{label:'RECIPE SCROLLS',primary:true,run:()=>{closeQuestDialog();openBlacksmithShop();}}];
+  let body='Welcome to the Cinder Forge. I can sell you recipe scrolls showing the exact materials needed for progressive weapons and armor.';
   if(q.status==='available'){
-    openQuestDialog('The Road Beyond','The old south bridge is passable again, but the meadow beyond has useful timber and iron. Bring me 3 Ashwood and 3 Iron Ore. The materials will let me teach you a new blade pattern.',[
-      {label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: The Road Beyond');sfx.ui('equip');}},
-      {label:'NOT NOW',run:closeQuestDialog}]);
+    body+='\n\nAlso, the meadow beyond has useful timber and iron—bring me 3 Ashwood and 3 Iron Ore to unlock Warden’s Edge.';
+    actions.push({label:'ACCEPT QUEST',run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: The Road Beyond');sfx.ui('equip');}});
   }else if(q.status==='accepted'){
-    openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+    body+=`\n\nQuest progress: ${q.wood}/3 Ashwood · ${q.ore}/3 Iron Ore.`;
   }else if(q.status==='ready'){
-    openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and Coins.',[
-      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
-      {label:'LATER',run:closeQuestDialog}]);
-  }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+    body+='\n\nYou brought the materials for Warden’s Edge!';
+    actions.push({label:'UNLOCK WARDEN’S EDGE',run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}});
+  }
+  actions.push({label:'CLOSE',run:closeQuestDialog});
+  openQuestDialog('Torin · Blacksmith',body,actions);
 }
 
 function merchantSellPrice(item){if(item.slot)return Math.max(8,(item.atk||0)*2+(item.def||0)*2+8);if(item.type==='material')return item.id==='crypt_relic'?12:item.id==='iron_ore'?5:item.id==='ashwood'?3:6;if(item.type==='consumable')return 5;return 3;}
@@ -1217,6 +1286,15 @@ function renderGearAndInventory(){
           syncHudBars();renderGearAndInventory();sfx.interact('crypt');
           showToast(`Recalled to Cinder Crypt · Depth ${targetDepth}`);
           $('item-detail').textContent=`Recalled to Depth ${targetDepth}.`;
+          return;
+        }
+        if(it.type==='recipe'){
+          const rec=RECIPES.find(r=>r.id===it.recipeId);
+          if(rec&&rec.unlocked){showToast('Recipe already known');return;}
+          if(rec)rec.unlocked=true;
+          if(--entry.qty<=0)bagSlots[i]=null;
+          syncHudBars();renderCrafting();sfx.ui('equip');showToast(`Learned ${it.name}`);$('item-detail').textContent=`Learned ${it.name} — Torin can now forge it.`;
+          renderGearAndInventory();
           return;
         }
         if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
