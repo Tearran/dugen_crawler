@@ -2213,7 +2213,7 @@ WorldTriggers.register({
     return Math.hypot(dx,dy)/d.triggerPadding;
   },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:d.btnLabel||'ENTER',sound:d.sound,type:b.type};},
-  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.fullAsh)p.ash=p.maxAsh;if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='blacksmith'){UI.open('bag');setBagTab('forge');return;}if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.fullAsh)p.ash=p.maxAsh;if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
 });
 WorldTriggers.register({
   id:'town-gate',floor:'town',targets:()=>[townGate],range:item=>item.radius,
