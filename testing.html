@@ -682,8 +682,8 @@ const DungeonManager=(()=>{
   let saved={worldSeed:0,levels:{}};
   function generateLevel(seed,depth){
     const rand=seededRandom(seed);
-    cryptExit={wx:-5.8,wy:-5.8,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
-    cryptDescend={wx:5.8,wy:5.8,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    cryptExit={wx:-5.8,wy:-5.8,radius:1.45,colRad:0.45,label:depth===1?'Archway to Ashen Crossing':'Upper Archway',action:depth===1?'Return to Ashen Crossing':'Ascend one depth'};
+    cryptDescend={wx:5.8,wy:5.8,radius:1.45,colRad:0.45,label:'Lower Archway',action:'Descend to depth '+(depth+1)};
     // Carve connected rooms and corridors on an integer world grid.
     cryptFloorCells=new Set();cryptWalls=[];
     const rooms=[];
@@ -749,8 +749,8 @@ const DungeonManager=(()=>{
       carveCorridor({cx:bestA[0],cy:bestA[1]},{cx:bestB[0],cy:bestB[1]});
       reachable=collectReachable();
     }
-    cryptExit={wx:-8.5,wy:-8.5,radius:1.45,colRad:0.45,label:depth===1?'Stairs to Ashen Crossing':'Stairs Up',action:depth===1?'Return to Ashen Crossing':'Ascend one level'};
-    cryptDescend={wx:8.5,wy:8.5,radius:1.45,colRad:0.45,label:'Stairs Down',action:'Descend to depth '+(depth+1)};
+    cryptExit={wx:-8.5,wy:-8.5,radius:1.45,colRad:0.45,label:depth===1?'Archway to Ashen Crossing':'Upper Archway',action:depth===1?'Return to Ashen Crossing':'Ascend one depth'};
+    cryptDescend={wx:8.5,wy:8.5,radius:1.45,colRad:0.45,label:'Lower Archway',action:'Descend to depth '+(depth+1)};
     // Build thin boundary segments only where walkable floor meets empty space.
     const wallEdges=new Set();
     for(const key of cryptFloorCells){
@@ -2435,71 +2435,64 @@ function drawScene(){
     const drawStair=(pt,stair,near,tint)=>{
       const isDown=stair===cryptDescend;
       ctx.save();
-      // Isometric stone stairwell with visible steps going down or up.
-      const steps=6;
-      const stepW=34,stepD=14,stepDrop=isDown?4.5:-3.8;
-      // Outer recessed stone frame
+      // Diablo-style arched wall portal / sunken crypt archway (no floor hole).
+      const archW=52,archH=54,baseY=pt.y+8;
+
+      // Ground threshold slab (subtle stone lip, not a pit)
+      ellipse(ctx,pt.x,baseY+2,34,13,'#35303e',near?'#f0d18a':'#6b6278',near?2:1.2);
+
+      // Outer stone archway frame
+      ctx.fillStyle='#2a2533';
+      ctx.strokeStyle=near?'#f0d18a':'#7b718a';
+      ctx.lineWidth=near?2.2:1.5;
       ctx.beginPath();
-      ctx.moveTo(pt.x,pt.y-stepD);
-      ctx.lineTo(pt.x+stepW,pt.y);
-      ctx.lineTo(pt.x,pt.y+stepD);
-      ctx.lineTo(pt.x-stepW,pt.y);
+      ctx.moveTo(pt.x-archW/2,baseY);
+      ctx.lineTo(pt.x-archW/2,baseY-archH*0.58);
+      ctx.arc(pt.x,baseY-archH*0.58,archW/2,Math.PI,0,false);
+      ctx.lineTo(pt.x+archW/2,baseY);
       ctx.closePath();
-      ctx.fillStyle=isDown?'#110f16':'#1f1c26';
       ctx.fill();
-      ctx.strokeStyle=near?'#f0d18a':'#6d6577';
-      ctx.lineWidth=near?2.2:1.4;
       ctx.stroke();
 
-      // Side cheek walls so the stairwell reads as 3D masonry
-      ctx.fillStyle='#3b3644';
-      ctx.beginPath();
-      ctx.moveTo(pt.x-stepW,pt.y);
-      ctx.lineTo(pt.x,pt.y+stepD);
-      ctx.lineTo(pt.x,pt.y+stepD+(isDown?14:6));
-      ctx.lineTo(pt.x-stepW,pt.y+(isDown?14:6));
-      ctx.closePath();ctx.fill();
-
-      ctx.fillStyle='#2a2632';
-      ctx.beginPath();
-      ctx.moveTo(pt.x+stepW,pt.y);
-      ctx.lineTo(pt.x,pt.y+stepD);
-      ctx.lineTo(pt.x,pt.y+stepD+(isDown?14:6));
-      ctx.lineTo(pt.x+stepW,pt.y+(isDown?14:6));
-      ctx.closePath();ctx.fill();
-
-      // Individual treads descending into darkness (DOWN) or ascending into light (UP)
-      for(let i=0;i<steps;i++){
-        const t=i/(steps-1);
-        const yOff=isDown?(t*stepD*0.85+i*2.2):((1-t)*stepD*0.85-i*2.1);
-        const wScale=isDown?(1-t*0.32):(0.72+t*0.28);
-        const treadW=stepW*0.82*wScale;
-        const treadH=stepD*0.42*wScale;
-        const shade=isDown
-          ?Math.round(118-t*74)
-          :Math.round(88+t*62);
-        const riserShade=Math.max(24,shade-28);
-        // Step riser
-        ctx.fillStyle=`rgb(${riserShade},${riserShade-4},${riserShade+6})`;
-        ctx.fillRect(pt.x-treadW*0.72,pt.y-treadH+yOff+3,treadW*1.44,4);
-        // Step tread
-        ctx.fillStyle=`rgb(${shade},${shade-3},${shade+8})`;
-        ctx.beginPath();
-        ctx.moveTo(pt.x,pt.y-treadH+yOff);
-        ctx.lineTo(pt.x+treadW,pt.y+yOff);
-        ctx.lineTo(pt.x,pt.y+treadH+yOff);
-        ctx.lineTo(pt.x-treadW,pt.y+yOff);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle='rgba(20,17,26,0.65)';
-        ctx.lineWidth=1;
-        ctx.stroke();
+      // Inner recessed doorway / passage (darker for deeper descent, warmer/amber for return)
+      const innerW=archW*0.66,innerH=archH*0.52;
+      const grad=ctx.createLinearGradient(pt.x,baseY-archH,pt.x,baseY);
+      if(isDown){
+        grad.addColorStop(0,'#09070d');
+        grad.addColorStop(0.7,'#171320');
+        grad.addColorStop(1,'#2c1f24');
+      }else{
+        grad.addColorStop(0,'#1f1a26');
+        grad.addColorStop(0.65,'#4a3726');
+        grad.addColorStop(1,'#8c6638');
       }
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.moveTo(pt.x-innerW/2,baseY);
+      ctx.lineTo(pt.x-innerW/2,baseY-innerH*0.55);
+      ctx.arc(pt.x,baseY-innerH*0.55,innerW/2,Math.PI,0,false);
+      ctx.lineTo(pt.x+innerW/2,baseY);
+      ctx.closePath();
+      ctx.fill();
 
-      if(near)ellipse(ctx,pt.x,pt.y+2,40,17,null,'#f0d18a',2);
+      // Keystone & side lintel accents
+      ctx.fillStyle=isDown?'#9e562a':'#d6b46c';
+      ctx.beginPath();
+      ctx.moveTo(pt.x-6,baseY-archH+2);
+      ctx.lineTo(pt.x+6,baseY-archH+2);
+      ctx.lineTo(pt.x+4,baseY-archH+13);
+      ctx.lineTo(pt.x-4,baseY-archH+13);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle brazier / ember glow beside the arch
+      const glowCol=isDown?'rgba(255,140,56,0.22)':'rgba(240,209,138,0.20)';
+      ellipse(ctx,pt.x,baseY-innerH*0.45,innerW*0.65,innerH*0.6,glowCol);
+
+      // Label above arch
       ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle=tint;
       ctx.shadowColor='#08070b';ctx.shadowBlur=4;
-      ctx.fillText(isDown?'▼ DOWN':'▲ UP',pt.x,pt.y-(isDown?24:42));
+      ctx.fillText(isDown?'DEPTH ▼':'ASCEND ▲',pt.x,baseY-archH-7);
       ctx.restore();
       if(alignMode){drawCircleDebug(stair.wx,stair.wy,stair.colRad,'#fb923c');drawCircleDebug(stair.wx,stair.wy,stair.radius,'#f0d18a99',true);}
     };
