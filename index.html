@@ -1395,10 +1395,21 @@ function renderGearAndInventory(){
         if(--entry.qty<=0)bagSlots[i]=null;
         syncHudBars();sfx.ui('equip');showToast(`Used ${it.name}`);$('item-detail').textContent=`${it.name}: ${it.desc}`;
       }else if(it.slot){
-        const prev=equipped[it.slot];equipped[it.slot]=it.id;
-        if(--entry.qty<=0)bagSlots[i]=null;
-        if(prev&&prev!==it.id)addItemToBag(prev,1);
-        selectedSlot=it.slot;syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);$('item-detail').textContent=`${it.name}: ${it.desc}`;
+        const prev=equipped[it.slot];
+        if(prev===it.id){
+          sfx.ui();$('item-detail').textContent=`${it.name} is already equipped.`;
+        }else{
+          // Only replace equipped gear after safely returning the old item.
+          const oldEntry={...entry};
+          if(--entry.qty<=0)bagSlots[i]=null;
+          if(prev&&!addItemToBag(prev,1)){
+            bagSlots[i]=oldEntry;
+            sfx.ui();showToast('No room to swap equipment');$('item-detail').textContent='Make room in your bag before changing equipment.';
+          }else{
+            equipped[it.slot]=it.id;
+            selectedSlot=it.slot;syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);$('item-detail').textContent=`${it.name}: ${it.desc}`;
+          }
+        }
       }else{sfx.ui();$('item-detail').textContent=`${it.name} (×${entry.qty}): ${it.desc}`;}
       const detail=$('item-detail');
       if(bagSlots[i]&&bagSlots[i].itemId===it.id){
