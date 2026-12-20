@@ -711,13 +711,25 @@ function createCryptEnemies(seed=1,depth=1){
     {name:'Barrow Shade',hp:36,atk:8,colRad:0.42,aggroRad:4.6,speed:1.5,color:'#694a6e'},
     {name:'Sanctum Warden',hp:46,atk:9,colRad:0.46,aggroRad:4.8,speed:1.35,color:'#9e562a'}
   ];
-  const enemies=[];
-  for(let i=0;i<count;i++){
-    const type=types[i%types.length],scale=1+(depth-1)*0.12;
+  if(depth>=3)types.push({name:'Grave Ravager',hp:54,atk:10,colRad:0.47,aggroRad:5.0,speed:1.45,color:'#a34d38'});
+  if(depth>=5)types.push({name:'Cinder Seer',hp:48,atk:12,colRad:0.40,aggroRad:5.3,speed:1.25,color:'#8b5aa5'});
+  if(depth>=8)types.push({name:'Ashbound Knight',hp:68,atk:13,colRad:0.50,aggroRad:5.0,speed:1.2,color:'#b07a42'});
+  const enemies=[],scale=1+(depth-1)*0.10;
+  const bossDepth=depth%5===0;
+  const eliteDepth=depth%3===0&&!bossDepth;
+  function spawn(type,id,flags={}){
     let wx=0,wy=0,tries=0;
     do{wx=-6.2+rand()*12.4;wy=-6.2+rand()*12.4;tries++;}
-    while(tries<100&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<2.2||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<1.5)));
-    enemies.push({id:'e'+(i+1),name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*scale),maxHp:Math.round(type.hp*scale),atk:Math.round(type.atk*scale),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color});
+    while(tries<120&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<(flags.isBoss?1.6:2.2)||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<(flags.isBoss?2.0:1.5)));
+    const power=scale*(flags.isBoss?1.0:flags.isElite?1.45:1);
+    enemies.push({id,name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*power),maxHp:Math.round(type.hp*power),atk:Math.round(type.atk*scale*(flags.isBoss?1.2:flags.isElite?1.18:1)),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color,...flags});
+  }
+  for(let i=0;i<count;i++){
+    const type=types[Math.floor(rand()*types.length)];
+    spawn(type,'e'+(i+1),{isElite:eliteDepth&&i===count-1});
+  }
+  if(bossDepth){
+    spawn({name:'Crypt Warden',hp:190,atk:15,colRad:0.56,aggroRad:5.8,speed:1.2,color:'#d08a45'},'boss-'+depth,{isBoss:true});
   }
   return enemies;
 }
@@ -2244,13 +2256,26 @@ function updateCryptCombatAndAi(dt){
         }
         const drops=[];
         const awardDrop=(itemId,label,chance)=>{if(Math.random()<chance&&addItemToBag(itemId,1))drops.push(label);};
-        awardDrop('crypt_relic','Relic',0.65);
-        awardDrop('ash_shard','Shard',0.55);
-        awardDrop('ember_gem','Ember Gem',0.18);
-        awardDrop('void_garnet','Void Garnet',0.06);
+        if(nearest.isBoss){
+          p.ash=Math.min(p.maxAsh,p.ash+30);
+          awardDrop('crypt_relic','Relic',1);
+          awardDrop('ember_gem','Ember Gem',1);
+          awardDrop('void_garnet','Void Garnet',0.65);
+          awardDrop('ash_shard','Shard',1);
+        }else{
+          if(nearest.isElite){
+            p.ash=Math.min(p.maxAsh,p.ash+18);
+            awardDrop('crypt_relic','Relic',0.9);
+            awardDrop('ember_gem','Ember Gem',0.3);
+          }else p.ash=Math.min(p.maxAsh,p.ash+12);
+          awardDrop('crypt_relic','Relic',0.65);
+          awardDrop('ash_shard','Shard',0.55);
+          awardDrop('ember_gem','Ember Gem',0.18);
+          awardDrop('void_garnet','Void Garnet',0.06);
+        }
         syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
-        showToast(`Defeated ${nearest.name}${drops.length?' · +'+drops.join(', '):''}`);
+        showToast(`Defeated ${nearest.name}${nearest.isBoss?' · BOSS DEFEATED':''}${drops.length?' · +'+drops.join(', '):''}`);
       }
     }
   }
@@ -2428,20 +2453,28 @@ function drawCryptPillar(x,y,pt){
 
 function drawEnemy(x,y,e){
   const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
-  ellipse(ctx,x,y+2,16,7,'#09070ba8');
-  if(inRing)ellipse(ctx,x,y+2,22,10,null,'#f0d18a',1.5);
+  const size=e.isBoss?1.32:e.isElite?1.12:0.95;
+  ellipse(ctx,x,y+2,e.isBoss?24:16,e.isBoss?11:7,'#09070ba8');
+  if(e.isBoss)ellipse(ctx,x,y-22,31,37,null,'#e6a34a',2.5);
+  else if(e.isElite)ellipse(ctx,x,y-22,24,29,null,'#c084fc',1.8);
+  if(inRing)ellipse(ctx,x,y+2,e.isBoss?30:22,e.isBoss?14:10,null,'#f0d18a',1.5);
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
     ctx.save();
     if(e.hitFlash>0)ctx.filter='brightness(1.8)';
-    drawSpriteCharacter(ctx,x,y+2,0.95,e.dir??2,e.moving,e.walkPhase,swingProg,(e.dir??2)*(Math.PI/4),false);
+    drawSpriteCharacter(ctx,x,y+2,size,e.dir??2,e.moving,e.walkPhase,swingProg,(e.dir??2)*(Math.PI/4),false);
     ctx.restore();
   }else{
-    ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10,y-14,20,14);
-    ctx.fillStyle='#ffb74d';ctx.fillRect(x-5,y-25,3,3);ctx.fillRect(x+2,y-25,3,3);
+    ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12*size,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10*size,y-14*size,20*size,14*size);
+    ctx.fillStyle='#ffb74d';ctx.fillRect(x-5*size,y-25*size,3*size,3*size);ctx.fillRect(x+2*size,y-25*size,3*size,3*size);
   }
-  const bw=28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp));
-  ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,y-72,bw,4);ctx.fillStyle='#d9483b';ctx.fillRect(x-bw/2,y-72,bw*pct,4);
+  const bw=e.isBoss?52:e.isElite?38:28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp)),barY=e.isBoss?y-92:y-72;
+  ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,barY,bw,e.isBoss?6:4);
+  ctx.fillStyle=e.isBoss?'#e6a34a':e.isElite?'#a78bfa':'#d9483b';ctx.fillRect(x-bw/2,barY,bw*pct,e.isBoss?6:4);
+  if(e.isBoss||e.isElite){
+    ctx.save();ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillStyle=e.isBoss?'#f4c779':'#d8b4fe';ctx.shadowColor='#000';ctx.shadowBlur=3;
+    ctx.fillText(e.isBoss?'CRYPT WARDEN':e.name.toUpperCase(),x,barY-5);ctx.restore();
+  }
   if(alignMode)drawCircleDebug(e.wx,e.wy,e.colRad,'#f87171');
 }
 
