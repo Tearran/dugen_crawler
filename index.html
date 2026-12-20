@@ -614,7 +614,7 @@ const BUILDING_DEFS={
   town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'ASH replenished (+10)',ash:10},
   chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Ember blessing (Full HP)',fullHeal:true,sound:'blessing'},
   house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
-  portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.25,name:'Waygate',action:'The waygate is dormant'}
+  portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.55,name:'Waygate',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt',entersCrypt:true}
 };
 
 const bridgeTune={ox:0,oy:52,scale:0.72};
@@ -1863,7 +1863,7 @@ function enterCrypt(){loadCryptDepth(1,false);}
 function exitCrypt(){
   const depth=DungeonManager.depth;
   if(depth>1){DungeonManager.snapshot();loadCryptDepth(depth-1,true);return;}
-  DungeonManager.leave();velX=velY=0;currentFloor='town';setWorldCoords(cryptHatch.wx,cryptHatch.wy+1.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');
+  DungeonManager.leave();velX=velY=0;currentFloor='town';setWorldCoords(0.8,-7.35);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');
 }
 function descendCrypt(){const next=DungeonManager.depth+1;DungeonManager.snapshot();loadCryptDepth(next,false);}
 
@@ -1910,8 +1910,8 @@ WorldTriggers.register({
     const dy=Math.max(0,Math.abs(wy-b.wy)-d.footprintHalfD);
     return Math.hypot(dx,dy)/d.triggerPadding;
   },
-  describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:'ENTER',sound:d.sound,type:b.type};},
-  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
+  describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:d.btnLabel||'ENTER',sound:d.sound,type:b.type};},
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
 });
 WorldTriggers.register({
   id:'town-gate',floor:'town',targets:()=>[townGate],range:item=>item.radius,
@@ -1927,11 +1927,6 @@ WorldTriggers.register({
   id:'overworld-resource',floor:'overworld',targets:()=>overworldResources.filter(n=>!overworldHarvested.has(n.id)),range:1.25,
   describe:n=>({id:n.id,label:n.kind==='tree'?'Ashwood Tree':'Iron Outcrop',action:'Gather '+(n.kind==='tree'?'Ashwood':'Iron Ore'),btnLabel:n.kind==='tree'?'GATHER':'MINE',resource:n}),
   activate:n=>harvestOverworldResource(n)
-});
-WorldTriggers.register({
-  id:'crypt-hatch',floor:'town',targets:()=>[cryptHatch],range:item=>item.radius,
-  describe:()=>({id:'crypt_hatch',label:'Crypt Descent',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt'}),
-  activate:()=>WorldLocations.travel('ashen-crossing.crypt-entrance')
 });
 WorldTriggers.register({
   id:'ash-well',floor:'town',targets:()=>[wellPos],range:item=>item.radius,
@@ -2541,10 +2536,74 @@ function drawScene(){
   }
 
   if(currentFloor==='crypt'){
+    const drawStair=(pt,stair,near,tint)=>{
+      const isDown=stair===cryptDescend;
+      ctx.save();
+      // Diablo-style arched wall portal / sunken crypt archway (no floor hole).
+      const archW=52,archH=54,baseY=pt.y+8;
+
+      // Ground threshold slab (subtle stone lip, not a pit)
+      ellipse(ctx,pt.x,baseY+2,34,13,'#35303e',near?'#f0d18a':'#6b6278',near?2:1.2);
+
+      // Outer stone archway frame
+      ctx.fillStyle='#2a2533';
+      ctx.strokeStyle=near?'#f0d18a':'#7b718a';
+      ctx.lineWidth=near?2.2:1.5;
+      ctx.beginPath();
+      ctx.moveTo(pt.x-archW/2,baseY);
+      ctx.lineTo(pt.x-archW/2,baseY-archH*0.58);
+      ctx.arc(pt.x,baseY-archH*0.58,archW/2,Math.PI,0,false);
+      ctx.lineTo(pt.x+archW/2,baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner recessed doorway / passage (darker for deeper descent, warmer/amber for return)
+      const innerW=archW*0.66,innerH=archH*0.52;
+      const grad=ctx.createLinearGradient(pt.x,baseY-archH,pt.x,baseY);
+      if(isDown){
+        grad.addColorStop(0,'#09070d');
+        grad.addColorStop(0.7,'#171320');
+        grad.addColorStop(1,'#2c1f24');
+      }else{
+        grad.addColorStop(0,'#1f1a26');
+        grad.addColorStop(0.65,'#4a3726');
+        grad.addColorStop(1,'#8c6638');
+      }
+      ctx.fillStyle=grad;
+      ctx.beginPath();
+      ctx.moveTo(pt.x-innerW/2,baseY);
+      ctx.lineTo(pt.x-innerW/2,baseY-innerH*0.55);
+      ctx.arc(pt.x,baseY-innerH*0.55,innerW/2,Math.PI,0,false);
+      ctx.lineTo(pt.x+innerW/2,baseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Keystone & side lintel accents
+      ctx.fillStyle=isDown?'#9e562a':'#d6b46c';
+      ctx.beginPath();
+      ctx.moveTo(pt.x-6,baseY-archH+2);
+      ctx.lineTo(pt.x+6,baseY-archH+2);
+      ctx.lineTo(pt.x+4,baseY-archH+13);
+      ctx.lineTo(pt.x-4,baseY-archH+13);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle brazier / ember glow beside the arch
+      const glowCol=isDown?'rgba(255,140,56,0.22)':'rgba(240,209,138,0.20)';
+      ellipse(ctx,pt.x,baseY-innerH*0.45,innerW*0.65,innerH*0.6,glowCol);
+
+      // Label above arch
+      ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillStyle=tint;
+      ctx.shadowColor='#08070b';ctx.shadowBlur=4;
+      ctx.fillText(isDown?'DEPTH ▼':'ASCEND ▲',pt.x,baseY-archH-7);
+      ctx.restore();
+      if(alignMode){drawCircleDebug(stair.wx,stair.wy,stair.colRad,'#fb923c');drawCircleDebug(stair.wx,stair.wy,stair.radius,'#f0d18a99',true);}
+    };
     const ex=worldToScreen(cryptExit.wx,cryptExit.wy),near=nearTarget&&nearTarget.id==='crypt_exit';
-    list.push({sortY:ex.y,draw:()=>{if(near)ellipse(ctx,ex.x,ex.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,ex.x,ex.y,22,10,'#191620');ellipse(ctx,ex.x,ex.y,17,7.5,null,'#93c5fd',1.5);if(alignMode){drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.colRad,'#fb923c');drawCircleDebug(cryptExit.wx,cryptExit.wy,cryptExit.radius,'#f0d18a99',true);}}});
+    list.push({sortY:ex.y,draw:()=>drawStair(ex,cryptExit,near,'#93c5fd')});
     const dn=worldToScreen(cryptDescend.wx,cryptDescend.wy),nearDown=nearTarget&&nearTarget.id==='crypt_descend';
-    list.push({sortY:dn.y,draw:()=>{if(nearDown)ellipse(ctx,dn.x,dn.y+1,28,13,null,'#f0d18a',2);ellipse(ctx,dn.x,dn.y,22,10,'#191620');ellipse(ctx,dn.x,dn.y,17,7.5,null,'#f0d18a',1.5);if(alignMode){drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.colRad,'#fb923c');drawCircleDebug(cryptDescend.wx,cryptDescend.wy,cryptDescend.radius,'#f0d18a99',true);}}});
+    list.push({sortY:dn.y,draw:()=>drawStair(dn,cryptDescend,nearDown,'#f0d18a')});
     for(const wall of cryptWalls){
       const a=worldToScreen(wall.ax,wall.ay),b=worldToScreen(wall.bx,wall.by);
       // Sort by the wall's actual floor-contact line. The +13 render offset
@@ -2569,8 +2628,6 @@ function drawScene(){
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
     const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
     list.push({sortY:gate.y+8,draw:()=>drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale)});
-    const h=worldToScreen(cryptHatch.wx,cryptHatch.wy),hNear=nearTarget&&nearTarget.id==='crypt_hatch';
-    list.push({sortY:h.y,draw:()=>{if(hNear)ellipse(ctx,h.x,h.y+1,30,14,null,'#f0d18a',2);ellipse(ctx,h.x,h.y,24,11,'#141118');ellipse(ctx,h.x,h.y,19,8.5,null,'#c084fc',1.8);if(alignMode){drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.colRad,'#fb923c');drawCircleDebug(cryptHatch.wx,cryptHatch.wy,cryptHatch.radius,'#f0d18a99',true);}}});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
     list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);if(!drawTownDecoration('overworld_r8_c5',w.x,w.y,96)){ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);}if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
   }
