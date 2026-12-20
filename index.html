@@ -1189,7 +1189,7 @@ function getQuestEntries(){
   const roadText={available:'Not accepted',accepted:`${r.wood}/3 Ashwood · ${r.ore}/3 Iron Ore`,ready:'Return to Torin',complete:'Recipe unlocked'};
   const progress=q.status==='available'?0:q.status==='complete'?2:q.kills;
   return [
-    {id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt and defeat two creatures. Return to him when the crypt is clear.',reward:'+40 Coins from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status},
+    {id:'ashes-below',title:'Ashes Below',desc:'Aldric asks you to enter the Cinder Crypt, defeat two creatures, and return to him.',reward:'+40 Coins from Aldric',cur:progress,max:2,prog:statusText[q.status],status:q.status},
     {id:'roadside-materials',title:'The Road Beyond',desc:'Help Torin gather 3 Ashwood and 3 Iron Ore from the Ashen Meadow, then return to the blacksmith.',reward:'Unlocks the Warden’s Edge recipe',cur:Math.min(3,r.wood)+Math.min(3,r.ore),max:6,prog:roadText[r.status],status:r.status}
   ];
 }
