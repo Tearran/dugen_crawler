@@ -30,9 +30,9 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .quest-mini-sub{font-size:10px;color:#b8a582;margin-top:2px;font-variant-numeric:tabular-nums}
 
 /* Top-right Settings Sprocket */
-#opt-btn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);width:48px;height:48px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#3a3242f0,#17141af2);border:1.5px solid #b5975c;color:#f3e4c3;font-size:21px;box-shadow:0 5px 14px #000b;cursor:pointer;touch-action:manipulation;z-index:12;padding:0}
-#opt-btn:active{transform:scale(.94);border-color:#f0d18a}
-#opt-btn.active{border-color:#f0d18a;background:radial-gradient(circle at 35% 30%,#5a4729,#241d14)}
+#opt-btn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;color:#f3e4c3d9;font-size:22px;text-shadow:0 2px 6px #000d;box-shadow:none;cursor:pointer;touch-action:manipulation;z-index:12;padding:0;opacity:.85}
+#opt-btn:active{transform:scale(.92);opacity:1}
+#opt-btn.active{color:#ffe6a6;opacity:1}
 
 /* Lower-right round thumb cluster */
 #hud-controls{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 138px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;z-index:11}
@@ -254,7 +254,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <div class="btn-row">
     <button id="quick-heal" type="button" aria-label="Use healing potion" title="Quick heal">🧪<span id="quick-heal-count">×0</span></button>
     <button id="bag-btn" class="hud-btn" type="button" aria-label="Bag &amp; Gear">🎒</button>
-    <button id="map-btn" class="hud-btn" type="button" aria-label="World Map" title="World Map">🗺️</button>
+    
   </div>
 </div>
 
@@ -366,19 +366,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
 </div>
 
-<!-- Regional world map -->
-<div id="world-map-drawer" class="panel-drawer" role="dialog" aria-label="World Map" aria-modal="true">
-  <div class="drawer-head"><span class="drawer-title">🗺️ WORLD MAP</span><button id="close-world-map" class="close-btn" type="button" aria-label="Close world map">✕</button></div>
-  <div id="world-map-body" class="drawer-body">
-    <div id="minimap-wrap"><div class="section-label" style="margin-bottom:2px">LOCAL RADAR</div><canvas id="minimap" width="132" height="132"></canvas></div>
-    <div class="map-note">Known places and their connections. Unexplored locations remain hidden until discovered.</div>
-    <div id="world-map-legend"><span>◆ Settlement</span><span>◆ Adventure</span><span>◆ Dungeon</span></div>
-    <div id="world-map-surface" class="map-layer"></div>
-    <div id="world-map-underground" class="map-layer"></div>
-    <div class="map-note">The map shows regional relationships. Enter nearby places through their physical entrances.</div>
-  </div>
-</div>
-
 <div id="move-tool-popup" class="move-tool-popup" role="dialog" aria-label="Structure move tool" aria-hidden="true">
   <div class="move-tool-head">
     <div><strong>Structure Move Tool</strong><span>Adjust position and size</span></div>
@@ -460,7 +447,6 @@ const GameEvents=(()=>{
 })();
 
 const canvas=$('game'),ctx=canvas.getContext('2d');
-const miniCanvas=$('minimap'),mctx=miniCanvas.getContext('2d');
 const hudMiniCanvas=$('hud-minimap'),hctx=hudMiniCanvas?hudMiniCanvas.getContext('2d'):null;
 const dollCanvas=$('doll-canvas'),dctx=dollCanvas.getContext('2d');
 const joy=$('joy'),knob=$('knob'),tipEl=$('tip'),toastEl=$('toast'),zoneEl=$('zone'),interactBtn=$('interact-btn');
@@ -1247,10 +1233,10 @@ const UI=(()=>{
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
 UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
-UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 if($('hud-minimap-wrap')){
+  $('hud-minimap-wrap').style.cursor='default';
+  $('hud-minimap-wrap').title='Live Radar';
   $('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
-  $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
 }
 $('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -2465,7 +2451,7 @@ function drawScene(){
     const zoneLabel=currentFloor==='crypt'?'CRYPT D'+DungeonManager.depth:currentFloor==='overworld'?'MEADOW':'CROSSING';
     $('hud-loc-pill').textContent=`${zoneLabel} · ${Math.round(locNow.wx)},${Math.round(locNow.wy)}`;
   }
-  if(UI.isOpen('world-map'))renderRadarToCanvas(miniCanvas,mctx);
+
 }
 
 function frame(t){
