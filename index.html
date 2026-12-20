@@ -1573,6 +1573,20 @@ function drawTownSprite(name,x,y,w=96,h=48){
   if(!sprite)return false;
   return drawTownAtlasCell(townCellIndex(sprite),x,y,w,h);
 }
+function drawSpriteAnchorDebug(x,y,label='ANCHOR'){
+  ctx.save();
+  // Tile footprint: one 96x48 isometric ground diamond, centered on the world anchor.
+  ctx.beginPath();ctx.moveTo(x,y-24);ctx.lineTo(x+48,y);ctx.lineTo(x,y+24);ctx.lineTo(x-48,y);ctx.closePath();
+  ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.4;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+  // Exact ground-contact anchor.
+  ctx.strokeStyle='#ff4d5e';ctx.lineWidth=2.2;
+  ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+9,y);ctx.moveTo(x,y-9);ctx.lineTo(x,y+9);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();
+  ctx.font='700 9px monospace';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.lineWidth=3;ctx.strokeStyle='#111';ctx.strokeText(label,x,y-28);
+  ctx.fillStyle='#ff9aa4';ctx.fillText(label,x,y-28);
+  ctx.restore();
+}
 function drawTownDecoration(name,centerX,baseY,height){
   const sprite=townSprites[name];
   if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
@@ -1585,6 +1599,7 @@ function drawTownDecoration(name,centerX,baseY,height){
   ctx.drawImage(townAtlas,
     sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,
     dx,dy,Math.round(width),Math.round(height));
+  if(alignMode)drawSpriteAnchorDebug(centerX,baseY,name);
   return true;
 }
 function environmentHash(a,b,salt=0){const n=Math.sin((a+salt)*127.1+(b-salt)*311.7)*43758.5453123;return n-Math.floor(n);}
@@ -2176,6 +2191,7 @@ function drawStructureSprite(name,x,y,w,h){
   if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth&&sprite){
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,x-w/2,y-h,w,h);
+    if(alignMode)drawSpriteAnchorDebug(x,y,name);
     return true;
   }
   // Procedural fallback remains attached to the same ground anchor.
