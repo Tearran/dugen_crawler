@@ -626,7 +626,7 @@ const townLandmarks=[
 const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
-  {wx:-0.8,wy:-7.2,type:'chapel',scale:1.0},{wx:2.2,wy:7.0,type:'house',scale:1.0},
+  {wx:-8.0,wy:-4.5,type:'chapel',scale:1.0},{wx:2.2,wy:7.0,type:'house',scale:1.0},
   {wx:0.8,wy:-9.0,type:'portal',scale:1.0}
 ];
 
@@ -862,20 +862,23 @@ const ITEMS={
   crypt_relic:{id:'crypt_relic',name:'Crypt Relic',type:'material',icon:'💠',desc:'Crypt drop for forge recipes.'},
   ashwood:{id:'ashwood',name:'Ashwood',type:'material',icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',name:'Warden’s Edge',slot:'weapon',icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
-  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'}
+  iron_ore:{id:'iron_ore',name:'Iron Ore',type:'material',icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
+  waystone_scroll:{id:'waystone_scroll',name:'Waypoint Stone',type:'consumable',icon:'🪨',waystone:true,desc:'A reusable bound stone. Use it in a crypt to return to town, then use it again in town to return to the same depth.'}
 };
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
+let waypointAnchorDepth=0;
+try{waypointAnchorDepth=Math.max(0,Number(localStorage.getItem('sanctum-waypoint-depth-v1'))||0);}catch(_){}
 
 const RECIPES=[
   {id:'r1',outputId:'crimson_draught',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
   {id:'r2',outputId:'ember_flail',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
   {id:'r3',outputId:'sanctum_plate',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
-  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'Craft-only two-way portal between town and your anchored crypt depth.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
+  {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'Reusable bound stone. Use in a crypt to return to town, then use again in town to return to that depth.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
   {id:'r_cleaver',outputId:'cinder_cleaver',outputQty:1,icon:'🪓',name:'Cinder Cleaver (T2)',desc:'Tier 2 weapon · +14 ATK.',ashCost:30,shardCost:2,relicCost:0,gemCost:1,unlocked:false,scrollId:'scroll_cinder_cleaver',priceCoins:45},
   {id:'r_greatsword',outputId:'sanctum_greatsword',outputQty:1,icon:'⚔️',name:'Sanctum Greatsword (T3)',desc:'Tier 3 weapon · +19 ATK.',ashCost:55,shardCost:3,relicCost:2,garnetCost:1,unlocked:false,scrollId:'scroll_sanctum_greatsword',priceCoins:95},
@@ -920,6 +923,24 @@ function syncHudBars(){
   if($('atk-stat'))$('atk-stat').textContent=`ATK ${atk}`;if($('def-stat'))$('def-stat').textContent=`DEF ${def}`;
   $('drawer-atk').textContent=`ATK ${atk}`;$('drawer-def').textContent=`DEF ${def}`;
   $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;if($('coin-stat'))$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
+}
+
+function useWaypointStone(){
+  if(currentFloor==='crypt'){
+    waypointAnchorDepth=DungeonManager.depth;
+    try{localStorage.setItem('sanctum-waypoint-depth-v1',String(waypointAnchorDepth));}catch(_){}
+    DungeonManager.snapshot();DungeonManager.leave();velX=velY=0;currentFloor='town';
+    setWorldCoords(0.8,-7.35);nearTarget=null;syncHudBars();sfx.interact('crypt');
+    showToast('Waypoint bound · Returned to Ashen Crossing');
+    return true;
+  }
+  if(currentFloor==='town'&&waypointAnchorDepth>0){
+    loadCryptDepth(waypointAnchorDepth,false);syncHudBars();
+    showToast('Waypoint · Cinder Crypt depth '+waypointAnchorDepth);
+    return true;
+  }
+  showToast(currentFloor==='town'?'No crypt waypoint is bound yet. Use the stone inside a crypt first.':'Waypoint stones can only be used in town or a crypt.');
+  sfx.ui();return false;
 }
 
 function useQuickHeal(){
@@ -1162,7 +1183,8 @@ function renderGearAndInventory(){
     el.className='inv-slot'+(isEq?' equipped':'');
     el.innerHTML=`<div class="inv-top"><span class="inv-icon">${it.icon}</span><span class="inv-qty">×${entry.qty}</span></div><div class="inv-name">${it.name}</div><div class="inv-meta">${isEq?'EQUIPPED':(it.slot?it.slot.toUpperCase():(it.type==='material'?'MAT':'USE'))}</div>`;
     el.addEventListener('click',()=>{
-      if(it.type==='consumable'){
+      if(it.waystone){useWaypointStone();$('item-detail').textContent=`${it.name}: ${it.desc}`;}
+      else if(it.type==='consumable'){
         if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
         if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
         if(--entry.qty<=0)bagSlots[i]=null;
