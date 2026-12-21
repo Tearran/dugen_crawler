@@ -853,7 +853,7 @@ const DungeonManager=(()=>{
     get isCleared(){return activeDungeon==='crypt'&&cryptEnemies.length>0&&cryptEnemies.every(e=>e.hp<=0);},
     enter,snapshot,
     update(dt){},
-    leave(){snapshot();activeDungeon=null;activeDepth=0;autosaveClock=0;}
+    leave(){snapshot();activeDungeon=null;activeDepth=0;}
   };
 })();
 
@@ -2108,8 +2108,10 @@ const WorldLocations=(()=>{
     travel(id){
       const link=connections.get(id);
       if(!link||!locations.has(link.from)||!locations.has(link.to)){console.warn('Unknown world connection:',id);return false;}
+      saveGameState();
       this.discover(link.to);
       link.activate();
+      saveGameState();
       return true;
     },
     list(){return [...locations.values()];}
