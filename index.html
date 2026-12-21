@@ -549,6 +549,7 @@ const sfx=(()=>{
     prompt:()=>tone('sine',520,780,0.09,0.045),
     ui:(k='click')=>tone(k==='equip'?'triangle':'sine',k==='equip'?420:620,k==='equip'?660:480,0.07,0.05),
     discovery:()=>{tone('sine',660,880,0.12,0.065);tone('sine',880,1180,0.16,0.065,0.11);tone('triangle',1180,1480,0.2,0.05,0.24);},
+    promotion:()=>{tone('triangle',392,523,0.22,0.075);tone('triangle',523,659,0.22,0.075,0.18);tone('sine',659,784,0.28,0.07,0.36);tone('triangle',784,1047,0.42,0.08,0.56);tone('sine',1047,1318,0.55,0.06,0.82);},
     swing:(hit=true)=>tone(hit?'sawtooth':'triangle',hit?260:190,hit?68:85,0.11,hit?0.075:0.045),
     interact,
     setMuted(m){muted=Boolean(m);$('sfx-toggle').textContent=muted?'OFF':'ON';$('sfx-toggle').classList.toggle('active',!muted);if(!muted)tone('sine',520,780,0.09,0.045);return muted;},
@@ -943,7 +944,29 @@ const PROGRESSION_DISCOVERIES={
   medicine:{discipline:'medicine',name:'Medicine',description:'You have learned the basics of preparing remedies.'},
   trading:{discipline:'trading',name:'Trading',description:'You have learned the basics of buying and selling goods.'}
 };
-const progressionState={discoveries:[],activities:{},notice:''};
+const progressionState={discoveries:[],activities:{},notice:'',guildRank:'none',guildRankAcknowledged:false};
+const GUILD_RANKS={
+  none:{name:'Unranked',depth:0,hpBonus:0,defBonus:0},
+  initiate:{name:'Initiate',depth:5,hpBonus:12,defBonus:3},
+  adventurer:{name:'Adventurer',depth:10,hpBonus:24,defBonus:6},
+  veteran:{name:'Veteran',depth:15,hpBonus:36,defBonus:9},
+  warden:{name:'Warden',depth:20,hpBonus:48,defBonus:12}
+};
+const GUILD_RANK_ORDER=['none','initiate','adventurer','veteran','warden'];
+function getGuildRank(){return GUILD_RANKS[progressionState.guildRank]||GUILD_RANKS.none;}
+function grantGuildRankForClear(depth){
+  const earned=GUILD_RANK_ORDER.filter(id=>GUILD_RANKS[id].depth>0&&depth>=GUILD_RANKS[id].depth).pop();
+  if(!earned||GUILD_RANK_ORDER.indexOf(earned)<=GUILD_RANK_ORDER.indexOf(progressionState.guildRank))return false;
+  const previousMax=p.maxHp;
+  progressionState.guildRank=earned;progressionState.guildRankAcknowledged=false;
+  const rank=getGuildRank();
+  p.maxHp=100+rank.hpBonus;
+  p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-previousMax));
+  progressionState.notice='GUILD RANK · '+rank.name.toUpperCase();
+  showToast('GUILD PROMOTION · '+rank.name.toUpperCase());
+  sfx.promotion();syncHudBars();renderQuests();saveGameState();
+  return true;
+}
 function hasProgressionDiscovery(id){return progressionState.discoveries.includes(id);}
 function discoverProgression(id,quiet=false){
   const def=PROGRESSION_DISCOVERIES[id];if(!def||hasProgressionDiscovery(id))return false;
@@ -967,7 +990,8 @@ function recordProgressionActivity(activity,amount=1){
 function renderProgression(){
   const host=$('progression-list');if(!host)return;
   const order=['gathering','woodworking','ore_processing','smithing','combat','salvage','medicine','trading'];
-  host.innerHTML=order.map(id=>{
+  const rank=getGuildRank();
+  host.innerHTML='<div class="qlog-card done"><div class="qlog-top"><span>Guild Standing · '+rank.name+'</span><span class="qlog-badge">'+(rank.depth?'DEPTH '+rank.depth:'UNRANKED')+'</span></div><div class="qlog-desc">Permanent guild advancement: +'+rank.hpBonus+' maximum HP · +'+rank.defBonus+' DEF.</div></div>'+order.map(id=>{
     const def=PROGRESSION_DISCIPLINES[id];
     const unlocked=Object.keys(PROGRESSION_DISCOVERIES).some(key=>PROGRESSION_DISCOVERIES[key].discipline===id&&hasProgressionDiscovery(key));
     const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0),0);
@@ -1122,7 +1146,7 @@ const DamageVolumes=(()=>{
 })();
 
 function getCombatStats(){
-  let atk=6,def=4;
+  let atk=6,def=4+getGuildRank().defBonus;
   for(const k of Object.keys(equipped)){const it=equipped[k]&&ITEMS[equipped[k]];if(it){atk+=it.atk||0;def+=it.def||0;}}
   return {atk,def};
 }
@@ -1159,7 +1183,7 @@ function saveGameState(){
         ashesBelow:{...questState.ashesBelow},
         roadsideMaterials:{...questState.roadsideMaterials}
       },
-      progression:{discoveries:[...progressionState.discoveries],activities:{...progressionState.activities}},
+      progression:{guildRank:progressionState.guildRank,guildRankAcknowledged:progressionState.guildRankAcknowledged,discoveries:[...progressionState.discoveries],activities:{...progressionState.activities}},
       waypointDepth:waypointAnchorDepth,
       world:{
         dungeon:DungeonManager.exportState(),
@@ -1180,6 +1204,10 @@ function loadGameState(){
   try{data=JSON.parse(localStorage.getItem(GAME_SAVE_KEY)||'null');}catch(err){console.warn('Game save could not be read.',err);}
   if(!data||data.version!==3||!data.player)return false;
   const player=data.player;
+  const savedRank=data.progression&&data.progression.guildRank;
+  progressionState.guildRank=GUILD_RANKS[savedRank]?savedRank:'none';
+  progressionState.guildRankAcknowledged=data.progression&&data.progression.guildRankAcknowledged===true;
+  p.maxHp=100+getGuildRank().hpBonus;
   DungeonManager.restore(data.world&&data.world.dungeon);
   savedOverworldHarvested=Array.isArray(data.world&&data.world.overworldHarvested)?data.world.overworldHarvested.filter(id=>typeof id==='string'):[];
   savedResourceHarvested=Array.isArray(data.world&&data.world.resourceHarvested)?data.world.resourceHarvested.filter(id=>typeof id==='string'):[];
@@ -1389,6 +1417,14 @@ function openMerchantTrade(traderId='bram'){
 }
 
 function talkToWarden(){
+  const rank=getGuildRank();
+  if(rank.depth>0&&!progressionState.guildRankAcknowledged){
+    openQuestDialog('Guild Promotion · '+rank.name,'Your achievement in the Cinder Crypt has been recognised. The guild grants you the title of '+rank.name+'. Your advancement has been recorded, and the guild will see that your training reflects your new standing.\n\nPermanent benefits: +'+rank.hpBonus+' maximum HP and +'+rank.defBonus+' DEF.',[
+      {label:'ACKNOWLEDGE TITLE',primary:true,run:()=>{progressionState.guildRankAcknowledged=true;saveGameState();closeQuestDialog();showToast('Guild standing recorded · '+rank.name);sfx.ui('equip');}},
+      {label:'LATER',run:closeQuestDialog}
+    ]);
+    return;
+  }
   const q=questState.ashesBelow;
   if(q.status==='available'){
     openQuestDialog('A Warden’s Request',
@@ -2615,7 +2651,7 @@ function updateCryptCombatAndAi(dt){
         saveGameState();syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
         const floorJustCleared=DungeonManager.isCleared;
-        if(floorJustCleared)DungeonManager.snapshot();
+        if(floorJustCleared){DungeonManager.snapshot();grantGuildRankForClear(DungeonManager.depth);}
         showToast(floorJustCleared
           ? `Depth ${DungeonManager.depth} CLEARED · ${nearest.name} defeated${drops.length?' · +'+drops.join(', '):''}`
           : `Defeated ${nearest.name}${nearest.isBoss?' · BOSS DEFEATED':''}${drops.length?' · +'+drops.join(', '):''}`);
