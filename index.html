@@ -582,7 +582,7 @@ function saveOverworldTileGroups(){try{localStorage.setItem(OVERWORLD_TILE_STORA
 
 let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set(),overworldChunks=new Set(),savedOverworldHarvested=[];
 let resourceTiles=new Map(),resourceNodes=[],resourceHarvested=new Set(),savedResourceHarvested=[];
-let resourceSeed=1,resourceHarvested=new Set(),savedResourceHarvested=[];
+let resourceSeed=1;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
 function saveCoins(){return saveGameState();}
