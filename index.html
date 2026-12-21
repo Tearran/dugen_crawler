@@ -581,6 +581,7 @@ let overworldTileGroups=(()=>{
 function saveOverworldTileGroups(){try{localStorage.setItem(OVERWORLD_TILE_STORAGE,JSON.stringify(overworldTileGroups));}catch(err){console.warn('Floor tile settings could not be saved.',err);}}
 
 let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set(),overworldChunks=new Set(),savedOverworldHarvested=[];
+let resourceTiles=new Map(),resourceNodes=[],resourceHarvested=new Set(),savedResourceHarvested=[];
 let resourceSeed=1,resourceHarvested=new Set(),savedResourceHarvested=[];
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
@@ -1162,7 +1163,7 @@ function saveGameState(){
       waypointDepth:waypointAnchorDepth,
       world:{
         dungeon:DungeonManager.exportState(),
-        overworldHarvested:[...overworldHarvested],resourceHarvested:[...overworldHarvested],
+        overworldHarvested:[...overworldHarvested],resourceHarvested:[...resourceHarvested],
         discovered:WorldLocations.exportDiscovery()
       },
       savedAt:Date.now()
@@ -2086,7 +2087,7 @@ function resolveCircleWalls(x,y,r,walls){
 
 function resolveWorldCollisions(wx,wy){
   if(currentFloor==='resource'){
-    let x=Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,wx)),y=Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,wy));const blockers=overworldResources.filter(n=>!overworldHarvested.has(n.id)).map(n=>({x:n.wx,y:n.wy,r:n.colRad}));const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,blockers);return {wx:Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,pushed.x)),wy:Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,pushed.y))};
+    let x=Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,wx)),y=Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,wy));const blockers=resourceNodes.filter(n=>!resourceHarvested.has(n.id)).map(n=>({x:n.wx,y:n.wy,r:n.colRad}));const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,blockers);return {wx:Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,pushed.x)),wy:Math.max(-RESOURCE_BOUND,Math.min(RESOURCE_BOUND,pushed.y))};
   }
   if(currentFloor==='overworld'){
     let x=wx,y=wy;
@@ -2146,10 +2147,10 @@ function setWorldCoords(wx,wy){const r=resolveWorldCollisions(wx,wy);p.x=(r.wx-r
 function hashWorldSeed(value){let h=2166136261;for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function generateResourceArea(){
   resourceSeed=hashWorldSeed(DungeonManager.worldSeed+':ashen_resource_meadow:1');
-  overworldTiles.clear();overworldResources=[];overworldHarvested=new Set(savedResourceHarvested);
+  resourceTiles.clear();resourceNodes=[];resourceHarvested=new Set(savedResourceHarvested);
   const rand=seededRandom(resourceSeed);
-  for(let x=-RESOURCE_BOUND;x<=RESOURCE_BOUND;x++)for(let y=-RESOURCE_BOUND;y<=RESOURCE_BOUND;y++)overworldTiles.set(x+','+y,{path:Math.abs(x)<1.25||Math.abs(y+8)<1.2,ground:rand()});
-  for(let i=0;i<42;i++){const wx=-8.8+rand()*17.6,wy=-8.8+rand()*17.6;if(Math.hypot(wx-resourceSpawn.wx,wy-resourceSpawn.wy)<2.8||Math.hypot(wx-resourceReturn.wx,wy-resourceReturn.wy)<2.2||Math.abs(wx)<1.6)continue;const roll=rand(),kind=roll<0.58?'tree':roll<0.82?'herb':'rock';overworldResources.push({wx,wy,kind,id:'resource:'+i,colRad:kind==='tree'?0.38:kind==='rock'?0.32:0.18,scale:0.9+rand()*0.35});}
+  for(let x=-RESOURCE_BOUND;x<=RESOURCE_BOUND;x++)for(let y=-RESOURCE_BOUND;y<=RESOURCE_BOUND;y++)resourceTiles.set(x+','+y,{path:Math.abs(x)<1.25||Math.abs(y+8)<1.2,ground:rand()});
+  for(let i=0;i<42;i++){const wx=-8.8+rand()*17.6,wy=-8.8+rand()*17.6;if(Math.hypot(wx-resourceSpawn.wx,wy-resourceSpawn.wy)<2.8||Math.hypot(wx-resourceReturn.wx,wy-resourceReturn.wy)<2.2||Math.abs(wx)<1.6)continue;const roll=rand(),kind=roll<0.58?'tree':roll<0.82?'herb':'rock';resourceNodes.push({wx,wy,kind,id:'resource:'+i,colRad:kind==='tree'?0.38:kind==='rock'?0.32:0.18,scale:0.9+rand()*0.35});}
 }
 function generateOverworld(){
   overworldSeed=hashWorldSeed(DungeonManager.worldSeed+':'+OVERWORLD_ID+':1');
@@ -2269,7 +2270,7 @@ function renderWorldMap(){
 }
 
 function enterResourceArea(){velX=velY=0;generateResourceArea();currentFloor='resource';p.x=(resourceSpawn.wx-resourceSpawn.wy)*48;p.y=(resourceSpawn.wx+resourceSpawn.wy)*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow · Resource Area');}
-function exitResourceArea(){savedResourceHarvested=[];overworldHarvested.clear();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();saveGameState();showToast('Returned to Ashen Crossing');}
+function exitResourceArea(){savedResourceHarvested=[];resourceHarvested.clear();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();saveGameState();showToast('Returned to Ashen Crossing');}
 function enterOverworld(){
   velX=velY=0;generateOverworld();currentFloor='overworld';
   // Arrive just inside the zone from its right-hand bridge entrance.
@@ -2278,7 +2279,7 @@ function enterOverworld(){
   nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
-function harvestResourceNode(node){if(overworldHarvested.has(node.id))return;const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';if(!addItemToBag(itemId,1)){showToast('Bag full');return;}if(node.kind==='tree')recordProgressionActivity('harvest_wood');else if(node.kind==='rock')recordProgressionActivity('harvest_ore');overworldHarvested.add(node.id);saveGameState();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);}
+function harvestResourceNode(node){if(resourceHarvested.has(node.id))return;const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';if(!addItemToBag(itemId,1)){showToast('Bag full');return;}if(node.kind==='tree')recordProgressionActivity('harvest_wood');else if(node.kind==='rock')recordProgressionActivity('harvest_ore');resourceHarvested.add(node.id);saveGameState();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);}
 function harvestOverworldResource(node){
   if(overworldHarvested.has(node.id))return;
   const itemId=node.kind==='tree'?'ashwood':'iron_ore';
@@ -2369,7 +2370,7 @@ WorldTriggers.register({
   activate:()=>WorldLocations.travel('ashen-crossing.bridge')
 });
 WorldTriggers.register({id:'resource-return',floor:'resource',targets:()=>[resourceReturn],range:item=>item.radius,describe:()=>({id:'resource_return',label:resourceReturn.label,action:resourceReturn.action,btnLabel:'RETURN'}),activate:()=>WorldLocations.travel('ashen-meadow.return')});
-WorldTriggers.register({id:'resource-node',floor:'resource',targets:()=>overworldResources.filter(n=>!overworldHarvested.has(n.id)),range:1.25,describe:n=>({id:n.id,label:n.kind==='tree'?'Ashwood Tree':n.kind==='rock'?'Iron Outcrop':'Wild Herb',action:'Gather '+(n.kind==='tree'?'Ashwood':n.kind==='rock'?'Iron Ore':'Herbs'),btnLabel:n.kind==='rock'?'MINE':'GATHER',resource:n}),activate:n=>harvestResourceNode(n)});
+WorldTriggers.register({id:'resource-node',floor:'resource',targets:()=>resourceNodes.filter(n=>!resourceHarvested.has(n.id)),range:1.25,describe:n=>({id:n.id,label:n.kind==='tree'?'Ashwood Tree':n.kind==='rock'?'Iron Outcrop':'Wild Herb',action:'Gather '+(n.kind==='tree'?'Ashwood':n.kind==='rock'?'Iron Ore':'Herbs'),btnLabel:n.kind==='rock'?'MINE':'GATHER',resource:n}),activate:n=>harvestResourceNode(n)});
 WorldTriggers.register({
   id:'overworld-return',floor:'overworld',targets:()=>[overworldReturn],range:item=>item.radius,
   describe:()=>({id:'overworld_return',label:overworldReturn.label,action:overworldReturn.action,btnLabel:'RETURN'}),
@@ -3118,7 +3119,7 @@ function drawScene(){
     }
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='resource'){
-    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else if(node.kind==='rock')drawRock(q.x,q.y,{...node,tint:'#81776b'});else drawBush(q.x,q.y,{...node,tint:'#789b55'});ctx.save();ctx.fillStyle='#d6c18a';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':node.kind==='rock'?'⛏':'✿',q.x,q.y-42);ctx.restore();}});}
+    for(const node of resourceNodes){if(resourceHarvested.has(node.id))continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else if(node.kind==='rock')drawRock(q.x,q.y,{...node,tint:'#81776b'});else drawBush(q.x,q.y,{...node,tint:'#789b55'});ctx.save();ctx.fillStyle='#d6c18a';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':node.kind==='rock'?'⛏':'✿',q.x,q.y-42);ctx.restore();}});}
     const rp=worldToScreen(resourceReturn.wx,resourceReturn.wy);list.push({sortY:rp.y+8,draw:()=>drawStructureSprite('waystone',rp.x+bridgeTune.ox,rp.y+bridgeTune.oy,232*bridgeTune.scale,232*bridgeTune.scale)});
   }else if(currentFloor==='overworld'){
     for(const node of overworldResources){if(overworldHarvested.has(node.id)||Math.abs(node.wx-playerWorld.wx)>25||Math.abs(node.wy-playerWorld.wy)>25)continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
