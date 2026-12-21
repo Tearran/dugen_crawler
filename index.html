@@ -1186,8 +1186,10 @@ function loadGameState(){
   if(Array.isArray(data.bag)){
     for(let i=0;i<BAG_CAPACITY;i++){
       const slot=data.bag[i];
+      const item=slot&&ITEMS[slot.itemId];
       const qty=slot&&Number.isFinite(slot.qty)?Math.floor(slot.qty):0;
-      bagSlots[i]=slot&&ITEMS[slot.itemId]&&qty>0?{itemId:slot.itemId,qty}:null;
+      const maxStack=item?(item.stackable===true?Math.max(1,Math.floor(Number(item.maxStack)||1)):1):0;
+      bagSlots[i]=item&&qty>0?{itemId:slot.itemId,qty:Math.min(qty,maxStack)}:null;
     }
   }
   if(data.equipped&&typeof data.equipped==='object'){
