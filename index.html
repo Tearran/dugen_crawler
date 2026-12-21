@@ -990,8 +990,7 @@ function recordProgressionActivity(activity,amount=1){
 function renderProgression(){
   const host=$('progression-list');if(!host)return;
   const order=['gathering','woodworking','ore_processing','smithing','combat','salvage','medicine','trading'];
-  const rank=getGuildRank();
-  host.innerHTML='<div class="qlog-card done"><div class="qlog-top"><span>Guild Standing · '+rank.name+'</span><span class="qlog-badge">'+(rank.depth?'DEPTH '+rank.depth:'UNRANKED')+'</span></div><div class="qlog-desc">Permanent guild advancement: +'+rank.hpBonus+' maximum HP · +'+rank.defBonus+' DEF.</div></div>'+order.map(id=>{
+  host.innerHTML=order.map(id=>{
     const def=PROGRESSION_DISCIPLINES[id];
     const unlocked=Object.keys(PROGRESSION_DISCOVERIES).some(key=>PROGRESSION_DISCOVERIES[key].discipline===id&&hasProgressionDiscovery(key));
     const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0),0);
