@@ -548,6 +548,7 @@ const sfx=(()=>{
     step,
     prompt:()=>tone('sine',520,780,0.09,0.045),
     ui:(k='click')=>tone(k==='equip'?'triangle':'sine',k==='equip'?420:620,k==='equip'?660:480,0.07,0.05),
+    discovery:()=>{tone('sine',660,880,0.12,0.065);tone('sine',880,1180,0.16,0.065,0.11);tone('triangle',1180,1480,0.2,0.05,0.24);},
     swing:(hit=true)=>tone(hit?'sawtooth':'triangle',hit?260:190,hit?68:85,0.11,hit?0.075:0.045),
     interact,
     setMuted(m){muted=Boolean(m);$('sfx-toggle').textContent=muted?'OFF':'ON';$('sfx-toggle').classList.toggle('active',!muted);if(!muted)tone('sine',520,780,0.09,0.045);return muted;},
@@ -938,13 +939,13 @@ const PROGRESSION_DISCOVERIES={
   medicine:{discipline:'medicine',name:'Medicine',description:'You have learned the basics of preparing remedies.'},
   trading:{discipline:'trading',name:'Trading',description:'You have learned the basics of buying and selling goods.'}
 };
-const progressionState={discoveries:[],activities:{}};
+const progressionState={discoveries:[],activities:{},notice:''};
 function hasProgressionDiscovery(id){return progressionState.discoveries.includes(id);}
 function discoverProgression(id,quiet=false){
   const def=PROGRESSION_DISCOVERIES[id];if(!def||hasProgressionDiscovery(id))return false;
   if((def.requires||[]).some(required=>!hasProgressionDiscovery(required)))return false;
   progressionState.discoveries.push(id);
-  if(!quiet){showToast('Discovery · '+def.name);sfx.ui('equip');}
+  if(!quiet){progressionState.notice='NEW SKILL · '+def.name;showToast('Skill discovered · '+def.name);sfx.discovery();const sub=$('quest-mini-sub');if(sub)sub.textContent=progressionState.notice;}
   renderProgression();return true;
 }
 function recordProgressionActivity(activity,amount=1){
@@ -1282,7 +1283,7 @@ function renderQuests(){
   const active=entries.find(entry=>entry.status!=='complete');
   $('quest-mini-count').textContent=done+'/'+entries.length;
   $('quest-mini-active').textContent=active?active.title:(entries.length?'All quests complete':'No active quests');
-  $('quest-mini-sub').textContent=active?active.prog:(entries.length?'Quest journal complete':'Talk to town residents to discover quests');
+  $('quest-mini-sub').textContent=progressionState.notice|| (active?active.prog:(entries.length?'Journal complete':'Talk to town residents to discover tasks'));
   $('qlog-summary').textContent=entries.length?done+' / '+entries.length+' Complete':'No active quests';
   $('qlog-list').innerHTML=entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
     '<div class="qlog-top"><span>'+(isDone?'✓':'•')+' '+entry.title+'</span><span class="qlog-badge">'+(isDone?'DONE':entry.prog)+'</span></div>'+
@@ -1715,7 +1716,7 @@ UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsV
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
 $('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
-$('quest-mini').addEventListener('click',()=>UI.toggle('quest'));
+$('quest-mini').addEventListener('click',()=>{progressionState.notice='';renderQuests();UI.toggle('quest');});
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
 function showSettingsView(view){
