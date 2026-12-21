@@ -2858,7 +2858,7 @@ function drawMinimap(){
     for(const wall of cryptWalls){const q=pt(wall.wx,wall.wy);mctx.fillStyle='#494252';mctx.fillRect(q.x-1.35,q.y-1.35,2.7,2.7);}
     for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
   }else if(overworld){
-    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=pt(node.wx,node.wy);if(q.x<2||q.x>mw-2||q.y<2||q.y>mh-2)continue;ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':'#a49a8b');}
+    const visibleNodes=currentFloor==='resource'?resourceNodes:overworldResources,harvested=currentFloor==='resource'?resourceHarvested:overworldHarvested;for(const node of visibleNodes){if(harvested.has(node.id))continue;const q=pt(node.wx,node.wy);if(q.x<2||q.x>mw-2||q.y<2||q.y>mh-2)continue;ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':node.kind==='herb'?'#9ab96b':'#a49a8b');}
     // The town marker stays visible at the map edge, pointing toward the fixed return bridge.
     const returnPoint=currentFloor==='resource'?resourceReturn:overworldReturn;
     const townDx=returnPoint.wx-player.wx,townDy=returnPoint.wy-player.wy;
@@ -2916,7 +2916,7 @@ function renderRadarToCanvas(targetCanvas,tctx){
     for(const wall of cryptWalls){const q=pt(wall.wx,wall.wy);mctx.fillStyle='#494252';mctx.fillRect(q.x-1.35,q.y-1.35,2.7,2.7);}
     for(const e of cryptEnemies){if(e.hp>0){const q=pt(e.wx,e.wy);ellipse(mctx,q.x,q.y,2.2,2.2,'#f87171');}}
   }else if(overworld){
-    for(const node of overworldResources){if(overworldHarvested.has(node.id))continue;const q=pt(node.wx,node.wy);if(q.x<2||q.x>mw-2||q.y<2||q.y>mh-2)continue;ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':'#a49a8b');}
+    const visibleNodes=currentFloor==='resource'?resourceNodes:overworldResources,harvested=currentFloor==='resource'?resourceHarvested:overworldHarvested;for(const node of visibleNodes){if(harvested.has(node.id))continue;const q=pt(node.wx,node.wy);if(q.x<2||q.x>mw-2||q.y<2||q.y>mh-2)continue;ellipse(mctx,q.x,q.y,node.kind==='tree'?2:1.7,node.kind==='tree'?2:1.7,node.kind==='tree'?'#56804a':node.kind==='herb'?'#9ab96b':'#a49a8b');}
     // The town marker stays visible at the map edge, pointing toward the fixed return bridge.
     const returnPoint=currentFloor==='resource'?resourceReturn:overworldReturn;
     const townDx=returnPoint.wx-player.wx,townDy=returnPoint.wy-player.wy;
