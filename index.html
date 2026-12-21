@@ -298,12 +298,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <!-- Expanded Quest Log Popup (78dvh) -->
 <div id="quest-drawer" class="panel-drawer" role="dialog" aria-label="Quest Log">
   <div class="drawer-head">
-    <span class="drawer-title">📜 SANCTUM QUESTS</span>
+    <span class="drawer-title">📜 GUILD JOURNAL</span>
     <div class="drawer-stats"><span id="qlog-summary">0 / 3 Complete</span></div>
     <button id="close-quest" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
     <div id="qlog-list"></div>
+    <div class="section-label" style="margin-top:16px">DISCOVERED ABILITIES &amp; DISCIPLINES</div>
+    <div id="progression-list"></div>
   </div>
 </div>
 
@@ -915,6 +917,58 @@ function sortBag(){
   showToast('Inventory sorted');sfx.ui();
 }
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
+// Data-driven progression: add disciplines and discoveries here without changing the engine.
+const PROGRESSION_DISCIPLINES={
+  gathering:{name:'Gathering',description:'Collect natural resources.',activities:['harvest_wood','harvest_ore']},
+  woodworking:{name:'Woodworking',description:'Work with timber and wooden materials.',activities:['harvest_wood','craft']},
+  ore_processing:{name:'Ore Processing',description:'Recognize and prepare mined materials.',activities:['harvest_ore']},
+  smithing:{name:'Smithing',description:'Shape metal into useful equipment.',activities:['craft','salvage']},
+  combat:{name:'Combat',description:'Develop practical combat experience.',activities:['defeat']},
+  salvage:{name:'Salvaging',description:'Recover useful materials from equipment.',activities:['salvage']},
+  medicine:{name:'Medicine',description:'Prepare healing and recovery supplies.',activities:['craft_medicine']},
+  trading:{name:'Trading',description:'Buy and sell goods through merchants.',activities:['trade']}
+};
+const PROGRESSION_DISCOVERIES={
+  gathering:{discipline:'gathering',name:'Resource Gathering',description:'You have learned to collect useful natural resources.'},
+  woodworking:{discipline:'woodworking',name:'Woodworking',description:'Ashwood has introduced you to working timber.',requires:['gathering']},
+  ore_processing:{discipline:'ore_processing',name:'Ore Processing',description:'Iron ore has introduced you to preparing raw metal.',requires:['gathering']},
+  smithing:{discipline:'smithing',name:'Basic Smithing',description:'The Warden’s Edge commission has introduced metalworking.',requires:['woodworking','ore_processing']},
+  combat:{discipline:'combat',name:'Combat',description:'You have learned the fundamentals of fighting.'},
+  salvage:{discipline:'salvage',name:'Salvaging',description:'You have learned to recover materials from equipment.'},
+  medicine:{discipline:'medicine',name:'Medicine',description:'You have learned the basics of preparing remedies.'},
+  trading:{discipline:'trading',name:'Trading',description:'You have learned the basics of buying and selling goods.'}
+};
+const progressionState={discoveries:[],activities:{}};
+function hasProgressionDiscovery(id){return progressionState.discoveries.includes(id);}
+function discoverProgression(id,quiet=false){
+  const def=PROGRESSION_DISCOVERIES[id];if(!def||hasProgressionDiscovery(id))return false;
+  if((def.requires||[]).some(required=>!hasProgressionDiscovery(required)))return false;
+  progressionState.discoveries.push(id);
+  if(!quiet){showToast('Discovery · '+def.name);sfx.ui('equip');}
+  saveGameState();renderProgression();return true;
+}
+function recordProgressionActivity(activity,amount=1){
+  if(!Number.isFinite(amount)||amount<=0)return;
+  const count=Math.floor(amount);if(count<1)return;
+  progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
+  if(activity==='harvest_wood'||activity==='harvest_ore')discoverProgression('gathering');
+  if(activity==='harvest_wood')discoverProgression('woodworking');
+  if(activity==='harvest_ore')discoverProgression('ore_processing');
+  if(activity==='defeat')discoverProgression('combat');
+  if(activity==='salvage')discoverProgression('salvage');
+  if(activity==='trade')discoverProgression('trading');
+  if(activity==='craft_medicine')discoverProgression('medicine');
+}
+function renderProgression(){
+  const host=$('progression-list');if(!host)return;
+  const order=['gathering','woodworking','ore_processing','smithing','combat','salvage','medicine','trading'];
+  host.innerHTML=order.map(id=>{
+    const def=PROGRESSION_DISCIPLINES[id];
+    const unlocked=Object.keys(PROGRESSION_DISCOVERIES).some(key=>PROGRESSION_DISCOVERIES[key].discipline===id&&hasProgressionDiscovery(key));
+    const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0),0);
+    return '<div class="qlog-card'+(unlocked?' done':'')+'"><div class="qlog-top"><span>'+(unlocked?'✓ ':'')+def.name+'</span><span class="qlog-badge">'+(unlocked?'DISCOVERED':'UNKNOWN')+'</span></div><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded activities: '+count+'</div></div>';
+  }).join('');
+}
 let waypointAnchorDepth=0;
 
 const RECIPES=[
@@ -1100,6 +1154,7 @@ function saveGameState(){
         ashesBelow:{...questState.ashesBelow},
         roadsideMaterials:{...questState.roadsideMaterials}
       },
+      progression:{discoveries:[...progressionState.discoveries],activities:{...progressionState.activities}},
       waypointDepth:waypointAnchorDepth,
       world:{
         dungeon:DungeonManager.exportState(),
@@ -1145,6 +1200,11 @@ function loadGameState(){
     const savedQuest=data.quests&&data.quests[key];
     if(savedQuest&&typeof savedQuest==='object')Object.assign(questState[key],savedQuest);
   }
+  const savedProgression=data.progression;
+  if(savedProgression&&typeof savedProgression==='object'){
+    progressionState.discoveries=Array.isArray(savedProgression.discoveries)?savedProgression.discoveries.filter(id=>PROGRESSION_DISCOVERIES[id]):[];
+    progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
+  }
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
   const floor=['town','crypt','overworld'].includes(player.floor)?player.floor:'town';
   if(floor==='overworld')generateOverworld();
@@ -1156,7 +1216,7 @@ function loadGameState(){
     setWorldCoords(player.wx,player.wy);
   }else currentFloor=floor;
   const edgeRecipe=RECIPES.find(r=>r.id==='warden_edge');
-  if(edgeRecipe&&questState.roadsideMaterials.status==='complete')edgeRecipe.unlocked=true;
+  if(edgeRecipe&&questState.roadsideMaterials.status==='complete'){edgeRecipe.unlocked=true;discoverProgression('gathering',true);discoverProgression('woodworking',true);discoverProgression('ore_processing',true);discoverProgression('smithing',true);}
   saveCoins();
   syncHudBars();renderGearAndInventory();renderQuests();
   return true;
@@ -1227,6 +1287,7 @@ function renderQuests(){
   $('qlog-list').innerHTML=entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
     '<div class="qlog-top"><span>'+(isDone?'✓':'•')+' '+entry.title+'</span><span class="qlog-badge">'+(isDone?'DONE':entry.prog)+'</span></div>'+
     '<div class="qlog-desc">'+entry.desc+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+pct+'%"></div></div><div class="qlog-reward">Reward: '+entry.reward+'</div></div>';}).join(''):'<div class="qlog-empty">No active quests yet. Accepted quests will appear here.</div>';
+  renderProgression();
 }
 
 function closeQuestDialog(){$('quest-dialog').classList.remove('open','merchant-mode');$('merchant-list').style.display='none';$('merchant-balance').style.display='none';$('quest-dialog-actions').style.display='flex';$('quest-dialog-kicker').textContent="ASHEN CROSSING · WARDEN'S HALL";}
@@ -1273,7 +1334,7 @@ function talkToBlacksmith(){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
     openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and Coins.',[
-      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';saveGameState();renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
+      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
 }
@@ -1296,7 +1357,7 @@ function openMerchantTrade(traderId='bram'){
       meta.className='merchant-item-meta';meta.textContent=stockEntry.description||'FOR SALE';info.append(name,meta);
       const controls=document.createElement('div');controls.className='merchant-actions';
       const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
-      buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
+      buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}recordProgressionActivity('trade');p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
       controls.appendChild(buy);row.append(info,controls);list.appendChild(row);
     });
     const heading=document.createElement('div');heading.className='merchant-item-meta';heading.textContent='YOUR INVENTORY · SELL ITEMS';list.appendChild(heading);
@@ -1309,7 +1370,7 @@ function openMerchantTrade(traderId='bram'){
       meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
       const price=merchantSellPrice(item);
       if(price>0){const controls=document.createElement('div');controls.className='merchant-actions';const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+price+' COINS';
-        sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();p.coins+=price;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
+        sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;recordProgressionActivity('trade');syncRoadsideQuestProgress();p.coins+=price;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
         controls.appendChild(sell);row.append(info,controls);
       }else{const unavailable=document.createElement('div');unavailable.className='merchant-item-meta';unavailable.textContent='NOT ACCEPTED';row.append(info,unavailable);}
       list.appendChild(row);
@@ -1549,7 +1610,7 @@ function renderCrafting(){
     const name=document.createElement('div');name.className='craft-title';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
     const desc=document.createElement('div');desc.className='craft-desc';desc.textContent='Recover 1 Ember Shard';info.append(name,desc);
     const button=document.createElement('button');button.className='craft-btn';button.type='button';button.textContent='SALVAGE';
-    button.addEventListener('click',()=>{const current=bagSlots[index];if(!current||current.itemId!==item.id)return;if(!addItemToBag('ash_shard',1)){showToast('Bag full · make room before salvaging');sfx.ui();return;}current.qty--;if(current.qty<=0)bagSlots[index]=null;saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');});
+    button.addEventListener('click',()=>{const current=bagSlots[index];if(!current||current.itemId!==item.id)return;if(!addItemToBag('ash_shard',1)){showToast('Bag full · make room before salvaging');sfx.ui();return;}current.qty--;if(current.qty<=0)bagSlots[index]=null;recordProgressionActivity('salvage');saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');});
     card.append(info,button);salvageList.appendChild(card);
   });
   if(!salvageCount){const empty=document.createElement('div');empty.className='craft-desc';empty.textContent='No equipment available to salvage.';salvageList.appendChild(empty);}
@@ -1574,6 +1635,7 @@ function renderCrafting(){
       if(r.draughtCost)consumeItem('crimson_draught',r.draughtCost);
       if(r.woodCost)consumeItem('ashwood',r.woodCost);
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
+       recordProgressionActivity(r.outputId==='crimson_draught'?'craft_medicine':'craft');
        syncRoadsideQuestProgress();
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;saveGameState();
@@ -2205,6 +2267,7 @@ function harvestOverworldResource(node){
   if(overworldHarvested.has(node.id))return;
   const itemId=node.kind==='tree'?'ashwood':'iron_ore';
   if(!addItemToBag(itemId,1)){showToast('Bag full');return;}
+  recordProgressionActivity(node.kind==='tree'?'harvest_wood':'harvest_ore');
   overworldHarvested.add(node.id);
   saveGameState();
   const q=questState.roadsideMaterials;
@@ -2521,6 +2584,7 @@ function updateCryptCombatAndAi(dt){
           quest.kills=Math.min(2,quest.kills+1);
           if(quest.kills>=2)quest.status='ready';
         }
+        recordProgressionActivity('defeat');
         const reward=rollEnemyLoot(nearest);
         p.ash=Math.min(p.maxAsh,p.ash+reward.ash);
         const drops=[];
