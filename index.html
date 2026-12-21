@@ -2409,8 +2409,9 @@ function updateCryptCombatAndAi(dt){
     }
     const movedX=e.wx-startX,movedY=e.wy-startY;
     e.moving=Math.hypot(movedX,movedY)>0.0005;
-    if(e.moving){e.dir=screenDirectionFromWorld(movedX,movedY);e.walkPhase+=dt*7.2;}
-    else{e.walkPhase=0;if(d<=e.aggroRad)e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);}
+    const attackLocked=e.attackAnim>0;
+    if(e.moving){if(!attackLocked)e.dir=screenDirectionFromWorld(movedX,movedY);e.walkPhase+=dt*7.2;}
+    else{e.walkPhase=0;if(!attackLocked&&d<=e.aggroRad)e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);}
     if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;e.attackAnim=0.18;e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
