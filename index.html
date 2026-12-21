@@ -945,7 +945,7 @@ function discoverProgression(id,quiet=false){
   if((def.requires||[]).some(required=>!hasProgressionDiscovery(required)))return false;
   progressionState.discoveries.push(id);
   if(!quiet){showToast('Discovery · '+def.name);sfx.ui('equip');}
-  saveGameState();renderProgression();return true;
+  renderProgression();return true;
 }
 function recordProgressionActivity(activity,amount=1){
   if(!Number.isFinite(amount)||amount<=0)return;
