@@ -2316,7 +2316,7 @@ function enterOverworld(){
   nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
-function harvestResourceNode(node){if(resourceHarvested.has(node.id))return;const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';if(!addItemToBag(itemId,1)){showToast('Bag full');return;}if(node.kind==='tree')recordProgressionActivity('harvest_wood');else if(node.kind==='rock')recordProgressionActivity('harvest_ore');resourceHarvested.add(node.id);saveGameState();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);}
+function harvestResourceNode(node){if(resourceHarvested.has(node.id))return;const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';if(!addItemToBag(itemId,1)){showToast('Bag full');return;}if(node.kind==='tree')recordProgressionActivity('harvest_wood');else if(node.kind==='rock')recordProgressionActivity('harvest_ore');resourceHarvested.add(node.id);syncRoadsideQuestProgress();saveGameState();renderQuests();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);}
 function harvestOverworldResource(node){
   if(overworldHarvested.has(node.id))return;
   const itemId=node.kind==='tree'?'ashwood':'iron_ore';
