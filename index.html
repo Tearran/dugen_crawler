@@ -341,7 +341,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
       </div>
       <div id="item-detail">Select an inventory item to inspect it. Actions will appear here.</div>
       <div class="bag-section">
-        <div class="section-label">Inventory (24 Slots)</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="section-label">Inventory (24 Slots)</div><button id="sort-bag" class="item-action" type="button">SORT</button></div>
         <div id="inv-grid" class="inv-grid"></div>
       </div>
     </div>
@@ -887,6 +887,33 @@ const MERCHANTS={bram:{name:'Bram’s Trading Post',keeper:'BRAM · QUARTERMASTE
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
+let inventoryMoveSource=null;
+function moveBagItem(source,destination){
+  if(!Number.isInteger(source)||!Number.isInteger(destination)||source<0||destination<0||source>=BAG_CAPACITY||destination>=BAG_CAPACITY||source===destination)return false;
+  const from=bagSlots[source],to=bagSlots[destination];
+  if(!from)return false;
+  if(to&&to.itemId===from.itemId&&ITEMS[from.itemId]?.stackable===true){
+    const max=Math.max(1,ITEMS[from.itemId].maxStack||1);
+    const moved=Math.min(from.qty,Math.max(0,max-to.qty));
+    if(moved<=0)return false;
+    to.qty+=moved;from.qty-=moved;if(from.qty<=0)bagSlots[source]=null;
+    return true;
+  }
+  bagSlots[destination]=from;bagSlots[source]=to;
+  return true;
+}
+function sortBag(){
+  const entries=bagSlots.filter(Boolean);
+  const category=item=>item.slot?0:item.type==='consumable'?1:item.type==='material'?2:3;
+  entries.sort((a,b)=>{
+    const ia=ITEMS[a.itemId],ib=ITEMS[b.itemId];
+    return category(ia)-category(ib)||ia.name.localeCompare(ib.name)||a.itemId.localeCompare(b.itemId);
+  });
+  bagSlots.splice(0,BAG_CAPACITY,...entries,...Array(BAG_CAPACITY-entries.length).fill(null));
+  inventoryMoveSource=null;saveGameState();renderGearAndInventory();
+  $('item-detail').textContent='Inventory sorted: equipment, consumables, materials, then other items.';
+  showToast('Inventory sorted');sfx.ui();
+}
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 let waypointAnchorDepth=0;
 
@@ -1406,6 +1433,22 @@ function renderGearAndInventory(){
   const grid=$('inv-grid');grid.innerHTML='';
   for(let i=0;i<BAG_CAPACITY;i++){
     const entry=bagSlots[i],el=document.createElement('button');el.type='button';
+    if(inventoryMoveSource!==null){
+      el.className='inv-slot'+(inventoryMoveSource===i?' equipped':'');
+      el.addEventListener('click',()=>{
+        if(inventoryMoveSource===i){inventoryMoveSource=null;$('item-detail').textContent='Move cancelled.';renderGearAndInventory();return;}
+        const source=inventoryMoveSource;inventoryMoveSource=null;
+        if(moveBagItem(source,i)){
+          saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();
+          $('item-detail').textContent='Moved inventory slot #'+(source+1)+' to slot #'+(i+1)+'.';
+          showToast('Inventory updated');sfx.ui('equip');
+        }else{
+          $('item-detail').textContent='That move cannot be completed. The inventory was not changed.';
+          renderGearAndInventory();sfx.ui();
+        }
+      });
+      grid.appendChild(el);continue;
+    }
     if(!entry||entry.qty<=0){
       el.className='inv-slot empty';
       el.innerHTML=`<div class="inv-top"><span class="inv-icon">·</span><span class="inv-qty">#${i+1}</span></div><div class="inv-name">Empty</div><div class="inv-meta">OPEN</div>`;
@@ -1463,6 +1506,12 @@ function renderGearAndInventory(){
         status.textContent='Currently equipped.';detail.appendChild(status);
       }
       if(!isEq){
+        addAction('MOVE',()=>{
+          const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
+          inventoryMoveSource=i;
+          $('item-detail').textContent='Select a destination slot for '+it.name+'. Select the source again to cancel.';
+          renderGearAndInventory();
+        });
         addAction('DISCARD STACK',()=>{
           const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
           const amount=current.qty;bagSlots[i]=null;saveGameState();syncRoadsideQuestProgress();
@@ -1477,6 +1526,8 @@ function renderGearAndInventory(){
   }
   drawPaperDoll();
 }
+
+$('sort-bag').addEventListener('click',sortBag);
 
 document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',()=>{
   const slot=btn.dataset.slot;selectedSlot=slot;
