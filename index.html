@@ -2379,7 +2379,16 @@ function updateCryptCombatAndAi(dt){
     if(move){
       // Follow the shortest route through connected floor cells instead of
       // walking directly into walls. The waypoint is the next grid cell.
-      const waypoint=findCryptPathStep(e.wx,e.wy,tx,ty);
+      const targetCellX=Math.round(tx),targetCellY=Math.round(ty);
+      const reachedWaypoint=Number.isFinite(e.pathWaypointX)&&Math.round(e.wx)===e.pathWaypointX&&Math.round(e.wy)===e.pathWaypointY&&(e.pathWaypointX!==targetCellX||e.pathWaypointY!==targetCellY);
+      const targetChanged=e.pathTargetX!==targetCellX||e.pathTargetY!==targetCellY;
+      if(targetChanged||reachedWaypoint||e.pathReady!==true){
+        const waypoint=findCryptPathStep(e.wx,e.wy,tx,ty);
+        e.pathTargetX=targetCellX;e.pathTargetY=targetCellY;
+        e.pathWaypointX=waypoint?waypoint.x:null;e.pathWaypointY=waypoint?waypoint.y:null;
+        e.pathReady=true;
+      }
+      const waypoint=Number.isFinite(e.pathWaypointX)&&Number.isFinite(e.pathWaypointY)?{x:e.pathWaypointX,y:e.pathWaypointY}:null;
       const goal=waypoint||{x:tx,y:ty};
       const dx=goal.x-e.wx,dy=goal.y-e.wy,dist=Math.hypot(dx,dy);
       const stepD=Math.min(e.speed*dt,dist);
