@@ -2344,7 +2344,10 @@ function loadCryptDepth(depth,spawnAtDown=false){
     p.x=(stair.wx-stair.wy)*48;
     p.y=(stair.wx+stair.wy)*24;
   }
-  nearTarget=null;sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
+  nearTarget=null;
+  // Reconcile promotions when loading a floor that was already cleared before this rank system existed.
+  if(DungeonManager.isCleared)grantGuildRankForClear(depth);
+  sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
 function exitCrypt(){
