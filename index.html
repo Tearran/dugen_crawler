@@ -688,7 +688,7 @@ const townGate={wx:0.5,wy:12,radius:1.45,colRad:0.42,label:'Town Exit Bridge',ac
 const overworldReturn={wx:0,wy:-15,radius:1.45,colRad:0.42,label:'Return Waystone',action:'Return to Ashen Crossing'};
 // Spawn just inside Ashen Meadow, aligned with the path beyond the bridge.
 const overworldSpawn={wx:0,wy:-12.8};
-const resourceReturn={wx:0,wy:-9.8,radius:1.35,colRad:0.42,label:'Meadow Waystone',action:'Return to Ashen Crossing'};
+const resourceReturn={wx:0,wy:-9.8,radius:1.35,colRad:0.42,label:'Meadow Bridge',action:'Return to Ashen Crossing'};
 const resourceSpawn={wx:0,wy:-8.0};
 const wellPos={wx:-1.8,wy:0.8,radius:1.65,colRad:0.72};
 let cryptExit={wx:-5.5,wy:-5.5,radius:1.45,colRad:0.45,label:'Upper Stairwell',action:'Ascend to previous depth'};
@@ -1317,12 +1317,12 @@ function beginOpening(){
   let seen=false;
   try{seen=localStorage.getItem('sanctum-opening-v1')==='seen';}catch(_){}
   if(seen)return;
-  // The first playable scene begins outside town, at the meadow bridge.
-  generateOverworld();
-  currentFloor='overworld';
+  // New games begin in the dedicated resource meadow, beside its town bridge.
+  generateResourceArea();
+  currentFloor='resource';
   WorldLocations.discover('settlement_ashen_crossing');
-  WorldLocations.discover('adventure_ashen_meadow');
-  setWorldCoords(overworldSpawn.wx,overworldSpawn.wy);
+  WorldLocations.discover('resource_ashen_meadow');
+  setWorldCoords(resourceSpawn.wx,resourceSpawn.wy);
   openQuestDialog('You Wake Up','You wake on a rough track beneath an unfamiliar sky. Your memories are intact, but this place is not one you recognize. You have no explanation for how you arrived.\n\nA stone bridge leads toward a settlement. It is the only sign of people nearby. For now, that is enough.',[
     {label:'GET UP',primary:true,run:()=>{
       try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){}
@@ -3120,7 +3120,10 @@ function drawScene(){
     for(const e of cryptEnemies){if(e.hp>0){const q=worldToScreen(e.wx,e.wy);list.push({sortY:q.y+8,draw:()=>drawEnemy(q.x,q.y,e)});}}
   }else if(currentFloor==='resource'){
     for(const node of resourceNodes){if(resourceHarvested.has(node.id))continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else if(node.kind==='rock')drawRock(q.x,q.y,{...node,tint:'#81776b'});else drawBush(q.x,q.y,{...node,tint:'#789b55'});ctx.save();ctx.fillStyle='#d6c18a';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':node.kind==='rock'?'⛏':'✿',q.x,q.y-42);ctx.restore();}});}
-    const rp=worldToScreen(resourceReturn.wx,resourceReturn.wy);list.push({sortY:rp.y+8,draw:()=>drawStructureSprite('bridge',rp.x+townBridgeTune.ox,rp.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale)});
+    const rp=worldToScreen(resourceReturn.wx,resourceReturn.wy);list.push({sortY:rp.y+8,draw:()=>{
+      drawStructureSprite('bridge',rp.x+townBridgeTune.ox,rp.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale);
+      if(alignMode){drawCircleDebug(resourceReturn.wx,resourceReturn.wy,resourceReturn.colRad,'#fb923c');drawCircleDebug(resourceReturn.wx,resourceReturn.wy,resourceReturn.radius,'#f0d18a99',true);}
+    }});
   }else if(currentFloor==='overworld'){
     for(const node of overworldResources){if(overworldHarvested.has(node.id)||Math.abs(node.wx-playerWorld.wx)>25||Math.abs(node.wy-playerWorld.wy)>25)continue;const q=worldToScreen(node.wx,node.wy);list.push({sortY:q.y,draw:()=>{if(node.kind==='tree')drawTree(q.x,q.y,{...node,tint:'#40583a'});else drawRock(q.x,q.y,{...node,tint:'#81776b'});ctx.save();ctx.fillStyle=node.kind==='tree'?'#d6c18a':'#c8d0d8';ctx.font='700 10px system-ui';ctx.textAlign='center';ctx.fillText(node.kind==='tree'?'🪵':'⛏',q.x,q.y-42);ctx.restore();if(alignMode)drawCircleDebug(node.wx,node.wy,node.colRad,'#f0d18a');}});}
     const rp=worldToScreen(overworldReturn.wx,overworldReturn.wy);
@@ -3136,7 +3139,10 @@ function drawScene(){
     for(const landmark of townLandmarks){const q=worldToScreen(landmark.wx,landmark.wy);list.push({sortY:q.y+8,draw:()=>drawStructureSprite(landmark.name,q.x+landmark.ox,q.y+landmark.oy,landmark.w,landmark.h)});}
     for(const n of townNpcs){const q=worldToScreen(n.wx,n.wy),near=nearTarget&&nearTarget.id===n.id;list.push({sortY:q.y,draw:()=>drawNpcSprite(q.x,q.y,n,near)});}
     const gate=worldToScreen(townGate.wx,townGate.wy),gateNear=nearTarget&&nearTarget.id==='town_gate';
-    list.push({sortY:gate.y+8,draw:()=>drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale)});
+    list.push({sortY:gate.y+8,draw:()=>{
+      drawStructureSprite('bridge',gate.x+townBridgeTune.ox,gate.y+townBridgeTune.oy,232*townBridgeTune.scale,232*townBridgeTune.scale);
+      if(alignMode){drawCircleDebug(townGate.wx,townGate.wy,townGate.colRad,'#fb923c');drawCircleDebug(townGate.wx,townGate.wy,townGate.radius,'#f0d18a99',true);}
+    }});
     const w=worldToScreen(wellPos.wx,wellPos.wy),wNear=nearTarget&&nearTarget.id==='well';
     list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);if(!drawTownDecoration('overworld_r8_c5',w.x,w.y,96)){ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);}if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
   }
