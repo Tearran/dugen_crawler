@@ -1320,9 +1320,11 @@ function renderQuests(){
   $('quest-mini-active').textContent=active?active.title:(entries.length?'All quests complete':'No active quests');
   $('quest-mini-sub').textContent=progressionState.notice|| (active?active.prog:(entries.length?'Journal complete':'Talk to town residents to discover tasks'));
   $('qlog-summary').textContent=entries.length?done+' / '+entries.length+' Complete':'No active quests';
-  $('qlog-list').innerHTML=entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
+  const rank=getGuildRank();
+  const rankCard='<div class="qlog-card done"><div class="qlog-top"><span>Guild Standing · '+rank.name+'</span><span class="qlog-badge">'+(rank.depth?'DEPTH '+rank.depth:'UNRANKED')+'</span></div><div class="qlog-desc">Permanent advancement: +'+rank.hpBonus+' maximum HP · +'+rank.defBonus+' DEF.</div></div>';
+  $('qlog-list').innerHTML=rankCard+(entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
     '<div class="qlog-top"><span>'+(isDone?'✓':'•')+' '+entry.title+'</span><span class="qlog-badge">'+(isDone?'DONE':entry.prog)+'</span></div>'+
-    '<div class="qlog-desc">'+entry.desc+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+pct+'%"></div></div><div class="qlog-reward">Reward: '+entry.reward+'</div></div>';}).join(''):'<div class="qlog-empty">No active quests yet. Accepted quests will appear here.</div>';
+    '<div class="qlog-desc">'+entry.desc+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+pct+'%"></div></div><div class="qlog-reward">Reward: '+entry.reward+'</div></div>';}).join(''):'<div class="qlog-empty">No active quests yet. Accepted quests will appear here.</div>');
   renderProgression();
 }
 
