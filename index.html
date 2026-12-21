@@ -351,7 +351,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <span id="craft-shard">SHARD ×2</span>
         <span id="craft-relic">RELIC ×1</span>
       </div>
-      <div id="craft-list" class="craft-list"></div>
+      <div class="section-label">CRAFTSMAN · SALVAGE EQUIPMENT</div><div id="salvage-list" class="craft-list"></div><div class="section-label">RECIPES</div><div id="craft-list" class="craft-list"></div>
       <div id="craft-detail">Use Coins, Ember Shards, and Crypt Relics to forge upgrades and draughts.</div>
     </div>
   </div>
@@ -580,7 +580,7 @@ function saveOverworldTileGroups(){try{localStorage.setItem(OVERWORLD_TILE_STORA
 let overworldTiles=new Map(),overworldResources=[],overworldSeed=1,overworldHarvested=new Set(),overworldChunks=new Set(),savedOverworldHarvested=[];
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
-function saveCoins(){}
+function saveCoins(){return saveGameState();}
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
@@ -737,7 +737,7 @@ let cryptLoot=[];
 // Layout generation is versioned independently from saved progress.
 const DungeonManager=(()=>{
   const GENERATION_VERSION=7;
-  let worldSeed=Math.floor(Math.random()*4294967295)>>>0,activeDungeon=null,activeDepth=0,autosaveClock=0;
+  let worldSeed=Math.floor(Math.random()*4294967295)>>>0,activeDungeon=null,activeDepth=0;
   let saved={worldSeed,levels:{}};
   function generateLevel(seed,depth){
     cryptLoot=[];
@@ -811,7 +811,7 @@ const DungeonManager=(()=>{
     const seed=Number(state&&state.worldSeed);
     worldSeed=Number.isFinite(seed)&&seed>=0?seed>>>0:worldSeed;
     saved={worldSeed,levels:state&&state.levels&&typeof state.levels==='object'?state.levels:{}};
-    activeDungeon=null;activeDepth=0;autosaveClock=0;
+    activeDungeon=null;activeDepth=0;
   }
   function exportState(){
     if(activeDungeon==='crypt'&&activeDepth)snapshot();
@@ -852,7 +852,7 @@ const DungeonManager=(()=>{
     get seed(){return activeDungeon?depthSeed(activeDungeon,activeDepth):null;},
     get isCleared(){return activeDungeon==='crypt'&&cryptEnemies.length>0&&cryptEnemies.every(e=>e.hp<=0);},
     enter,snapshot,
-    update(dt){if(activeDungeon){autosaveClock+=dt;if(autosaveClock>=5){autosaveClock=0;snapshot();}}},
+    update(dt){},
     leave(){snapshot();activeDungeon=null;activeDepth=0;autosaveClock=0;}
   };
 })();
@@ -882,9 +882,7 @@ const ITEMS={
 };
 
 // Merchant inventory is declared here; add or remove stock without rewriting trade logic.
-const MERCHANT_STOCK=[
-  {itemId:'dented_iron_dirk',description:'FOR SALE · EQUIPMENT · +2 ATK · NON-STACKABLE'}
-];
+const MERCHANTS={bram:{name:'Bram’s Trading Post',keeper:'BRAM · QUARTERMASTER',description:'Buy and sell equipment and supplies for Coins.',stock:[{itemId:'dented_iron_dirk',description:'EQUIPMENT · +2 ATK · NON-STACKABLE'}]}};
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
@@ -1065,7 +1063,6 @@ let gameSaveClock=0,resettingGameSave=false;
 function saveGameState(){
   if(resettingGameSave)return false;
   try{
-    if(currentFloor==='crypt')DungeonManager.snapshot();
     const pos=getWorldCoords();
     const data={
       version:3,
@@ -1172,7 +1169,7 @@ function useQuickHeal(){
   if(p.hp>=p.maxHp){showToast('Health is already full');sfx.ui();return;}
   consumeItem(potion.id,1);
   p.hp=Math.min(p.maxHp,p.hp+potion.heal);
-  syncHudBars();
+  saveGameState();syncHudBars();
   renderGearAndInventory();
   sfx.ui('equip');
   showToast(`Used ${potion.name} · +${potion.heal} HP`);
@@ -1255,48 +1252,44 @@ function talkToBlacksmith(){
 }
 
 function merchantSellPrice(item){return Number.isFinite(item&&item.sellPrice)?item.sellPrice:0;}
-function openMerchantTrade(){
+function openMerchantTrade(traderId='bram'){
+  const trader=MERCHANTS[traderId];if(!trader){showToast('Trader unavailable');return;}
   const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions');
   dialog.classList.add('merchant-mode');
-  $('quest-dialog-kicker').textContent='ASHEN CROSSING · QUARTERMASTER';
-  $('quest-dialog-title').textContent='Bram’s Trading Post';
-  $('quest-dialog-text').textContent='Sell unwanted gear and supplies for Coins, or salvage equipment into Ember Shards.';
+  $('quest-dialog-kicker').textContent='ASHEN CROSSING · '+trader.keeper;
+  $('quest-dialog-title').textContent=trader.name;$('quest-dialog-text').textContent=trader.description;
   $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='flex';
   function refresh(){
     $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';
-    MERCHANT_STOCK.forEach(stockEntry=>{
+    trader.stock.forEach(stockEntry=>{
       const stock=ITEMS[stockEntry.itemId];if(!stock||!Number.isFinite(stock.buyPrice))return;
-      const stockRow=document.createElement('div');stockRow.className='merchant-row';
-      const stockInfo=document.createElement('div');
-      const stockName=document.createElement('div');stockName.className='merchant-item-name';stockName.textContent=stock.icon+' '+stock.name;
-      const stockMeta=document.createElement('div');stockMeta.className='merchant-item-meta';stockMeta.textContent=stockEntry.description||'FOR SALE';
-      stockInfo.append(stockName,stockMeta);
-      const stockControls=document.createElement('div');stockControls.className='merchant-actions';
+      const row=document.createElement('div');row.className='merchant-row';
+      const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
+      name.className='merchant-item-name';name.textContent=stock.icon+' '+stock.name;
+      meta.className='merchant-item-meta';meta.textContent=stockEntry.description||'FOR SALE';info.append(name,meta);
+      const controls=document.createElement('div');controls.className='merchant-actions';
       const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
-      buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
-      stockControls.appendChild(buy);stockRow.append(stockInfo,stockControls);list.appendChild(stockRow);
+      buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
+      controls.appendChild(buy);row.append(info,controls);list.appendChild(row);
     });
-    const divider=document.createElement('div');divider.className='merchant-item-meta';divider.textContent='YOUR INVENTORY · SELL OR SALVAGE';list.appendChild(divider);
+    const heading=document.createElement('div');heading.className='merchant-item-meta';heading.textContent='YOUR INVENTORY · SELL ITEMS';list.appendChild(heading);
     let count=0;
     bagSlots.forEach((entry,index)=>{
-      if(!entry||entry.qty<=0)return;
-      const item=ITEMS[entry.itemId];if(!item)return;count++;
+      if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;count++;
       const row=document.createElement('div');row.className='merchant-row';
-      const info=document.createElement('div');
-      const name=document.createElement('div');name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
-      const meta=document.createElement('div');meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
-      const controls=document.createElement('div');controls.className='merchant-actions';
-      const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+merchantSellPrice(item)+' COINS';
-      sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();p.coins+=merchantSellPrice(item);saveCoins();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
-      controls.appendChild(sell);
-      if(item.slot){const salvage=document.createElement('button');salvage.className='salvage';salvage.textContent='SALVAGE · 1 SHARD';salvage.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;if(!addItemToBag('ash_shard',1)){showToast('Bag full · make room before salvaging');sfx.ui();return;}bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');refresh();});controls.appendChild(salvage);}
-      row.append(info,controls);list.appendChild(row);
+      const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
+      name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
+      meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
+      const price=merchantSellPrice(item);
+      if(price>0){const controls=document.createElement('div');controls.className='merchant-actions';const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+price+' COINS';
+        sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();p.coins+=price;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
+        controls.appendChild(sell);row.append(info,controls);
+      }else{const unavailable=document.createElement('div');unavailable.className='merchant-item-meta';unavailable.textContent='NOT ACCEPTED';row.append(info,unavailable);}
+      list.appendChild(row);
     });
     if(!count){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent='Your bag is empty. Nothing to trade.';list.appendChild(empty);}
   }
-  refresh();actions.innerHTML='';
-  const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);
-  dialog.classList.add('open');
+  refresh();actions.innerHTML='';const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);dialog.classList.add('open');
 }
 
 function talkToWarden(){
@@ -1449,7 +1442,7 @@ function renderGearAndInventory(){
           if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
           if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
           if(--current.qty<=0)bagSlots[i]=null;
-          syncHudBars();sfx.ui('equip');showToast(`Used ${it.name}`);
+          saveGameState();syncHudBars();sfx.ui('equip');showToast(`Used ${it.name}`);
           renderGearAndInventory();$('item-detail').textContent=`Used ${it.name}: ${it.desc}`;
         });
       }else if(it.slot&&!isEq){
@@ -1462,7 +1455,7 @@ function renderGearAndInventory(){
             $('item-detail').textContent='Make room in your bag before changing equipment.';return;
           }
           equipped[it.slot]=it.id;selectedSlot=it.slot;
-          syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);
+          saveGameState();syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);
           renderGearAndInventory();$('item-detail').textContent=`Equipped ${it.name}: ${it.desc}`;
         });
       }else if(isEq){
@@ -1472,7 +1465,7 @@ function renderGearAndInventory(){
       if(!isEq){
         addAction('DISCARD STACK',()=>{
           const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
-          const amount=current.qty;bagSlots[i]=null;syncRoadsideQuestProgress();
+          const amount=current.qty;bagSlots[i]=null;saveGameState();syncRoadsideQuestProgress();
           syncHudBars();renderGearAndInventory();renderCrafting();
           $('item-detail').textContent=`Discarded ${amount>1?amount+' × ':''}${it.name}.`;
           showToast('Discarded '+it.name);sfx.ui('equip');
@@ -1489,7 +1482,7 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   const slot=btn.dataset.slot;selectedSlot=slot;
   const it=equipped[slot]&&ITEMS[equipped[slot]];
   if(it){
-    if(addItemToBag(it.id,1)){equipped[slot]=null;syncHudBars();sfx.ui('equip');showToast(`Unequipped ${it.name}`);$('item-detail').textContent=`Unequipped ${it.name}.`;}
+    if(addItemToBag(it.id,1)){equipped[slot]=null;saveGameState();syncHudBars();sfx.ui('equip');showToast(`Unequipped ${it.name}`);$('item-detail').textContent=`Unequipped ${it.name}.`;}
     else{sfx.ui();showToast('Bag full');}
   }else{sfx.ui();$('item-detail').textContent=`[${slot.toUpperCase()}] Empty slot.`;}
   renderGearAndInventory();
@@ -1497,6 +1490,18 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
 
 function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('crimson_draught')>=(r.draughtCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
+  const salvageList=$('salvage-list');salvageList.innerHTML='';let salvageCount=0;
+  bagSlots.forEach((entry,index)=>{
+    if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item||!item.slot)return;salvageCount++;
+    const card=document.createElement('div');card.className='craft-card';
+    const info=document.createElement('div');info.className='craft-info';
+    const name=document.createElement('div');name.className='craft-title';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
+    const desc=document.createElement('div');desc.className='craft-desc';desc.textContent='Recover 1 Ember Shard';info.append(name,desc);
+    const button=document.createElement('button');button.className='craft-btn';button.type='button';button.textContent='SALVAGE';
+    button.addEventListener('click',()=>{const current=bagSlots[index];if(!current||current.itemId!==item.id)return;if(!addItemToBag('ash_shard',1)){showToast('Bag full · make room before salvaging');sfx.ui();return;}current.qty--;if(current.qty<=0)bagSlots[index]=null;saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');});
+    card.append(info,button);salvageList.appendChild(card);
+  });
+  if(!salvageCount){const empty=document.createElement('div');empty.className='craft-desc';empty.textContent='No equipment available to salvage.';salvageList.appendChild(empty);}
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
   $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')} · GEM ×${getItemCount('ember_gem')} · GARNET ×${getItemCount('void_garnet')}`;
@@ -1520,7 +1525,7 @@ function renderCrafting(){
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
        syncRoadsideQuestProgress();
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
-      sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;
+      sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;saveGameState();
     });
     list.appendChild(card);
   }
@@ -2148,6 +2153,7 @@ function harvestOverworldResource(node){
   const itemId=node.kind==='tree'?'ashwood':'iron_ore';
   if(!addItemToBag(itemId,1)){showToast('Bag full');return;}
   overworldHarvested.add(node.id);
+  saveGameState();
   const q=questState.roadsideMaterials;
   syncRoadsideQuestProgress();
   if(q.status==='accepted'||q.status==='ready')renderQuests();
@@ -2211,7 +2217,7 @@ const WorldTriggers=(()=>{
 WorldTriggers.register({
   id:'town-npc',floor:'town',targets:()=>townNpcs,range:1.75,
   describe:n=>({id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n}),
-  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}if(n.id==='quartermaster_npc'){openMerchantTrade();return;}n.onInteract();}
+  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}if(n.id==='quartermaster_npc'){openMerchantTrade('bram');return;}n.onInteract();saveGameState();syncHudBars();}
 });
 WorldTriggers.register({
   id:'town-building',floor:'town',targets:()=>townLayout,
@@ -2223,7 +2229,7 @@ WorldTriggers.register({
     return Math.hypot(dx,dy)/d.triggerPadding;
   },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:d.btnLabel||'ENTER',sound:d.sound,type:b.type};},
-  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='blacksmith'){UI.open('bag');setBagTab('forge');return;}if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.fullAsh)p.ash=p.maxAsh;if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);}
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='blacksmith'){UI.open('bag');setBagTab('forge');return;}if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.fullAsh)p.ash=p.maxAsh;if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);saveGameState();syncHudBars();}
 });
 WorldTriggers.register({
   id:'town-gate',floor:'town',targets:()=>[townGate],range:item=>item.radius,
@@ -2243,7 +2249,7 @@ WorldTriggers.register({
 WorldTriggers.register({
   id:'ash-well',floor:'town',targets:()=>[wellPos],range:item=>item.radius,
   describe:()=>({id:'well',label:'Ash Well',action:'Cold water (+15 HP)',btnLabel:'DRINK',sound:'well'}),
-  activate:()=>{p.hp=Math.min(p.maxHp,p.hp+15);}
+  activate:()=>{p.hp=Math.min(p.maxHp,p.hp+15);saveGameState();syncHudBars();}
 });
 WorldTriggers.register({
   id:'crypt-exit',floor:'crypt',targets:()=>[cryptExit],range:item=>item.radius,
@@ -2425,13 +2431,13 @@ function updateCryptCombatAndAi(dt){
       e.atkCd=1.15;e.attackAnim=0.18;e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
       const hit=DamageVolumes.strike({x:wx,y:wy,radius:e.colRad+0.28,damage:taken,targets:[{wx,wy,hp:p.hp,colRad:0}],source:'enemy'});
-      if(hit.length){const applied=hit[0].amount;p.hp=Math.max(0,p.hp-applied);DamageNumbers.add(wx,wy,applied,'enemy');syncHudBars();sfx.swing(false);showToast(`${e.name} -${applied} HP`);}
+      if(hit.length){const applied=hit[0].amount;p.hp=Math.max(0,p.hp-applied);saveGameState();DamageNumbers.add(wx,wy,applied,'enemy');syncHudBars();sfx.swing(false);showToast(`${e.name} -${applied} HP`);}
       if(p.hp<=0){
         p.hp=Math.round(p.maxHp*0.6);
         DungeonManager.leave();
         velX=velY=0;currentFloor='town';
         setWorldCoords(0,0);
-        nearTarget=null;syncHudBars();sfx.interact();
+        nearTarget=null;saveGameState();syncHudBars();sfx.interact();
         showToast('Defeated · Returned to Ashen Crossing');
         return;
       }
@@ -2443,6 +2449,7 @@ function updateCryptCombatAndAi(dt){
     if(Math.hypot(wx-drop.wx,wy-drop.wy)>0.72)continue;
     if(addItemToBag(drop.itemId,1)){
       cryptLoot.splice(i,1);
+      saveGameState();
       showToast('Collected '+ITEMS[drop.itemId].name);
       renderGearAndInventory();
       if($('forge-view').style.display==='flex')renderCrafting();
@@ -2469,7 +2476,7 @@ function updateCryptCombatAndAi(dt){
           cryptLoot.push(drop);
           drops.push(ITEMS[itemId]?.name||itemId);
         }
-        syncHudBars();renderGearAndInventory();renderQuests();
+        saveGameState();syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
         const floorJustCleared=DungeonManager.isCleared;
         if(floorJustCleared)DungeonManager.snapshot();
@@ -3006,7 +3013,7 @@ function frame(t){
   if(hud&&hud.style.display!=='none')hud.textContent=`PLAYER ${currentFloor.toUpperCase()} · WX ${loc.wx.toFixed(2)} · WY ${loc.wy.toFixed(2)}`;
 
   try{
-    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);gameSaveClock+=dt;if(gameSaveClock>=3){gameSaveClock=0;saveGameState();}
+    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);gameSaveClock+=dt;if(gameSaveClock>=15){gameSaveClock=0;saveGameState();}
     let ax=stick.x,ay=stick.y;
     if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
     if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
