@@ -438,7 +438,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <option value="inn">Ashfall Inn</option>
     <option value="general_store">Relic &amp; Sundries</option>
     <option value="blacksmith">Cinder Forge</option>
-    <option value="town_hall">Warden Hall</option>
+    <option value="town_hall">Guild Hall</option>
     <option value="chapel">Saint’s Chapel</option>
     <option value="house">Stone Cottage</option>
     <option value="portal">Waygate</option>
@@ -477,8 +477,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <div id="toast"></div>
 <div id="quest-dialog" role="dialog" aria-modal="true" aria-labelledby="quest-dialog-title">
   <div class="quest-dialog-card">
-    <div class="merchant-head"><div class="quest-dialog-kicker" id="quest-dialog-kicker">ASHEN CROSSING · WARDEN'S HALL</div>
-    <div id="quest-dialog-title" class="quest-dialog-title">A Warden's Request</div></div>
+    <div class="merchant-head"><div class="quest-dialog-kicker" id="quest-dialog-kicker">ASHEN CROSSING · GUILD HALL</div>
+    <div id="quest-dialog-title" class="quest-dialog-title">A Guild Request</div></div>
     <div id="quest-dialog-text" class="quest-dialog-text"></div>
     <div id="merchant-balance" class="merchant-balance" style="display:none"></div>
     <div id="merchant-list" class="merchant-list" style="display:none"></div>
@@ -622,7 +622,7 @@ const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
   general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Browse supplies'},
   blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Visit the forge',sound:'forge'},
-  town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Warden Hall',action:'Visit Warden Hall'},
+  town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Guild Hall',action:'Visit Guild Hall'},
   chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Restored Ash (Full)',fullAsh:true,sound:'blessing'},
   house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
   portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.55,name:'Waygate',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt',entersCrypt:true}
@@ -681,14 +681,14 @@ const townNpcs=[
   {id:'innkeeper',name:'Maren · Innkeeper',wx:5.8,wy:-3.8,homeX:5.8,homeY:-3.8,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
   {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:5.6,homeX:-4.8,homeY:5.6,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
   {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:6.6,wy:5.6,homeX:6.6,homeY:5.6,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
-  {id:'warden_npc',name:'Aldric · Warden',wx:-3.8,wy:-2.8,homeX:-3.8,homeY:-2.8,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
+  {id:'guildmaster_npc',name:'Guildmaster Aldric',wx:-3.8,wy:-2.8,homeX:-3.8,homeY:-2.8,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
 ];
 
 const ambientFauna=[
   {floor:'town',kind:'hare',name:'Ash Hare',wx:-2.6,wy:-5.2,homeX:-2.6,homeY:-5.2,vx:0,vy:0,phase:0.4,scareTimer:0,color:'#b89f82'},
   {floor:'town',kind:'hare',name:'Meadow Hare',wx:3.6,wy:1.8,homeX:3.6,homeY:1.8,vx:0,vy:0,phase:2.1,scareTimer:0,color:'#a89176'},
   {floor:'town',kind:'bird',name:'Cinder Finch',wx:-1.5,wy:-1.2,homeX:-1.5,homeY:-1.2,vx:0,vy:0,phase:1.2,scareTimer:0,color:'#e39a3b'},
-  {floor:'town',kind:'bird',name:'Warden Sparrow',wx:2.4,wy:-2.8,homeX:2.4,homeY:-2.8,vx:0,vy:0,phase:3.5,scareTimer:0,color:'#d8d0c0'},
+  {floor:'town',kind:'bird',name:'Sparrow',wx:2.4,wy:-2.8,homeX:2.4,homeY:-2.8,vx:0,vy:0,phase:3.5,scareTimer:0,color:'#d8d0c0'},
   {floor:'crypt',kind:'beetle',name:'Crypt Beetle',wx:-1.8,wy:1.2,homeX:-1.8,homeY:1.2,vx:0,vy:0,phase:0.8,scareTimer:0,color:'#7b6894'},
   {floor:'crypt',kind:'beetle',name:'Ember Skitter',wx:3.4,wy:-1.0,homeX:3.4,homeY:-1.0,vx:0,vy:0,phase:2.7,scareTimer:0,color:'#9c6345'},
   {floor:'crypt',kind:'beetle',name:'Barrow Mite',wx:0.6,wy:4.8,homeX:0.6,homeY:4.8,vx:0,vy:0,phase:4.1,scareTimer:0,color:'#697a8a'}
@@ -1425,7 +1425,7 @@ function renderQuests(){
   renderProgression();
 }
 
-function closeQuestDialog(){$('quest-dialog').classList.remove('open','merchant-mode');$('merchant-list').style.display='none';$('merchant-balance').style.display='none';$('quest-dialog-actions').style.display='flex';$('quest-dialog-kicker').textContent="ASHEN CROSSING · WARDEN'S HALL";}
+function closeQuestDialog(){$('quest-dialog').classList.remove('open','merchant-mode');$('merchant-list').style.display='none';$('merchant-balance').style.display='none';$('quest-dialog-actions').style.display='flex';$('quest-dialog-kicker').textContent="ASHEN CROSSING · GUILD HALL";}
 function openQuestDialog(title,message,actions){
   $('quest-dialog-title').textContent=title;
   $('quest-dialog-text').textContent=message;
@@ -1515,10 +1515,10 @@ function openMerchantTrade(traderId='bram'){
   refresh();actions.innerHTML='';const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);dialog.classList.add('open');
 }
 
-function talkToWarden(){
+function talkToGuildmaster(){
   const q=questState.ashesBelow;
   if(q.status==='available'){
-    openQuestDialog('A Warden’s Request',
+    openQuestDialog('A Guild Request',
       'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\n\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 Coins.',
       [{label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';saveGameState();renderQuests();closeQuestDialog();showToast('Task accepted: Ashes Below');sfx.ui('equip');}},
        {label:'NOT NOW',run:closeQuestDialog}]);
@@ -1531,7 +1531,7 @@ function talkToWarden(){
         p.coins+=40;saveCoins();q.status='complete';saveGameState();renderQuests();syncHudBars();closeQuestDialog();sfx.ui('equip');showToast('Task complete · +40 Coins');
       }},{label:'LATER',run:closeQuestDialog}]);
   }else{
-    openQuestDialog('A Warden’s Thanks','You have my thanks. The crypt is quieter because of you.',
+    openQuestDialog('A Guildmaster’s Thanks','You have my thanks. The crypt is quieter because of you.',
       [{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }
 }
@@ -2480,7 +2480,7 @@ const WorldTriggers=(()=>{
 WorldTriggers.register({
   id:'town-npc',floor:'town',targets:()=>townNpcs,range:1.75,
   describe:n=>({id:n.id,label:n.name,action:n.actionText,btnLabel:'TALK',sound:n.sound,npc:n}),
-  activate:n=>{if(n.id==='warden_npc'){talkToWarden();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}if(n.id==='quartermaster_npc'){openMerchantTrade('bram');return;}n.onInteract();saveGameState();syncHudBars();}
+  activate:n=>{if(n.id==='guildmaster_npc'){talkToGuildmaster();return;}if(n.id==='blacksmith_npc'){talkToBlacksmith();return;}if(n.id==='quartermaster_npc'){openMerchantTrade('bram');return;}n.onInteract();saveGameState();syncHudBars();}
 });
 WorldTriggers.register({
   id:'town-building',floor:'town',targets:()=>townLayout,
@@ -2547,8 +2547,8 @@ function triggerInteract(){
   if(!nearTarget)return;
   const target=nearTarget;
   GameEvents.emit('world:interact',{target,floor:currentFloor,triggerId:target.triggerId});
-  if(target.triggerId==='town-npc'&&target.source.id==='warden_npc'){
-    talkToWarden();sfx.interact(target.sound);return;
+  if(target.triggerId==='town-npc'&&target.source.id==='guildmaster_npc'){
+    talkToGuildmaster();sfx.interact(target.sound);return;
   }
   target.activate();
   if(target.triggerId==='crypt-hatch'||target.triggerId==='crypt-exit'||target.triggerId==='crypt-descend'||target.triggerId==='town-gate'||target.triggerId==='overworld-return')return;
@@ -2895,7 +2895,7 @@ function drawNpcSprite(x,y,npc,isNear){
   if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else{ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
-  if(npc.id==='warden_npc'&&questState.ashesBelow.status!=='complete'){
+  if(npc.id==='guildmaster_npc'&&questState.ashesBelow.status!=='complete'){
     const mark=questState.ashesBelow.status==='ready'?'?':'!';
     ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';
     ctx.fillStyle=questState.ashesBelow.status==='ready'?'#86efac':'#f0d18a';
