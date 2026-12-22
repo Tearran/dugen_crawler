@@ -948,14 +948,12 @@ const PROGRESSION_DISCIPLINES={
   },
   smithing:{
     name:'Smithing',
-    description:'Source materials and craft, repair, modify or salvage equipment.',
+    description:'Gather materials, craft equipment and recover materials from unwanted gear.',
     activities:['craft','salvage','harvest_wood','harvest_ore'],
     branches:[
-      {name:'Material Gathering',description:'Harvest timber and extract ore for your own work.'},
-      {name:'Metalworking',description:'Prepare and shape metal into useful components.'},
-      {name:'Equipment Crafting',description:'Forge weapons, armour and other equipment.'},
-      {name:'Salvaging',description:'Recover useful materials from unwanted equipment.'},
-      {name:'Repair and Modification',description:'Maintain and adapt existing equipment.'}
+      {name:'Material Gathering',description:'Harvest timber and extract ore for crafting.'},
+      {name:'Equipment Crafting',description:'Craft weapons and armour from gathered materials.'},
+      {name:'Salvaging',description:'Recover useful materials from unwanted equipment.'}
     ]
   },
   alchemy:{
@@ -1733,7 +1731,8 @@ function renderCrafting(){
       if(r.draughtCost)consumeItem('crimson_draught',r.draughtCost);
       if(r.woodCost)consumeItem('ashwood',r.woodCost);
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
-       recordProgressionActivity(r.outputId==='crimson_draught'?'craft_medicine':'craft');
+      if(r.outputId==='crimson_draught')recordProgressionActivity('craft_medicine');
+      else if(r.outputId!=='waystone_scroll')recordProgressionActivity('craft');
        syncRoadsideQuestProgress();
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;saveGameState();
