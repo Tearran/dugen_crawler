@@ -934,22 +934,46 @@ function sortBag(){
   showToast('Inventory sorted');sfx.ui();
 }
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
-// Data-driven progression: add disciplines and discoveries here without changing the engine.
+// Profession trees are data-driven: branches can grow without changing the journal renderer.
 const PROGRESSION_DISCIPLINES={
-  gathering:{name:'Gathering',description:'Harvest and collect natural resources, including timber and ore.',activities:['harvest_wood','harvest_ore']},
-  smithing:{name:'Smithing',description:'Shape metal into useful equipment.',activities:['craft','salvage']},
-  combat:{name:'Combat',description:'Develop practical combat experience.',activities:['defeat']},
-  salvage:{name:'Salvaging',description:'Recover useful materials from equipment.',activities:['salvage']},
-  medicine:{name:'Medicine',description:'Prepare healing and recovery supplies.',activities:['craft_medicine']},
-  trading:{name:'Trading',description:'Buy and sell goods through merchants.',activities:['trade']}
+  combat:{
+    name:'Combat',
+    description:'Develop practical fighting ability and learn to use equipment effectively.',
+    activities:['defeat'],
+    branches:[
+      {name:'Weapon Techniques',description:'Improve practical use of different weapons.'},
+      {name:'Defence',description:'Blocking, evasion and damage mitigation.'},
+      {name:'Tactics',description:'Positioning, timing and control in combat.'}
+    ]
+  },
+  smithing:{
+    name:'Smithing',
+    description:'Source materials and craft, repair, modify or salvage equipment.',
+    activities:['craft','salvage','harvest_wood','harvest_ore'],
+    branches:[
+      {name:'Material Gathering',description:'Harvest timber and extract ore for your own work.'},
+      {name:'Metalworking',description:'Prepare and shape metal into useful components.'},
+      {name:'Equipment Crafting',description:'Forge weapons, armour and other equipment.'},
+      {name:'Salvaging',description:'Recover useful materials from unwanted equipment.'},
+      {name:'Repair and Modification',description:'Maintain and adapt existing equipment.'}
+    ]
+  },
+  alchemy:{
+    name:'Alchemy',
+    description:'Prepare natural ingredients, compounds and materials with unusual effects.',
+    activities:['craft_medicine'],
+    branches:[
+      {name:'Herbalism',description:'Identify, gather and prepare useful plants and natural ingredients.'},
+      {name:'Compounds',description:'Prepare potions, remedies, coatings and other mixtures.'},
+      {name:'Crystals',description:'Prepare and charge crystals for practical use.'},
+      {name:'Elemental Reactions',description:'Develop effects such as heat, freezing and electrical discharge.'}
+    ]
+  }
 };
 const PROGRESSION_DISCOVERIES={
-  gathering:{discipline:'gathering',name:'Resource Gathering',description:'You have learned to harvest useful natural resources, including timber and ore.'},
-  smithing:{discipline:'smithing',name:'Basic Smithing',description:'The Warden’s Edge commission has introduced metalworking.',requires:['gathering']},
+  smithing:{discipline:'smithing',name:'Smithing',description:'You have begun working with materials and equipment.'},
   combat:{discipline:'combat',name:'Combat',description:'You have learned the fundamentals of fighting.'},
-  salvage:{discipline:'salvage',name:'Salvaging',description:'You have learned to recover materials from equipment.'},
-  medicine:{discipline:'medicine',name:'Medicine',description:'You have learned the basics of preparing remedies.'},
-  trading:{discipline:'trading',name:'Trading',description:'You have learned the basics of buying and selling goods.'}
+  alchemy:{discipline:'alchemy',name:'Alchemy',description:'You have begun preparing remedies and useful compounds.'}
 };
 const progressionState={discoveries:[],activities:{},notice:'',guildRank:'none',guildRankAcknowledged:false};
 const GUILD_RANKS={
@@ -986,12 +1010,9 @@ function recordProgressionActivity(activity,amount=1){
   if(!Number.isFinite(amount)||amount<=0)return;
   const count=Math.floor(amount);if(count<1)return;
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
-  if(activity==='harvest_wood'||activity==='harvest_ore')discoverProgression('gathering');
+  if(activity==='harvest_wood'||activity==='harvest_ore'||activity==='salvage'||activity==='craft')discoverProgression('smithing');
   if(activity==='defeat')discoverProgression('combat');
-  if(activity==='salvage')discoverProgression('salvage');
-  if(activity==='trade')discoverProgression('trading');
-  if(activity==='craft_medicine')discoverProgression('medicine');
-  if(activity==='craft'&&hasProgressionDiscovery('gathering'))discoverProgression('smithing');
+  if(activity==='craft_medicine')discoverProgression('alchemy');
   renderProgression();
 }
 const PROFICIENCY_STAGES=[
@@ -1018,9 +1039,11 @@ function renderProgression(){
     const nextText=progress.next?Math.max(0,progress.next.min-progress.count)+' more to '+progress.next.name:'Highest stage reached';
     const activityRows=def.activities.map(activity=>{
       const count=progressionState.activities[activity]||0;
-      return '<div class="qlog-reward">'+activity.replace(/_/g,' ')+' · '+count+'</div>';
+      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'enemies defeated',craft_medicine:'remedies prepared'})[activity]||activity.replace(/_/g,' ');
+      return '<div class="qlog-reward">'+label+' · '+count+'</div>';
     }).join('');
-    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded activities: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+Math.min(100,progress.count/25*100)+'%"></div></div>'+activityRows+'</details>';
+    const branchRows=(def.branches||[]).map(branch=>'<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>').join('');
+    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded activities: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+Math.min(100,progress.count/25*100)+'%"></div></div><div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'<div class="qlog-desc"><strong>Practice</strong></div>'+activityRows+'</details>';
   }).join('');
 }
 let waypointAnchorDepth=0;
@@ -1264,9 +1287,10 @@ function loadGameState(){
   const savedProgression=data.progression;
   if(savedProgression&&typeof savedProgression==='object'){
     const savedDiscoveries=Array.isArray(savedProgression.discoveries)?savedProgression.discoveries:[];
-    // Merge legacy Woodworking and Ore Processing discoveries into Gathering.
-    progressionState.discoveries=[...new Set(savedDiscoveries.filter(id=>PROGRESSION_DISCOVERIES[id]&&id!=='woodworking'&&id!=='ore_processing'))];
-    if(savedDiscoveries.some(id=>id==='woodworking'||id==='ore_processing'))discoverProgression('gathering',true);
+    // Migrate earlier discipline names into the consolidated profession trees.
+    const legacyProfessionMap={gathering:'smithing',salvage:'smithing',woodworking:'smithing',ore_processing:'smithing',medicine:'alchemy'};
+    const migratedDiscoveries=savedDiscoveries.map(id=>legacyProfessionMap[id]||id).filter(id=>PROGRESSION_DISCOVERIES[id]);
+    progressionState.discoveries=[...new Set(migratedDiscoveries)];
     progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
   }
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
@@ -1280,7 +1304,7 @@ function loadGameState(){
     setWorldCoords(player.wx,player.wy);
   }else currentFloor=floor;
   const edgeRecipe=RECIPES.find(r=>r.id==='warden_edge');
-  if(edgeRecipe&&questState.roadsideMaterials.status==='complete'){edgeRecipe.unlocked=true;discoverProgression('gathering',true);discoverProgression('smithing',true);}
+  if(edgeRecipe&&questState.roadsideMaterials.status==='complete'){edgeRecipe.unlocked=true;discoverProgression('smithing',true);}
   saveCoins();
   syncHudBars();renderGearAndInventory();renderQuests();
   return true;
