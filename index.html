@@ -1325,7 +1325,8 @@ function loadGameState(){
     // Preserve combat progress earned under the earlier kill-weight system.
     if(!Number.isFinite(progressionState.activities.combat_practice)){
       const a=progressionState.activities;
-      progressionState.activities.combat_practice=(a.defeat||0)+(a.defeat_elite||0)*2+(a.defeat_boss||0)*5;
+      progressionState.activities.combat_practice=progressionState.discoveries.includes('combat')
+        ?(a.defeat||0)+(a.defeat_elite||0)*2+(a.defeat_boss||0)*5:0;
     }
   }
   syncProgressionStats();
@@ -2735,7 +2736,7 @@ function updateCryptCombatAndAi(dt){
         const depthMultiplier=1+Math.max(0,DungeonManager.depth-1)*0.08;
         const encounterMultiplier=nearest.isBoss?2.5:nearest.isElite?1.6:1;
         const combatProgress=Math.max(1,Math.min(10,Math.round(enemyDifficulty*depthMultiplier*encounterMultiplier*0.5)));
-        recordProgressionActivity('combat_practice',combatProgress);
+        if(hasProgressionDiscovery('combat'))recordProgressionActivity('combat_practice',combatProgress);
         const reward=rollEnemyLoot(nearest);
         p.ash=Math.min(p.maxAsh,p.ash+reward.ash);
         const drops=[];
