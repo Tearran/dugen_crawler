@@ -934,8 +934,8 @@ function sortBag(){
   showToast('Inventory sorted');sfx.ui();
 }
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
-// Discipline progression is configuration-driven. Add a discipline or activity here;
-// the shared engine below handles discovery, weighted practice, stages and journal output.
+// Guild progression is configuration-driven. Activities advance discipline ranks;
+// the shared engine handles discovery, weighted progress, stat rewards and journal output.
 const PROGRESSION_STAGES=[
   {min:5,name:'Initiate'},
   {min:10,name:'Adept'},
@@ -948,7 +948,7 @@ const PROGRESSION_DISCIPLINES={
     description:'Develop practical fighting ability and learn to use equipment effectively.',
     // Combat is formally discovered by defeating a boss. Ordinary kills before
     // that point are retained as history but do not unlock the discipline.
-    discovery:{activities:['defeat_boss']},
+    discovery:{activities:['defeat_elite','defeat_boss']},
     activities:{
       defeat:{label:'standard enemies defeated',weight:0},
       defeat_elite:{label:'elite enemies defeated',weight:0},
@@ -1038,9 +1038,11 @@ function recordProgressionActivity(activity,amount=1){
     if(def.discovery?.activities?.includes(activity))discoverProgression(id);
   }
   syncProgressionStats();
+  let rankAdvanced=false;
   for(const [id,def] of affected){
     const progress=getDisciplineProgress(id);
     if(progress.rankIndex>(previousRanks[id]||0)){
+      rankAdvanced=true;
       progressionState.notice=def.name.toUpperCase()+' · '+progress.stage.name.toUpperCase();
       showToast('Guild advancement · '+def.name+' '+progress.stage.name);
       sfx.promotion();
@@ -1048,7 +1050,8 @@ function recordProgressionActivity(activity,amount=1){
       if(sub)sub.textContent=progressionState.notice;
     }
   }
-  renderProgression();
+  if(rankAdvanced)renderQuests();
+  else renderProgression();
 }
 function renderProgression(){
   const host=$('progression-list');
@@ -1319,6 +1322,11 @@ function loadGameState(){
     const migratedDiscoveries=savedDiscoveries.map(id=>legacyProfessionMap[id]||id).filter(id=>PROGRESSION_DISCIPLINES[id]);
     progressionState.discoveries=[...new Set(migratedDiscoveries)];
     progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
+    // Preserve combat progress earned under the earlier kill-weight system.
+    if(!Number.isFinite(progressionState.activities.combat_practice)){
+      const a=progressionState.activities;
+      progressionState.activities.combat_practice=(a.defeat||0)+(a.defeat_elite||0)*2+(a.defeat_boss||0)*5;
+    }
   }
   syncProgressionStats();
   if(Number.isFinite(player.hp))p.hp=Math.max(0,Math.min(p.maxHp,player.hp));
