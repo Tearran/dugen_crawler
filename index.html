@@ -1310,7 +1310,7 @@ function loadGameState(){
     const savedDiscoveries=Array.isArray(savedProgression.discoveries)?savedProgression.discoveries:[];
     // Migrate earlier discipline names into the consolidated profession trees.
     const legacyProfessionMap={gathering:'smithing',salvage:'smithing',woodworking:'smithing',ore_processing:'smithing',medicine:'alchemy'};
-    const migratedDiscoveries=savedDiscoveries.map(id=>legacyProfessionMap[id]||id).filter(id=>PROGRESSION_DISCOVERIES[id]);
+    const migratedDiscoveries=savedDiscoveries.map(id=>legacyProfessionMap[id]||id).filter(id=>PROGRESSION_DISCIPLINES[id]);
     progressionState.discoveries=[...new Set(migratedDiscoveries)];
     progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
   }
