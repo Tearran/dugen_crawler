@@ -948,11 +948,10 @@ const PROGRESSION_DISCIPLINES={
   },
   smithing:{
     name:'Smithing',
-    description:'Gather materials, craft equipment and recover materials from unwanted gear.',
-    activities:['craft','salvage','harvest_wood','harvest_ore'],
+    description:'Craft equipment and recover materials from unwanted gear.',
+    activities:['craft','salvage'],
     branches:[
-      {name:'Material Gathering',description:'Harvest timber and extract ore for crafting.'},
-      {name:'Equipment Crafting',description:'Craft weapons and armour from gathered materials.'},
+      {name:'Equipment Crafting',description:'Craft weapons and armour.'},
       {name:'Salvaging',description:'Recover useful materials from unwanted equipment.'}
     ]
   },
@@ -1008,7 +1007,7 @@ function recordProgressionActivity(activity,amount=1){
   if(!Number.isFinite(amount)||amount<=0)return;
   const count=Math.floor(amount);if(count<1)return;
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
-  if(activity==='harvest_wood'||activity==='harvest_ore'||activity==='salvage'||activity==='craft')discoverProgression('smithing');
+  if(activity==='salvage'||activity==='craft')discoverProgression('smithing');
   if(activity==='defeat'||activity==='defeat_elite'||activity==='defeat_boss')discoverProgression('combat');
   if(activity==='craft_medicine')discoverProgression('alchemy');
   renderProgression();
