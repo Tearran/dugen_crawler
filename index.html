@@ -2074,7 +2074,7 @@ environmentAtlas.src = 'assets/underworld.webp';
 
 // Outdoor town ground atlas: environmental.webp remains dedicated to crypt assets.
 const townAtlas = new Image();
-townAtlas.src = 'assets/overworld.png';
+townAtlas.src = 'assets/overworld.webp';
 const townTileBounds=new Map();
 function townSpriteForCell(index){return townSprites['overworld_r'+(Math.floor(index/8)+1)+'_c'+((index%8)+1)];}
 function getTownTileBounds(index){
@@ -3099,7 +3099,7 @@ function drawScene(){
       if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
         const roll=environmentHash(a,b,83);
         if(roll>0.925){
-          // Outdoor trees and plants from rows 5-6 of overworld.png.
+          // Outdoor trees and plants from rows 5-6 of overworld.webp.
           const choices=[{name:'overworld_r5_c1',height:76},{name:'overworld_r5_c2',height:78},{name:'overworld_r5_c3',height:72},{name:'overworld_r5_c4',height:78},{name:'overworld_r5_c5',height:82},{name:'overworld_r5_c6',height:78},{name:'overworld_r5_c7',height:76},{name:'overworld_r5_c8',height:72},{name:'overworld_r6_c1',height:42},{name:'overworld_r6_c2',height:42},{name:'overworld_r6_c3',height:42},{name:'overworld_r6_c4',height:42},{name:'overworld_r6_c5',height:42},{name:'overworld_r6_c6',height:42},{name:'overworld_r6_c7',height:42},{name:'overworld_r6_c8',height:42}];
           const pick=choices[Math.floor(environmentHash(a,b,97)*choices.length)];
           townDecorations.push({wx:a,wy:b,name:pick.name,height:pick.height});
