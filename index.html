@@ -939,7 +939,7 @@ const PROGRESSION_DISCIPLINES={
   combat:{
     name:'Combat',
     description:'Develop practical fighting ability and learn to use equipment effectively.',
-    activities:['defeat'],
+    activities:['defeat','defeat_elite','defeat_boss'],
     branches:[
       {name:'Weapon Techniques',description:'Improve practical use of different weapons.'},
       {name:'Defence',description:'Blocking, evasion and damage mitigation.'},
@@ -1011,7 +1011,7 @@ function recordProgressionActivity(activity,amount=1){
   const count=Math.floor(amount);if(count<1)return;
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
   if(activity==='harvest_wood'||activity==='harvest_ore'||activity==='salvage'||activity==='craft')discoverProgression('smithing');
-  if(activity==='defeat')discoverProgression('combat');
+  if(activity==='defeat'||activity==='defeat_elite'||activity==='defeat_boss')discoverProgression('combat');
   if(activity==='craft_medicine')discoverProgression('alchemy');
   renderProgression();
 }
@@ -1039,7 +1039,7 @@ function renderProgression(){
     const nextText=progress.next?Math.max(0,progress.next.min-progress.count)+' more to '+progress.next.name:'Highest stage reached';
     const activityRows=def.activities.map(activity=>{
       const count=progressionState.activities[activity]||0;
-      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'enemies defeated',craft_medicine:'remedies prepared'})[activity]||activity.replace(/_/g,' ');
+      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'standard enemies defeated',defeat_elite:'elite enemies defeated',defeat_boss:'bosses defeated',craft_medicine:'remedies prepared'})[activity]||activity.replace(/_/g,' ');
       return '<div class="qlog-reward">'+label+' · '+count+'</div>';
     }).join('');
     const branchRows=(def.branches||[]).map(branch=>'<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>').join('');
@@ -2696,7 +2696,7 @@ function updateCryptCombatAndAi(dt){
           quest.kills=Math.min(2,quest.kills+1);
           if(quest.kills>=2)quest.status='ready';
         }
-        recordProgressionActivity('defeat');
+        recordProgressionActivity(nearest.isBoss?'defeat_boss':nearest.isElite?'defeat_elite':'defeat');
         const reward=rollEnemyLoot(nearest);
         p.ash=Math.min(p.maxAsh,p.ash+reward.ash);
         const drops=[];
