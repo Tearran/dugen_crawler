@@ -1022,7 +1022,7 @@ const PROFICIENCY_STAGES=[
 ];
 function getDisciplineProgress(id){
   const def=PROGRESSION_DISCIPLINES[id];
-  const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0),0);
+  const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0)*(key==='defeat_boss'?5:key==='defeat_elite'?2:1),0);
   const stage=[...PROFICIENCY_STAGES].reverse().find(entry=>count>=entry.min);
   const next=PROFICIENCY_STAGES.find(entry=>count<entry.min);
   return {count,stage,next};
