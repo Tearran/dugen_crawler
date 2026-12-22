@@ -934,12 +934,23 @@ function sortBag(){
   showToast('Inventory sorted');sfx.ui();
 }
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
-// Profession trees are data-driven: branches can grow without changing the journal renderer.
+// Discipline progression is configuration-driven. Add a discipline or activity here;
+// the shared engine below handles discovery, weighted practice, stages and journal output.
+const PROGRESSION_STAGES=[
+  {min:1,name:'Discovered'},
+  {min:10,name:'Practiced'},
+  {min:25,name:'Proficient'}
+];
 const PROGRESSION_DISCIPLINES={
   combat:{
     name:'Combat',
     description:'Develop practical fighting ability and learn to use equipment effectively.',
-    activities:['defeat','defeat_elite','defeat_boss'],
+    discovery:{activities:['defeat','defeat_elite','defeat_boss']},
+    activities:{
+      defeat:{label:'standard enemies defeated',weight:1},
+      defeat_elite:{label:'elite enemies defeated',weight:2},
+      defeat_boss:{label:'bosses defeated',weight:5}
+    },
     branches:[
       {name:'Weapon Techniques',description:'Improve practical use of different weapons.'},
       {name:'Defence',description:'Blocking, evasion and damage mitigation.'},
@@ -949,7 +960,11 @@ const PROGRESSION_DISCIPLINES={
   smithing:{
     name:'Smithing',
     description:'Craft equipment and recover materials from unwanted gear.',
-    activities:['craft','salvage'],
+    discovery:{activities:['craft','salvage']},
+    activities:{
+      craft:{label:'equipment crafted',weight:1},
+      salvage:{label:'items salvaged',weight:1}
+    },
     branches:[
       {name:'Equipment Crafting',description:'Craft weapons and armour.'},
       {name:'Salvaging',description:'Recover useful materials from unwanted equipment.'}
@@ -958,17 +973,16 @@ const PROGRESSION_DISCIPLINES={
   alchemy:{
     name:'Alchemy',
     description:'Prepare natural ingredients, compounds and materials with unusual effects.',
-    activities:['craft_medicine','craft_waystone'],
+    discovery:{activities:['craft_medicine','craft_waystone']},
+    activities:{
+      craft_medicine:{label:'remedies prepared',weight:1},
+      craft_waystone:{label:'transport devices crafted',weight:1}
+    },
     branches:[
       {name:'Remedies',description:'Prepare healing, restorative and cleansing remedies.'},
       {name:'Transport',description:'Prepare devices and materials used for travel and transportation.'}
     ]
   }
-};
-const PROGRESSION_DISCOVERIES={
-  smithing:{discipline:'smithing',name:'Smithing',description:'You have begun working with materials and equipment.'},
-  combat:{discipline:'combat',name:'Combat',description:'You have learned the fundamentals of fighting.'},
-  alchemy:{discipline:'alchemy',name:'Alchemy',description:'You have begun preparing remedies and useful compounds.'}
 };
 const progressionState={discoveries:[],activities:{},notice:'',guildRank:'none',guildRankAcknowledged:false};
 const GUILD_RANKS={
@@ -995,50 +1009,62 @@ function grantGuildRankForClear(depth){
 }
 function hasProgressionDiscovery(id){return progressionState.discoveries.includes(id);}
 function discoverProgression(id,quiet=false){
-  const def=PROGRESSION_DISCOVERIES[id];if(!def||hasProgressionDiscovery(id))return false;
-  if((def.requires||[]).some(required=>!hasProgressionDiscovery(required)))return false;
+  const def=PROGRESSION_DISCIPLINES[id];
+  if(!def||hasProgressionDiscovery(id))return false;
   progressionState.discoveries.push(id);
-  if(!quiet){progressionState.notice='NEW SKILL · '+def.name;showToast('Skill discovered · '+def.name);sfx.discovery();const sub=$('quest-mini-sub');if(sub)sub.textContent=progressionState.notice;}
-  renderProgression();return true;
+  if(!quiet){
+    progressionState.notice='NEW SKILL · '+def.name;
+    showToast('Skill discovered · '+def.name);
+    sfx.discovery();
+    const sub=$('quest-mini-sub');
+    if(sub)sub.textContent=progressionState.notice;
+  }
+  renderProgression();
+  return true;
+}
+function getDisciplineProgress(id){
+  const def=PROGRESSION_DISCIPLINES[id];
+  if(!def)return {count:0,stage:null,next:PROGRESSION_STAGES[0]};
+  const count=Object.entries(def.activities).reduce((sum,[activity,config])=>
+    sum+(Math.max(0,Math.floor(progressionState.activities[activity]||0))*(config.weight||1)),0);
+  const stage=[...PROGRESSION_STAGES].reverse().find(entry=>count>=entry.min)||null;
+  const next=PROGRESSION_STAGES.find(entry=>count<entry.min)||null;
+  return {count,stage,next};
 }
 function recordProgressionActivity(activity,amount=1){
   if(!Number.isFinite(amount)||amount<=0)return;
-  const count=Math.floor(amount);if(count<1)return;
+  const count=Math.floor(amount);
+  if(count<1)return;
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
-  if(activity==='salvage'||activity==='craft')discoverProgression('smithing');
-  if(activity==='defeat'||activity==='defeat_elite'||activity==='defeat_boss')discoverProgression('combat');
-  if(activity==='craft_medicine'||activity==='craft_waystone')discoverProgression('alchemy');
+  // Discover any discipline that declares this activity. No discipline-specific
+  // conditionals are needed, so shared activities can support multiple disciplines.
+  for(const [id,def] of Object.entries(PROGRESSION_DISCIPLINES)){
+    if(def.discovery?.activities?.includes(activity))discoverProgression(id);
+  }
   renderProgression();
 }
-const PROFICIENCY_STAGES=[
-  {min:1,name:'Discovered'},
-  {min:10,name:'Practiced'},
-  {min:25,name:'Proficient'}
-];
-function getDisciplineProgress(id){
-  const def=PROGRESSION_DISCIPLINES[id];
-  const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0)*(key==='defeat_boss'?5:key==='defeat_elite'?2:1),0);
-  const stage=[...PROFICIENCY_STAGES].reverse().find(entry=>count>=entry.min);
-  const next=PROFICIENCY_STAGES.find(entry=>count<entry.min);
-  return {count,stage,next};
-}
 function renderProgression(){
-  const host=$('progression-list');if(!host)return;
-  const discovered=Object.entries(PROGRESSION_DISCIPLINES).filter(([id])=>
-    Object.values(PROGRESSION_DISCOVERIES).some(entry=>entry.discipline===id&&hasProgressionDiscovery(Object.keys(PROGRESSION_DISCOVERIES).find(key=>PROGRESSION_DISCOVERIES[key]===entry)))
-  );
-  if(!discovered.length){host.innerHTML='<div class="qlog-empty">No disciplines discovered yet. Learn through meaningful work and instruction.</div>';return;}
+  const host=$('progression-list');
+  if(!host)return;
+  const discovered=Object.entries(PROGRESSION_DISCIPLINES).filter(([id])=>hasProgressionDiscovery(id));
+  if(!discovered.length){
+    host.innerHTML='<div class="qlog-empty">No disciplines discovered yet. Learn through meaningful work and instruction.</div>';
+    return;
+  }
   host.innerHTML=discovered.map(([id,def])=>{
     const progress=getDisciplineProgress(id);
     const status=progress.stage?progress.stage.name:'Discovered';
     const nextText=progress.next?Math.max(0,progress.next.min-progress.count)+' more to '+progress.next.name:'Highest stage reached';
-    const activityRows=def.activities.map(activity=>{
+    const activityRows=Object.entries(def.activities).map(([activity,config])=>{
       const count=progressionState.activities[activity]||0;
-      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'standard enemies defeated',defeat_elite:'elite enemies defeated',defeat_boss:'bosses defeated',craft_medicine:'remedies prepared',craft_waystone:'transport devices crafted'})[activity]||activity.replace(/_/g,' ');
-      return '<div class="qlog-reward">'+label+' · '+count+'</div>';
+      const weight=config.weight||1;
+      return '<div class="qlog-reward">'+config.label+' · '+count+(weight!==1?' · ×'+weight+' practice':'')+'</div>';
     }).join('');
-    const branchRows=(def.branches||[]).map(branch=>'<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>').join('');
-    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded activities: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+Math.min(100,progress.count/25*100)+'%"></div></div><div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'<div class="qlog-desc"><strong>Practice</strong></div>'+activityRows+'</details>';
+    const branchRows=(def.branches||[]).map(branch=>
+      '<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>'
+    ).join('');
+    const progressPercent=Math.min(100,progress.count/PROGRESSION_STAGES[PROGRESSION_STAGES.length-1].min*100);
+    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded practice: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+progressPercent+'%"></div></div><div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'<div class="qlog-desc"><strong>Practice</strong></div>'+activityRows+'</details>';
   }).join('');
 }
 let waypointAnchorDepth=0;
