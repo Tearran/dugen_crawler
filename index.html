@@ -79,6 +79,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .qlog-fill{height:100%;background:linear-gradient(90deg,#9c7432,#e6c67c);transition:width .2s ease}
 .qlog-card.done .qlog-fill{background:linear-gradient(90deg,#2f855a,#68d391)}
 .qlog-reward{font-size:9.5px;color:#b8a582;margin-top:5px}
+/* Keep task, standing, and progression text readable on the dark drawer. */
+#quest-drawer{color:#f3e4c3}
+#quest-drawer input,#quest-drawer button,#quest-drawer select{color:#f3e4c3}
+#progression-list summary{color:#f3e4c3;list-style-position:inside}
+#progression-list summary::-webkit-details-marker{color:#e6c67c}
+#progression-list .qlog-reward{color:#d8c9aa}
+#guild-standing .qlog-desc{color:#e0d1b3}
+
 
 /* Paper Doll + Gear + Bag */
 .doll-section,.bag-section{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:8px}
@@ -272,8 +280,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         </div>
       </div>
     </div>
-    <div id="quest-mini" role="button" tabindex="0" aria-label="Expand Guild Journal">
-      <div class="quest-mini-top"><span>📜 GUILD JOURNAL</span><span id="quest-mini-count">0/3</span></div>
+    <div id="quest-mini" role="button" tabindex="0" aria-label="Expand Guild Tasks">
+      <div class="quest-mini-top"><span>📜 GUILD TASKS</span><span id="quest-mini-count">0/3</span></div>
       <div id="quest-mini-active" class="quest-mini-line">Ashen Greeting</div>
       <div id="quest-mini-sub" class="quest-mini-sub">0/2 · Tap log</div>
     </div>
@@ -295,14 +303,17 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
 </div>
 
-<!-- Expanded Quest Log Popup (78dvh) -->
-<div id="quest-drawer" class="panel-drawer" role="dialog" aria-label="Quest Log">
+<!-- Expanded Guild Tasks panel (78dvh) -->
+<div id="quest-drawer" class="panel-drawer" role="dialog" aria-label="Guild Tasks">
   <div class="drawer-head">
     <span class="drawer-title">📜 GUILD JOURNAL</span>
     <div class="drawer-stats"><span id="qlog-summary">0 / 3 Complete</span></div>
     <button id="close-quest" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
+    <div class="section-label">GUILD STANDING</div>
+    <div id="guild-standing"></div>
+    <div class="section-label" style="margin-top:16px">GUILD TASKS</div>
     <div id="qlog-list"></div>
     <div class="section-label" style="margin-top:16px">DISCOVERED ABILITIES &amp; DISCIPLINES</div>
     <div id="progression-list"></div>
@@ -865,7 +876,7 @@ const DungeonManager=(()=>{
   };
 })();
 
-// --- Gear, Inventory, Crafting & Quests ---
+// --- Gear, Inventory, Crafting & Guild Tasks ---
 const ITEMS={
   iron_bascinet:{id:'iron_bascinet',sellPrice:14,name:'Ash Bascinet',slot:'helm',stackable:false,maxStack:1,icon:'🪖',def:3,trimCol:'#b89b5e',desc:'+3 DEF · Weathered visor helm.'},
   sanctum_crown:{id:'sanctum_crown',sellPrice:20,name:'Cinder Sallet',slot:'helm',stackable:false,maxStack:1,icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
@@ -1027,7 +1038,7 @@ const RECIPES=[
   {id:'r4',outputId:'sanctum_crown',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
   {id:'r_scroll',outputId:'waystone_scroll',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
   {id:'warden_edge',outputId:'warden_edge',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
-  // Forge selection stays small; stronger dungeon gear comes from exploration and quests.
+  // Forge selection stays small; stronger dungeon gear comes from exploration and guild tasks.
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
@@ -1331,20 +1342,20 @@ function getQuestEntries(){
 }
 
 function renderQuests(){
-  // Only accepted, ready, and completed quests belong in the journal.
-  // Available quests stay hidden until the player accepts them.
+  // Only accepted, ready, and completed tasks belong in the journal.
+  // Available tasks stay hidden until the player accepts them.
   const entries=getQuestEntries().filter(entry=>entry.status!=='available');
   const done=entries.filter(entry=>entry.status==='complete').length;
   const active=entries.find(entry=>entry.status!=='complete');
   $('quest-mini-count').textContent=done+'/'+entries.length;
-  $('quest-mini-active').textContent=active?active.title:(entries.length?'All quests complete':'No active quests');
+  $('quest-mini-active').textContent=active?active.title:(entries.length?'All tasks complete':'No active tasks');
   $('quest-mini-sub').textContent=progressionState.notice|| (active?active.prog:(entries.length?'Journal complete':'Talk to town residents to discover tasks'));
-  $('qlog-summary').textContent=entries.length?done+' / '+entries.length+' Complete':'No active quests';
+  $('qlog-summary').textContent=entries.length?done+' / '+entries.length+' Complete':'No active tasks';
   const rank=getGuildRank();
-  const rankCard='<div class="qlog-card done"><div class="qlog-top"><span>Guild Standing · '+rank.name+'</span><span class="qlog-badge">'+(rank.depth?'DEPTH '+rank.depth:'UNRANKED')+'</span></div><div class="qlog-desc">Permanent advancement: +'+rank.hpBonus+' maximum HP · +'+rank.defBonus+' DEF.</div></div>';
-  $('qlog-list').innerHTML=rankCard+(entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
+  $('guild-standing').innerHTML='<div class="qlog-card done"><div class="qlog-top"><span>'+rank.name+'</span><span class="qlog-badge">'+(rank.depth?'DEPTH '+rank.depth:'UNRANKED')+'</span></div><div class="qlog-desc">Permanent advancement: +'+rank.hpBonus+' maximum HP · +'+rank.defBonus+' DEF.</div></div>';
+  $('qlog-list').innerHTML=entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
     '<div class="qlog-top"><span>'+(isDone?'✓':'•')+' '+entry.title+'</span><span class="qlog-badge">'+(isDone?'DONE':entry.prog)+'</span></div>'+
-    '<div class="qlog-desc">'+entry.desc+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+pct+'%"></div></div><div class="qlog-reward">Reward: '+entry.reward+'</div></div>';}).join(''):'<div class="qlog-empty">No active quests yet. Accepted quests will appear here.</div>');
+    '<div class="qlog-desc">'+entry.desc+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+pct+'%"></div></div><div class="qlog-reward">Reward: '+entry.reward+'</div></div>';}).join(''):'<div class="qlog-empty">No active tasks yet. Accepted tasks will appear here.</div>';
   renderProgression();
 }
 
@@ -1386,13 +1397,13 @@ function talkToBlacksmith(){
   const q=questState.roadsideMaterials;
   if(q.status==='available'){
     openQuestDialog('The Road Beyond','The old south bridge is passable again, but the meadow beyond has useful timber and iron. Bring me 3 Ashwood and 3 Iron Ore. The materials will let me teach you a new blade pattern.',[
-      {label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';syncRoadsideQuestProgress();saveGameState();renderQuests();closeQuestDialog();showToast('Quest accepted: The Road Beyond');sfx.ui('equip');}},
+      {label:'ACCEPT TASK',primary:true,run:()=>{q.status='accepted';syncRoadsideQuestProgress();saveGameState();renderQuests();closeQuestDialog();showToast('Task accepted: The Road Beyond');sfx.ui('equip');}},
       {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
     openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and Coins.',[
-      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · Warden’s Edge unlocked');}},
+      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Task complete · Warden’s Edge unlocked');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
 }
@@ -1451,7 +1462,7 @@ function talkToWarden(){
   if(q.status==='available'){
     openQuestDialog('A Warden’s Request',
       'The old crypt beneath Ashen Crossing has begun to stir. Two creatures have been seen moving among the graves.\n\nEnter the Cinder Crypt, defeat two of them, and return to me. I will reward you with 40 Coins.',
-      [{label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Quest accepted: Ashes Below');sfx.ui('equip');}},
+      [{label:'ACCEPT QUEST',primary:true,run:()=>{q.status='accepted';renderQuests();closeQuestDialog();showToast('Task accepted: Ashes Below');sfx.ui('equip');}},
        {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
     openQuestDialog('Ashes Below',`The crypt is still unsettled. Defeat two creatures and return to me.\n\nProgress: ${q.kills}/2`,
@@ -1459,7 +1470,7 @@ function talkToWarden(){
   }else if(q.status==='ready'){
     openQuestDialog('Ashes Below · Return','You have done what I asked. The crypt is quiet—for now. Take this payment, and keep your blade ready.',
       [{label:'CLAIM 40 COINS',primary:true,run:()=>{
-        p.coins+=40;saveCoins();q.status='complete';saveGameState();renderQuests();syncHudBars();closeQuestDialog();sfx.ui('equip');showToast('Quest complete · +40 Coins');
+        p.coins+=40;saveCoins();q.status='complete';saveGameState();renderQuests();syncHudBars();closeQuestDialog();sfx.ui('equip');showToast('Task complete · +40 Coins');
       }},{label:'LATER',run:closeQuestDialog}]);
   }else{
     openQuestDialog('A Warden’s Thanks','You have my thanks. The crypt is quieter because of you.',
