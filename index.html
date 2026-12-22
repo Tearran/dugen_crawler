@@ -936,9 +936,7 @@ function sortBag(){
 const questState={ashesBelow:{status:'available',kills:0},roadsideMaterials:{status:'available',wood:0,ore:0}};
 // Data-driven progression: add disciplines and discoveries here without changing the engine.
 const PROGRESSION_DISCIPLINES={
-  gathering:{name:'Gathering',description:'Collect natural resources.',activities:['harvest_wood','harvest_ore']},
-  woodworking:{name:'Woodworking',description:'Work with timber and wooden materials.',activities:['harvest_wood','craft']},
-  ore_processing:{name:'Ore Processing',description:'Recognize and prepare mined materials.',activities:['harvest_ore']},
+  gathering:{name:'Gathering',description:'Harvest and collect natural resources, including timber and ore.',activities:['harvest_wood','harvest_ore']},
   smithing:{name:'Smithing',description:'Shape metal into useful equipment.',activities:['craft','salvage']},
   combat:{name:'Combat',description:'Develop practical combat experience.',activities:['defeat']},
   salvage:{name:'Salvaging',description:'Recover useful materials from equipment.',activities:['salvage']},
@@ -946,10 +944,8 @@ const PROGRESSION_DISCIPLINES={
   trading:{name:'Trading',description:'Buy and sell goods through merchants.',activities:['trade']}
 };
 const PROGRESSION_DISCOVERIES={
-  gathering:{discipline:'gathering',name:'Resource Gathering',description:'You have learned to collect useful natural resources.'},
-  woodworking:{discipline:'woodworking',name:'Woodworking',description:'Ashwood has introduced you to working timber.',requires:['gathering']},
-  ore_processing:{discipline:'ore_processing',name:'Ore Processing',description:'Iron ore has introduced you to preparing raw metal.',requires:['gathering']},
-  smithing:{discipline:'smithing',name:'Basic Smithing',description:'The Warden’s Edge commission has introduced metalworking.',requires:['woodworking','ore_processing']},
+  gathering:{discipline:'gathering',name:'Resource Gathering',description:'You have learned to harvest useful natural resources, including timber and ore.'},
+  smithing:{discipline:'smithing',name:'Basic Smithing',description:'The Warden’s Edge commission has introduced metalworking.',requires:['gathering']},
   combat:{discipline:'combat',name:'Combat',description:'You have learned the fundamentals of fighting.'},
   salvage:{discipline:'salvage',name:'Salvaging',description:'You have learned to recover materials from equipment.'},
   medicine:{discipline:'medicine',name:'Medicine',description:'You have learned the basics of preparing remedies.'},
@@ -991,13 +987,11 @@ function recordProgressionActivity(activity,amount=1){
   const count=Math.floor(amount);if(count<1)return;
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
   if(activity==='harvest_wood'||activity==='harvest_ore')discoverProgression('gathering');
-  if(activity==='harvest_wood')discoverProgression('woodworking');
-  if(activity==='harvest_ore')discoverProgression('ore_processing');
   if(activity==='defeat')discoverProgression('combat');
   if(activity==='salvage')discoverProgression('salvage');
   if(activity==='trade')discoverProgression('trading');
   if(activity==='craft_medicine')discoverProgression('medicine');
-  if(activity==='craft'&&hasProgressionDiscovery('woodworking')&&hasProgressionDiscovery('ore_processing'))discoverProgression('smithing');
+  if(activity==='craft'&&hasProgressionDiscovery('gathering'))discoverProgression('smithing');
   renderProgression();
 }
 const PROFICIENCY_STAGES=[
@@ -1269,7 +1263,10 @@ function loadGameState(){
   }
   const savedProgression=data.progression;
   if(savedProgression&&typeof savedProgression==='object'){
-    progressionState.discoveries=Array.isArray(savedProgression.discoveries)?savedProgression.discoveries.filter(id=>PROGRESSION_DISCOVERIES[id]):[];
+    const savedDiscoveries=Array.isArray(savedProgression.discoveries)?savedProgression.discoveries:[];
+    // Merge legacy Woodworking and Ore Processing discoveries into Gathering.
+    progressionState.discoveries=[...new Set(savedDiscoveries.filter(id=>PROGRESSION_DISCOVERIES[id]&&id!=='woodworking'&&id!=='ore_processing'))];
+    if(savedDiscoveries.some(id=>id==='woodworking'||id==='ore_processing'))discoverProgression('gathering',true);
     progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
   }
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
@@ -1283,7 +1280,7 @@ function loadGameState(){
     setWorldCoords(player.wx,player.wy);
   }else currentFloor=floor;
   const edgeRecipe=RECIPES.find(r=>r.id==='warden_edge');
-  if(edgeRecipe&&questState.roadsideMaterials.status==='complete'){edgeRecipe.unlocked=true;discoverProgression('gathering',true);discoverProgression('woodworking',true);discoverProgression('ore_processing',true);discoverProgression('smithing',true);}
+  if(edgeRecipe&&questState.roadsideMaterials.status==='complete'){edgeRecipe.unlocked=true;discoverProgression('gathering',true);discoverProgression('smithing',true);}
   saveCoins();
   syncHudBars();renderGearAndInventory();renderQuests();
   return true;
