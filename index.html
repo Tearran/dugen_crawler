@@ -882,7 +882,7 @@ const ITEMS={
   sanctum_crown:{id:'sanctum_crown',sellPrice:20,name:'Cinder Sallet',slot:'helm',stackable:false,maxStack:1,icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
   ash_greatsword:{id:'ash_greatsword',sellPrice:24,name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
   ember_flail:{id:'ember_flail',sellPrice:30,name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
-  paladin_plate:{id:'paladin_plate',sellPrice:22,name:'Warden Plate',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
+  warden_plate:{id:'warden_plate',sellPrice:22,name:'Warden Plate',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
   sanctum_plate:{id:'sanctum_plate',sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
   ember_lantern:{id:'ember_lantern',sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',sellPrice:5,name:'Crimson Draught',type:'consumable',stackable:true,maxStack:10,icon:'🧪',heal:35,desc:'Restores +35 HP.'},
@@ -903,7 +903,7 @@ const ITEMS={
 // Merchant inventory is declared here; add or remove stock without rewriting trade logic.
 const MERCHANTS={bram:{name:'Bram’s Trading Post',keeper:'BRAM · QUARTERMASTER',description:'Buy and sell equipment and supplies for Coins.',stock:[{itemId:'dented_iron_dirk',description:'EQUIPMENT · +2 ATK · NON-STACKABLE'}]}};
 
-const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'paladin_plate',relic:'ember_lantern'};
+const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'warden_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
 const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
 let inventoryMoveSource=null;
@@ -1297,15 +1297,17 @@ function loadGameState(){
   if(Array.isArray(data.bag)){
     for(let i=0;i<BAG_CAPACITY;i++){
       const slot=data.bag[i];
-      const item=slot&&ITEMS[slot.itemId];
+      const savedItemId=slot&&slot.itemId==='paladin_plate'?'warden_plate':slot&&slot.itemId;
+      const item=slot&&ITEMS[savedItemId];
       const qty=slot&&Number.isFinite(slot.qty)?Math.floor(slot.qty):0;
       const maxStack=item?(item.stackable===true?Math.max(1,Math.floor(Number(item.maxStack)||1)):1):0;
-      bagSlots[i]=item&&qty>0?{itemId:slot.itemId,qty:Math.min(qty,maxStack)}:null;
+      bagSlots[i]=item&&qty>0?{itemId:savedItemId,qty:Math.min(qty,maxStack)}:null;
     }
   }
   if(data.equipped&&typeof data.equipped==='object'){
     for(const slot of Object.keys(equipped)){
-      const itemId=data.equipped[slot];
+      const savedItemId=data.equipped[slot];
+      const itemId=savedItemId==='paladin_plate'?'warden_plate':savedItemId;
       if(itemId===null||itemId===undefined)equipped[slot]=null;
       else if(ITEMS[itemId]&&ITEMS[itemId].slot===slot)equipped[slot]=itemId;
     }
