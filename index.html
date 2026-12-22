@@ -986,6 +986,20 @@ function recordProgressionActivity(activity,amount=1){
   if(activity==='salvage')discoverProgression('salvage');
   if(activity==='trade')discoverProgression('trading');
   if(activity==='craft_medicine')discoverProgression('medicine');
+  if(activity==='craft'&&hasProgressionDiscovery('woodworking')&&hasProgressionDiscovery('ore_processing'))discoverProgression('smithing');
+  renderProgression();
+}
+const PROFICIENCY_STAGES=[
+  {min:1,name:'Discovered'},
+  {min:10,name:'Practiced'},
+  {min:25,name:'Proficient'}
+];
+function getDisciplineProgress(id){
+  const def=PROGRESSION_DISCIPLINES[id];
+  const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0),0);
+  const stage=[...PROFICIENCY_STAGES].reverse().find(entry=>count>=entry.min);
+  const next=PROFICIENCY_STAGES.find(entry=>count<entry.min);
+  return {count,stage,next};
 }
 function renderProgression(){
   const host=$('progression-list');if(!host)return;
@@ -993,8 +1007,10 @@ function renderProgression(){
   host.innerHTML=order.map(id=>{
     const def=PROGRESSION_DISCIPLINES[id];
     const unlocked=Object.keys(PROGRESSION_DISCOVERIES).some(key=>PROGRESSION_DISCOVERIES[key].discipline===id&&hasProgressionDiscovery(key));
-    const count=def.activities.reduce((sum,key)=>sum+(progressionState.activities[key]||0),0);
-    return '<div class="qlog-card'+(unlocked?' done':'')+'"><div class="qlog-top"><span>'+(unlocked?'✓ ':'')+def.name+'</span><span class="qlog-badge">'+(unlocked?'DISCOVERED':'UNKNOWN')+'</span></div><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded activities: '+count+'</div></div>';
+    const progress=getDisciplineProgress(id);
+    const status=progress.stage?progress.stage.name:'Unknown';
+    const nextText=progress.next?' · '+Math.max(0,progress.next.min-progress.count)+' more to '+progress.next.name:' · Highest stage reached';
+    return '<div class="qlog-card'+(unlocked?' done':'')+'"><div class="qlog-top"><span>'+(unlocked?'✓ ':'')+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></div><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded activities: '+progress.count+nextText+'</div></div>';
   }).join('');
 }
 let waypointAnchorDepth=0;
