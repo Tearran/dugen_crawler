@@ -1402,8 +1402,12 @@ function renderQuests(){
   $('quest-mini-active').textContent=active?active.title:(entries.length?'All tasks complete':'No active tasks');
   $('quest-mini-sub').textContent=progressionState.notice|| (active?active.prog:(entries.length?'Journal complete':'Talk to town residents to discover tasks'));
   $('qlog-summary').textContent=entries.length?done+' / '+entries.length+' Complete':'No active tasks';
-  const rank=getGuildRank();
-  $('guild-standing').innerHTML='<div class="qlog-card done"><div class="qlog-top"><span>'+rank.name+'</span><span class="qlog-badge">'+(rank.depth?'DEPTH '+rank.depth:'UNRANKED')+'</span></div><div class="qlog-desc">Permanent advancement: +'+rank.hpBonus+' maximum HP · +'+rank.defBonus+' DEF.</div></div>';
+  const standings=Object.entries(PROGRESSION_DISCIPLINES).filter(([id])=>hasProgressionDiscovery(id)).map(([id,def])=>{
+    const progress=getDisciplineProgress(id);
+    const rank=progress.stage?progress.stage.name:'Discovered';
+    return '<div class="qlog-card done"><div class="qlog-top"><span>'+def.name+'</span><span class="qlog-badge">'+rank.toUpperCase()+'</span></div><div class="qlog-desc">Guild progress: '+progress.count+' / 20 · '+(progress.next?Math.max(0,progress.next.min-progress.count)+' to '+progress.next.name:'Master rank reached')+'</div></div>';
+  }).join('');
+  $('guild-standing').innerHTML=standings||'<div class="qlog-empty">Discover a Guild discipline to establish your standing.</div>';
   $('qlog-list').innerHTML=entries.length?entries.map(entry=>{const pct=Math.max(0,Math.min(100,Math.round(entry.cur/entry.max*100))),isDone=entry.status==='complete';return '<div class="qlog-card'+(isDone?' done':'')+'">'+
     '<div class="qlog-top"><span>'+(isDone?'✓':'•')+' '+entry.title+'</span><span class="qlog-badge">'+(isDone?'DONE':entry.prog)+'</span></div>'+
     '<div class="qlog-desc">'+entry.desc+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+pct+'%"></div></div><div class="qlog-reward">Reward: '+entry.reward+'</div></div>';}).join(''):'<div class="qlog-empty">No active tasks yet. Accepted tasks will appear here.</div>';
@@ -2735,7 +2739,7 @@ function updateCryptCombatAndAi(dt){
         saveGameState();syncHudBars();renderGearAndInventory();renderQuests();
         if($('forge-view').style.display==='flex')renderCrafting();
         const floorJustCleared=DungeonManager.isCleared;
-        if(floorJustCleared){DungeonManager.snapshot();grantGuildRankForClear(DungeonManager.depth);}
+        if(floorJustCleared)DungeonManager.snapshot();
         showToast(floorJustCleared
           ? `Depth ${DungeonManager.depth} CLEARED · ${nearest.name} defeated${drops.length?' · +'+drops.join(', '):''}`
           : `Defeated ${nearest.name}${nearest.isBoss?' · BOSS DEFEATED':''}${drops.length?' · +'+drops.join(', '):''}`);
