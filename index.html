@@ -994,17 +994,29 @@ const GUILD_RANKS={
 };
 const GUILD_RANK_ORDER=['none','initiate','adventurer','veteran','warden'];
 function getGuildRank(){return GUILD_RANKS[progressionState.guildRank]||GUILD_RANKS.none;}
+function syncProgressionStats(){
+  const previousHp=p.maxHp,previousAsh=p.maxAsh;
+  const combat=getDisciplineProgress('combat');
+  const smithing=getDisciplineProgress('smithing');
+  const alchemy=getDisciplineProgress('alchemy');
+  const combatStages=combat.stage?PROGRESSION_STAGES.indexOf(combat.stage)+1:0;
+  const smithingStages=smithing.stage?PROGRESSION_STAGES.indexOf(smithing.stage)+1:0;
+  const alchemyStages=alchemy.stage?PROGRESSION_STAGES.indexOf(alchemy.stage)+1:0;
+  const rank=getGuildRank();
+  p.maxHp=100+rank.hpBonus+(combatStages*12);
+  p.maxAsh=100+((smithingStages+alchemyStages)*12);
+  p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-previousHp));
+  p.ash=Math.min(p.maxAsh,p.ash+Math.max(0,p.maxAsh-previousAsh));
+  syncHudBars();
+}
 function grantGuildRankForClear(depth){
   const earned=GUILD_RANK_ORDER.filter(id=>GUILD_RANKS[id].depth>0&&depth>=GUILD_RANKS[id].depth).pop();
   if(!earned||GUILD_RANK_ORDER.indexOf(earned)<=GUILD_RANK_ORDER.indexOf(progressionState.guildRank))return false;
-  const previousMax=p.maxHp;
   progressionState.guildRank=earned;progressionState.guildRankAcknowledged=false;
-  const rank=getGuildRank();
-  p.maxHp=100+rank.hpBonus;
-  p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-previousMax));
-  progressionState.notice='GUILD RANK · '+rank.name.toUpperCase();
-  showToast('GUILD PROMOTION · '+rank.name.toUpperCase());
-  sfx.promotion();syncHudBars();renderQuests();saveGameState();
+  syncProgressionStats();
+  progressionState.notice='GUILD RANK · '+getGuildRank().name.toUpperCase();
+  showToast('GUILD PROMOTION · '+getGuildRank().name.toUpperCase());
+  sfx.promotion();renderQuests();saveGameState();
   return true;
 }
 function hasProgressionDiscovery(id){return progressionState.discoveries.includes(id);}
@@ -1041,6 +1053,7 @@ function recordProgressionActivity(activity,amount=1){
   for(const [id,def] of Object.entries(PROGRESSION_DISCIPLINES)){
     if(def.discovery?.activities?.includes(activity))discoverProgression(id);
   }
+  syncProgressionStats();
   renderProgression();
 }
 function renderProgression(){
@@ -1064,7 +1077,7 @@ function renderProgression(){
       '<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>'
     ).join('');
     const progressPercent=Math.min(100,progress.count/PROGRESSION_STAGES[PROGRESSION_STAGES.length-1].min*100);
-    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">Recorded practice: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+progressPercent+'%"></div></div><div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'<div class="qlog-desc"><strong>Practice</strong></div>'+activityRows+'</details>';
+    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">'+(id==='combat'?'Stat gain: +'+((progress.stage?PROGRESSION_STAGES.indexOf(progress.stage)+1:0)*12)+' max HP · +'+((progress.stage?PROGRESSION_STAGES.indexOf(progress.stage)+1:0)*3)+' DEF':(id==='smithing'||id==='alchemy'?'Stat gain: +'+((progress.stage?PROGRESSION_STAGES.indexOf(progress.stage)+1:0)*12)+' max Ash':'Stat gain: none'))+'</div><div class="qlog-reward">Recorded practice: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+progressPercent+'%"></div></div><div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'<div class="qlog-desc"><strong>Practice</strong></div>'+activityRows+'</details>';
   }).join('');
 }
 let waypointAnchorDepth=0;
@@ -1314,6 +1327,7 @@ function loadGameState(){
     progressionState.discoveries=[...new Set(migratedDiscoveries)];
     progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
   }
+  syncProgressionStats();
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
   const floor=['town','crypt','overworld','resource'].includes(player.floor)?player.floor:'town';
   if(floor==='overworld')generateOverworld();if(floor==='resource')generateResourceArea();
