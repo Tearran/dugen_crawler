@@ -958,11 +958,10 @@ const PROGRESSION_DISCIPLINES={
   alchemy:{
     name:'Alchemy',
     description:'Prepare natural ingredients, compounds and materials with unusual effects.',
-    activities:['craft_medicine'],
+    activities:['craft_medicine','craft_waystone'],
     branches:[
-      {name:'Herbalism',description:'Identify, gather and prepare useful plants and natural ingredients.'},
       {name:'Compounds',description:'Prepare potions, remedies, coatings and other mixtures.'},
-      {name:'Crystals',description:'Prepare and charge crystals for practical use.'},
+      {name:'Crystals',description:'Prepare crystals and incorporate them into practical devices.'},
       {name:'Elemental Reactions',description:'Develop effects such as heat, freezing and electrical discharge.'}
     ]
   }
@@ -1009,7 +1008,7 @@ function recordProgressionActivity(activity,amount=1){
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
   if(activity==='salvage'||activity==='craft')discoverProgression('smithing');
   if(activity==='defeat'||activity==='defeat_elite'||activity==='defeat_boss')discoverProgression('combat');
-  if(activity==='craft_medicine')discoverProgression('alchemy');
+  if(activity==='craft_medicine'||activity==='craft_waystone')discoverProgression('alchemy');
   renderProgression();
 }
 const PROFICIENCY_STAGES=[
@@ -1036,7 +1035,7 @@ function renderProgression(){
     const nextText=progress.next?Math.max(0,progress.next.min-progress.count)+' more to '+progress.next.name:'Highest stage reached';
     const activityRows=def.activities.map(activity=>{
       const count=progressionState.activities[activity]||0;
-      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'standard enemies defeated',defeat_elite:'elite enemies defeated',defeat_boss:'bosses defeated',craft_medicine:'remedies prepared'})[activity]||activity.replace(/_/g,' ');
+      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'standard enemies defeated',defeat_elite:'elite enemies defeated',defeat_boss:'bosses defeated',craft_medicine:'remedies prepared',craft_waystone:'waystones crafted'})[activity]||activity.replace(/_/g,' ');
       return '<div class="qlog-reward">'+label+' · '+count+'</div>';
     }).join('');
     const branchRows=(def.branches||[]).map(branch=>'<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>').join('');
@@ -1731,7 +1730,8 @@ function renderCrafting(){
       if(r.woodCost)consumeItem('ashwood',r.woodCost);
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
       if(r.outputId==='crimson_draught')recordProgressionActivity('craft_medicine');
-      else if(r.outputId!=='waystone_scroll')recordProgressionActivity('craft');
+      else if(r.outputId==='waystone_scroll')recordProgressionActivity('craft_waystone');
+      else recordProgressionActivity('craft');
        syncRoadsideQuestProgress();
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;saveGameState();
