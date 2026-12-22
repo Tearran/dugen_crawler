@@ -960,9 +960,8 @@ const PROGRESSION_DISCIPLINES={
     description:'Prepare natural ingredients, compounds and materials with unusual effects.',
     activities:['craft_medicine','craft_waystone'],
     branches:[
-      {name:'Compounds',description:'Prepare potions, remedies, coatings and other mixtures.'},
-      {name:'Crystals',description:'Prepare crystals and incorporate them into practical devices.'},
-      {name:'Elemental Reactions',description:'Develop effects such as heat, freezing and electrical discharge.'}
+      {name:'Remedies',description:'Prepare healing, restorative and cleansing remedies.'},
+      {name:'Transport',description:'Prepare devices and materials used for travel and transportation.'}
     ]
   }
 };
@@ -1035,7 +1034,7 @@ function renderProgression(){
     const nextText=progress.next?Math.max(0,progress.next.min-progress.count)+' more to '+progress.next.name:'Highest stage reached';
     const activityRows=def.activities.map(activity=>{
       const count=progressionState.activities[activity]||0;
-      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'standard enemies defeated',defeat_elite:'elite enemies defeated',defeat_boss:'bosses defeated',craft_medicine:'remedies prepared',craft_waystone:'waystones crafted'})[activity]||activity.replace(/_/g,' ');
+      const label=({harvest_wood:'wood gathered',harvest_ore:'ore gathered',craft:'equipment crafted',salvage:'items salvaged',defeat:'standard enemies defeated',defeat_elite:'elite enemies defeated',defeat_boss:'bosses defeated',craft_medicine:'remedies prepared',craft_waystone:'transport devices crafted'})[activity]||activity.replace(/_/g,' ');
       return '<div class="qlog-reward">'+label+' · '+count+'</div>';
     }).join('');
     const branchRows=(def.branches||[]).map(branch=>'<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>').join('');
