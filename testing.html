@@ -714,6 +714,46 @@ function drawEnemyAtlasSprite(x,groundY,e,size){
 }
 
 
+
+const smithSheet=new Image();
+const smithCanvas=document.createElement('canvas');
+const smithFrames={};
+let smithAtlasReady=false;
+fetch('assets/actors/smith_manifest.json').then(r=>{if(!r.ok)throw new Error('Smith manifest HTTP '+r.status);return r.json();})
+  .then(m=>Object.assign(smithFrames,m.frames||{}))
+  .catch(e=>console.warn('Smith manifest unavailable:',e));
+function setSmithAtlasSource(src){
+  smithSheet.onload=()=>{
+    if(smithSheet.naturalWidth!==1024||smithSheet.naturalHeight!==1024){showToast('Smith atlas must be 1024 × 1024');return;}
+    smithCanvas.width=1024;smithCanvas.height=1024;
+    smithCanvas.getContext('2d').drawImage(smithSheet,0,0);
+    smithAtlasReady=true;showToast('Blacksmith animation sheet loaded');
+  };
+  smithSheet.onerror=()=>{smithAtlasReady=false;showToast('Could not load blacksmith sheet');};
+  smithSheet.src=src;
+}
+function chooseSmithAtlas(file){
+  if(!file)return;
+  if(!/^image\/(png|webp|jpeg)$/.test(file.type)){showToast('Choose a PNG, WebP or JPEG image');return;}
+  setSmithAtlasSource(URL.createObjectURL(file));
+}
+window.chooseSmithAtlas=chooseSmithAtlas;
+function drawSmithNpc(x,y,npc){
+  if(!smithAtlasReady)return false;
+  const directions=['S','SW','W','NW','N','NE','E','SE'];
+  const direction=directions[colForScreenDirection[npc.dir??2]];
+  let row=0;
+  if(npc.walking)row=1+(Math.floor(performance.now()/150)%4);
+  else if(npc.id==='blacksmith_npc')row=5+(Math.floor(performance.now()/450)%3);
+  const pose=row===0?'idle':row<5?'walk_'+row:'work_'+(row-4);
+  const frame=smithFrames['smith_'+pose+'_'+direction];
+  if(!frame)return false;
+  const w=96,h=112;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(smithCanvas,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
+  return true;
+}
+
 const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
   general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
@@ -3389,13 +3429,14 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  const npcType=npc.id==='guildmaster_npc'?'npc_guild':npc.id==='blacksmith_npc'?'npc_smith':null;
+  const smithDrawn=npc.id==='blacksmith_npc'&&drawSmithNpc(x,y,npc);
+  const npcType=npc.id==='guildmaster_npc'?'npc_guild':null;
   const npcDirection=['S','SW','W','NW','N','NE','E','SE'][colForScreenDirection[npc.dir??2]];
   const npcFrame=npcType&&enemyAtlasReady?enemyFrames[npcType+'_idle_'+npcDirection]:null;
-  if(npcFrame){
+  if(!smithDrawn&&npcFrame){
     const w=96,h=112;ctx.imageSmoothingEnabled=false;
     ctx.drawImage(enemyAtlasCanvas,npcFrame.x,npcFrame.y,npcFrame.w,npcFrame.h,x-w/2,y+2-h*0.88,w,h);
-  }else{
+  }else if(!smithDrawn){
     const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0?actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]]:null;
     if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else{ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
   }
@@ -3853,12 +3894,14 @@ requestAnimationFrame(frame);
 })();
 </script>
 <div id="enemy-atlas-test" style="position:fixed;z-index:10000;top:8px;right:8px;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#17151be8;border:1px solid #8f795a;border-radius:8px;color:#eee;font:12px system-ui">
-  <span>Enemy atlas test</span>
-  <button id="enemy-atlas-pick" type="button" style="background:#8f795a;color:#fff;border:0;border-radius:5px;padding:6px 9px;font-weight:700">LOAD SHEET</button>
+  <span>Sprite tests</span>
+  <button id="enemy-atlas-pick" type="button" style="background:#8f795a;color:#fff;border:0;border-radius:5px;padding:6px 9px;font-weight:700">LOAD ENEMIES</button>
   <input id="enemy-atlas-file" type="file" accept="image/png,image/webp,image/jpeg" style="display:none">
+  <button id="smith-atlas-pick" type="button" style="background:#557b69;color:#fff;border:0;border-radius:5px;padding:6px 9px;font-weight:700">LOAD SMITH</button>
+  <input id="smith-atlas-file" type="file" accept="image/png,image/webp,image/jpeg" style="display:none">
 </div>
 <script>
-(()=>{const b=document.getElementById('enemy-atlas-pick'),f=document.getElementById('enemy-atlas-file');if(b&&f){b.addEventListener('click',()=>f.click());f.addEventListener('change',()=>{if(f.files&&f.files[0])window.chooseEnemyAtlas(f.files[0]);});}})();
+(()=>{const eb=document.getElementById('enemy-atlas-pick'),ef=document.getElementById('enemy-atlas-file'),sb=document.getElementById('smith-atlas-pick'),sf=document.getElementById('smith-atlas-file');if(eb&&ef){eb.addEventListener('click',()=>ef.click());ef.addEventListener('change',()=>{if(ef.files&&ef.files[0])window.chooseEnemyAtlas(ef.files[0]);});}if(sb&&sf){sb.addEventListener('click',()=>sf.click());sf.addEventListener('change',()=>{if(sf.files&&sf.files[0])window.chooseSmithAtlas(sf.files[0]);});}})();
 </script>
 
 </body></html>
