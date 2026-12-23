@@ -90,8 +90,8 @@ A genuine defect that breaks an essential framework can reopen that framework fo
 Visual integration continues alongside the gameplay stages. The actor atlas and manifest-based sprite definitions are in place; town ground-atlas integration and the first deterministic decoration pass are complete. Remaining visual work includes finishing and verifying needed environment/structure assets, checking alignment and depth sorting in-game, and removing obsolete assets only after confirming they are no longer referenced.
 
 Current engineering follow-ups are tracked in GitHub Issues:
-- [#1 — Add repeatable pre-commit validation for the browser game](https://github.com/Tearran/dugen_crawler/issues/1)
-- [#2 — Define and document shared world/sprite ground-anchor conventions](https://github.com/Tearran/dugen_crawler/issues/2)
+- [#1 — Add repeatable pre-commit validation for the browser game](https://github.com/Tearran/dugen_crawler/issues/1) — still relevant; no validation script or CI workflow is present in the current repository root.
+- [#2 — Define and document shared world/sprite ground-anchor conventions](https://github.com/Tearran/dugen_crawler/issues/2) — narrowed to documenting and visually validating the existing renderer-specific anchor conventions; no broad renderer rewrite is implied.
 - [#3 — Audit the regression-test approach and establish a repeatable test plan](https://github.com/Tearran/dugen_crawler/issues/3)
 
 ## Project structure
