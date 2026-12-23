@@ -3463,6 +3463,43 @@ function drawCinderThrallSprite(x,groundY,e,size){
 
 
  
+// Dedicated Sanctum Warden atlas. Uses the same 8-direction, 8-row layout as the other enemy sheets.
+const sanctumWardenSheet=new Image();
+const sanctumWardenFrames={};
+let sanctumWardenReady=false;
+fetch('assets/enemies/sanctum_warden_manifest.json')
+  .then(r=>{if(!r.ok)throw new Error('Sanctum Warden manifest HTTP '+r.status);return r.json();})
+  .then(manifest=>{
+    Object.assign(sanctumWardenFrames,manifest.frames||{});
+    sanctumWardenSheet.onload=()=>{sanctumWardenReady=sanctumWardenSheet.naturalWidth===1024&&sanctumWardenSheet.naturalHeight===1024;};
+    sanctumWardenSheet.onerror=()=>{sanctumWardenReady=false;console.warn('Sanctum Warden sprite atlas failed to load');};
+    sanctumWardenSheet.src=manifest.atlas;
+  })
+  .catch(error=>console.warn('Sanctum Warden sprite manifest unavailable:',error));
+
+function drawSanctumWardenSprite(x,groundY,e,size){
+  if(!useSpriteSheets||!sanctumWardenReady)return false;
+  const directions=['S','SW','W','NW','N','NE','E','SE'];
+  const dir=directions[colForScreenDirection[(e.dir??2)%8]];
+  let pose='idle';
+  if(e.attackAnim>0){
+    const progress=1-e.attackAnim/0.18;
+    pose=progress<0.34?'attack_windup':progress<0.68?'attack_strike':'attack_recover';
+  }else if(e.moving){
+    const step=Math.floor(((e.walkPhase||0)%(Math.PI*2))/(Math.PI*2)*4)%4+1;
+    pose='walk_'+step;
+  }
+  const frame=sanctumWardenFrames['sanctum_warden_'+pose+'_'+dir];
+  if(!frame)return false;
+  const w=108*size,h=118*size;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  if(e.hitFlash>0)ctx.filter='brightness(1.8)';
+  ctx.drawImage(sanctumWardenSheet,frame.x,frame.y,frame.w,frame.h,x-w*0.5,groundY-h*0.88,w,h);
+  ctx.restore();
+  return true;
+}
+
 // Dedicated Barrow Shade atlas. Other enemy types keep the existing renderer.
 const barrowShadeSheet=new Image();
 const barrowShadeFrames={};
@@ -3510,7 +3547,8 @@ function drawEnemy(x,y,e){
   const ashStalkerDrawn=e.name==='Ash Stalker'&&drawAshStalkerSprite(x,y+2,e,size);
   const cinderThrallDrawn=e.name==='Cinder Thrall'&&drawCinderThrallSprite(x,y+2,e,size);
   const barrowShadeDrawn=e.name==='Barrow Shade'&&drawBarrowShadeSprite(x,y+2,e,size);
-  if(ashStalkerDrawn||cinderThrallDrawn||barrowShadeDrawn){
+  const sanctumWardenDrawn=e.name==='Sanctum Warden'&&drawSanctumWardenSprite(x,y+2,e,size);
+  if(ashStalkerDrawn||cinderThrallDrawn||barrowShadeDrawn||sanctumWardenDrawn){
     // Dedicated Ash Stalker sprite is already drawn; do not draw a second body.
   }else if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
