@@ -160,6 +160,15 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 /* Toast, Interact, Joystick & Tip */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:10px;letter-spacing:.7px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 14px #000b;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;white-space:nowrap;z-index:16}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#gear-upgrade-notice{display:none;position:fixed;top:calc(env(safe-area-inset-top) + 112px);left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 28px));padding:11px 13px;background:linear-gradient(180deg,#302b25f5,#19161bf7);border:1px solid #d8b66e;border-radius:10px;box-shadow:0 8px 24px #000c;color:#f4e6c9;z-index:18;pointer-events:auto}
+#gear-upgrade-notice.show{display:block;animation:gearUpgradeIn .18s ease-out}
+#gear-upgrade-notice .upgrade-kicker{font-size:9px;letter-spacing:1.2px;color:#e8c778;font-weight:800}
+#gear-upgrade-notice .upgrade-name{font-size:14px;font-weight:800;margin-top:4px}
+#gear-upgrade-notice .upgrade-stats{font-size:11px;line-height:1.5;color:#d9c9a8;margin-top:4px}
+#gear-upgrade-notice .upgrade-actions{display:flex;gap:8px;margin-top:9px}
+#gear-upgrade-notice button{flex:1;min-height:34px;border-radius:6px;border:1px solid #c5a66a;background:#5a4728;color:#fff0c9;font-size:10px;font-weight:800;letter-spacing:.5px}
+#gear-upgrade-notice button.keep{background:#29252b;border-color:#756b5c;color:#d8cbb4}
+@keyframes gearUpgradeIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
 #quest-dialog{display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;padding:22px;background:#08070bd9;touch-action:auto}
 #quest-dialog.open{display:flex}
 .quest-dialog-card{width:min(440px,100%);padding:20px;background:linear-gradient(180deg,#29232e,#17141b);border:1px solid #c4a76b;border-radius:12px;box-shadow:0 14px 42px #000e;color:#f3e4c3}
@@ -480,6 +489,12 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <div class="tile-debugger-actions"><button id="tile-group-reset" type="button">Reset this group</button><button id="tile-group-copy" type="button">Copy tile names</button></div>
 </div>
 <div id="toast"></div>
+<div id="gear-upgrade-notice" role="status" aria-live="polite">
+  <div class="upgrade-kicker">EQUIPMENT UPGRADE AVAILABLE</div>
+  <div id="gear-upgrade-name" class="upgrade-name"></div>
+  <div id="gear-upgrade-stats" class="upgrade-stats"></div>
+  <div class="upgrade-actions"><button id="gear-upgrade-equip" type="button">EQUIP</button><button id="gear-upgrade-keep" class="keep" type="button">KEEP IN BAG</button></div>
+</div>
 <div id="quest-dialog" role="dialog" aria-modal="true" aria-labelledby="quest-dialog-title">
   <div class="quest-dialog-card">
     <div class="merchant-head"><div class="quest-dialog-kicker" id="quest-dialog-kicker">ASHEN CROSSING · GUILD HALL</div>
@@ -2152,6 +2167,43 @@ $('reset-offset').addEventListener('click',()=>{
 syncHudBars();renderGearAndInventory();renderQuests();
 
 function showToast(msg,duration=2000){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),duration);}
+let equipmentUpgradeQueue=[],activeEquipmentUpgrade=null;
+function getEquipmentUpgrade(itemId){
+  const item=ITEMS[itemId];if(!item?.slot||!Object.prototype.hasOwnProperty.call(equipped,item.slot))return null;
+  const current=equipped[item.slot]?ITEMS[equipped[item.slot]]:null;
+  const oldAtk=current?.atk||0,oldDef=current?.def||0,newAtk=item.atk||0,newDef=item.def||0;
+  if(newAtk<oldAtk||newDef<oldDef||(newAtk===oldAtk&&newDef===oldDef))return null;
+  return {itemId,slot:item.slot,oldName:current?.name||'Empty slot',oldAtk,oldDef,newAtk,newDef};
+}
+function renderEquipmentUpgrade(){
+  const host=$('gear-upgrade-notice');if(!host)return;
+  activeEquipmentUpgrade=equipmentUpgradeQueue[0]||null;
+  if(!activeEquipmentUpgrade){host.classList.remove('show');return;}
+  const item=ITEMS[activeEquipmentUpgrade.itemId];
+  if(!item){equipmentUpgradeQueue.shift();renderEquipmentUpgrade();return;}
+  $('gear-upgrade-name').textContent=`${item.icon} ${item.name} · ${activeEquipmentUpgrade.slot.toUpperCase()}`;
+  const q=activeEquipmentUpgrade;
+  $('gear-upgrade-stats').textContent=`${q.oldName}: ATK +${q.oldAtk}, DEF +${q.oldDef}  →  ${item.name}: ATK +${q.newAtk}, DEF +${q.newDef}`;
+  host.classList.add('show');
+}
+function queueEquipmentUpgrade(itemId){
+  const upgrade=getEquipmentUpgrade(itemId);if(!upgrade)return;
+  if(equipmentUpgradeQueue.some(entry=>entry.itemId===itemId))return;
+  equipmentUpgradeQueue.push(upgrade);renderEquipmentUpgrade();
+}
+function dismissEquipmentUpgrade(){equipmentUpgradeQueue.shift();renderEquipmentUpgrade();}
+function equipNotifiedUpgrade(){
+  const upgrade=activeEquipmentUpgrade;if(!upgrade)return;
+  const item=ITEMS[upgrade.itemId],index=bagSlots.findIndex(slot=>slot&&slot.itemId===upgrade.itemId);
+  if(!item||index<0){dismissEquipmentUpgrade();return;}
+  const previous=equipped[upgrade.slot];
+  bagSlots[index]=previous?{itemId:previous,qty:1}:null;
+  equipped[upgrade.slot]=item.id;selectedSlot=upgrade.slot;
+  saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();sfx.ui('equip');
+  showToast(`Equipped ${item.name}`);dismissEquipmentUpgrade();
+}
+$('gear-upgrade-equip').addEventListener('click',equipNotifiedUpgrade);
+$('gear-upgrade-keep').addEventListener('click',dismissEquipmentUpgrade);
 function getWorldCoords(){const diff=p.x/48,sum=p.y/24;return {wx:(sum+diff)*0.5,wy:(sum-diff)*0.5};}
 
 function getTownTileType(a,b){
@@ -2864,6 +2916,7 @@ function updateCryptCombatAndAi(dt){
       syncHudBars();
       showToast('Collected '+ITEMS[drop.itemId].name);
       renderGearAndInventory();
+      queueEquipmentUpgrade(drop.itemId);
       if($('forge-view').style.display==='flex')renderCrafting();
     }
   }
