@@ -685,6 +685,7 @@ function chooseEnemyAtlas(file){
   if(!/^image\/(png|webp|jpeg)$/.test(file.type)){showToast('Choose a PNG, WebP or JPEG image');return;}
   setEnemyAtlasSource(URL.createObjectURL(file));
 }
+window.chooseEnemyAtlas=chooseEnemyAtlas;
 function enemySpriteKey(e){
   const name=String(e.name||'').toLowerCase();
   if(name.includes('skeleton'))return 'mob_skeleton';
@@ -3857,7 +3858,7 @@ requestAnimationFrame(frame);
   <input id="enemy-atlas-file" type="file" accept="image/png,image/webp,image/jpeg" style="display:none">
 </div>
 <script>
-(()=>{const b=document.getElementById('enemy-atlas-pick'),f=document.getElementById('enemy-atlas-file');if(b&&f){b.addEventListener('click',()=>f.click());f.addEventListener('change',()=>{if(f.files&&f.files[0])chooseEnemyAtlas(f.files[0]);});}})();
+(()=>{const b=document.getElementById('enemy-atlas-pick'),f=document.getElementById('enemy-atlas-file');if(b&&f){b.addEventListener('click',()=>f.click());f.addEventListener('change',()=>{if(f.files&&f.files[0])window.chooseEnemyAtlas(f.files[0]);});}})();
 </script>
 
 </body></html>
