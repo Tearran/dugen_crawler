@@ -373,7 +373,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <span id="craft-shard">SHARD ×2</span>
         <span id="craft-relic">RELIC ×1</span>
       </div>
-      <div class="section-label">CRAFTSMAN · SALVAGE EQUIPMENT</div><div id="salvage-list" class="craft-list"></div><div class="section-label">RECIPES</div><div id="craft-list" class="craft-list"></div>
+      <div id="craft-station-label" class="section-label">CRAFTSMAN · SALVAGE EQUIPMENT</div><div id="salvage-list" class="craft-list"></div><div id="craft-recipes-label" class="section-label">FORGE RECIPES</div><div id="craft-list" class="craft-list"></div>
       <div id="craft-detail">Use Coins, Ember Shards, and Crypt Relics to forge upgrades and draughts.</div>
     </div>
   </div>
@@ -643,6 +643,7 @@ const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
   general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Browse supplies'},
   blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Visit the forge',sound:'forge'},
+  alchemy_lab:{sprite:'shrine',anchorX:0.5,anchorY:0.88,scale:0.58,baseScale:0.58,ox:0,oy:44,footprintHalfW:1.0,footprintHalfD:0.85,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
   town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Guild Hall',action:'Visit Guild Hall'},
   chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Restored Ash (Full)',fullAsh:true,sound:'blessing'},
   house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
@@ -659,6 +660,7 @@ const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
   {wx:-8.0,wy:-4.5,type:'chapel',scale:1.0},{wx:2.2,wy:7.0,type:'house',scale:1.0},
+  {wx:-1.8,wy:8.0,type:'alchemy_lab',scale:1.0},
   {wx:0.8,wy:-9.0,type:'portal',scale:1.0}
 ];
 
@@ -1962,9 +1964,16 @@ function canCraft(r){
   const c=getAlchemyRecipeCosts(r);
   return r.unlocked!==false&&p.ash>=c.ashCost&&getItemCount('ash_shard')>=c.shardCost&&getItemCount('crypt_relic')>=c.relicCost&&getItemCount('ember_gem')>=c.gemCost&&getItemCount('void_garnet')>=c.garnetCost&&getItemCount('crimson_draught')>=c.draughtCost&&getItemCount('ashwood')>=c.woodCost&&getItemCount('iron_ore')>=c.oreCost;
 }
-function renderCrafting(){
+let activeCraftingStation='smithing';
+function renderCrafting(station=activeCraftingStation){
+  activeCraftingStation=station;
+  const isAlchemy=station==='alchemy';
+  $('salvage-list').style.display=isAlchemy?'none':'flex';
+  $('craft-station-label').textContent=isAlchemy?'ALCHEMIST · COMPOUND PREPARATION':'CRAFTSMAN · SALVAGE EQUIPMENT';
+  $('craft-recipes-label').textContent=isAlchemy?'ALCHEMICAL FORMULAS':'FORGE RECIPES';
+  $('craft-detail').textContent=isAlchemy?'Transform reagents into medicines and Waystones.':'Salvage equipment and forge weapons and armor.';
   const salvageList=$('salvage-list');salvageList.innerHTML='';let salvageCount=0;
-  bagSlots.forEach((entry,index)=>{
+  if(!isAlchemy)bagSlots.forEach((entry,index)=>{
     if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item||!item.slot)return;salvageCount++;
     const card=document.createElement('div');card.className='craft-card';
     const info=document.createElement('div');info.className='craft-info';
@@ -1984,18 +1993,19 @@ function renderCrafting(){
       if(!recovered.every(drop=>canAddItemToBag(drop.id,drop.qty))){showToast('Bag full · make room before salvaging');sfx.ui();return;}
       recovered.forEach(drop=>addItemToBag(drop.id,drop.qty));
       current.qty--;if(current.qty<=0)bagSlots[index]=null;
-      recordProgressionActivity('salvage',3);saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();
+      recordProgressionActivity('salvage',3);saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting(activeCraftingStation);
       showToast('Salvaged '+item.name+' · recovered '+recovered.map(drop=>drop.qty+' '+ITEMS[drop.id].name).join(', '));sfx.ui('equip');
     });
     card.append(info,button);salvageList.appendChild(card);
   });
-  if(!salvageCount){const empty=document.createElement('div');empty.className='craft-desc';empty.textContent='No equipment available to salvage.';salvageList.appendChild(empty);}
+  if(!isAlchemy&&!salvageCount){const empty=document.createElement('div');empty.className='craft-desc';empty.textContent='No equipment available to salvage.';salvageList.appendChild(empty);}
   $('craft-ash').textContent=`ASH ${Math.round(p.ash)}`;$('craft-coins').textContent=`COIN ${p.coins}`;
   $('craft-shard').textContent=`SHARD ×${getItemCount('ash_shard')}`;
   $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')} · GEM ×${getItemCount('ember_gem')} · GARNET ×${getItemCount('void_garnet')}`;
   const list=$('craft-list');list.innerHTML='';
   for(const r of RECIPES){
-    if(r.unlocked===false)continue;
+    const isAlchemyRecipe=r.outputId==='crimson_draught'||r.outputId==='waystone_scroll';
+    if(isAlchemyRecipe!==isAlchemy||r.unlocked===false)continue;
     const ok=canCraft(r);
     const effective=getAlchemyRecipeCosts(r);
     const costs=[effective.ashCost&&`${effective.ashCost} Ash`,effective.gemCost&&`${effective.gemCost} Ember Gem`,effective.draughtCost&&`${effective.draughtCost} Crimson Draught`,effective.relicCost&&`${effective.relicCost} Crypt Relic`,effective.shardCost&&`${effective.shardCost} Shard`,effective.garnetCost&&`${effective.garnetCost} Garnet`,effective.woodCost&&`${effective.woodCost} Ashwood`,effective.oreCost&&`${effective.oreCost} Iron Ore`].filter(Boolean).join(' + ');
@@ -2018,7 +2028,7 @@ function renderCrafting(){
       else if(r.outputId==='waystone_scroll')recordProgressionActivity('craft_waystone',tierPoints);
       else recordProgressionActivity('forge_equipment',tierPoints);
        syncRoadsideQuestProgress();
-      syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
+      syncHudBars();renderGearAndInventory();renderCrafting(activeCraftingStation);renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;saveGameState();
     });
     list.appendChild(card);
@@ -2026,21 +2036,22 @@ function renderCrafting(){
 }
 
 function setBagTab(tab){
-  const isForge=tab==='forge';
-  // The forge is a building service, not an inventory feature. Keep this
-  // gate here as well as on the building interaction so no UI path bypasses it.
-  if(isForge&&questState.roadsideMaterials.status!=='complete'){
+  const station=tab==='alchemy'?'alchemy':tab==='forge'?'smithing':null;
+  const isCraftingStation=station!==null;
+  const isUnlocked=station==='alchemy'?questState.alchemistGathering.status==='complete':station==='smithing'?questState.roadsideMaterials.status==='complete':true;
+  // Each discipline's building unlocks its own station after its introductory quest.
+  if(isCraftingStation&&!isUnlocked){
     $('bag-drawer-title').textContent='🎒 GEAR & BAG';
     $('bag-view').style.display='flex';
     $('forge-view').style.display='none';
     renderGearAndInventory();
-    showToast('Complete The Road Beyond to use the Cinder Forge');
+    showToast(station==='alchemy'?'Complete A Living Ingredient with Bram to unlock the Ashen Laboratory':'Complete The Road Beyond to use the Cinder Forge');
     return false;
   }
-  $('bag-drawer-title').textContent=isForge?'🔥 CINDER FORGE':'🎒 GEAR & BAG';
-  $('bag-view').style.display=isForge?'none':'flex';
-  $('forge-view').style.display=isForge?'flex':'none';
-  if(isForge)renderCrafting();
+  $('bag-drawer-title').textContent=station==='alchemy'?'⚗️ ASHEN LABORATORY':station==='smithing'?'🔥 CINDER FORGE':'🎒 GEAR & BAG';
+  $('bag-view').style.display=isCraftingStation?'none':'flex';
+  $('forge-view').style.display=isCraftingStation?'flex':'none';
+  if(isCraftingStation)renderCrafting(station);
   else renderGearAndInventory();
   return true;
 }
@@ -2881,7 +2892,13 @@ WorldTriggers.register({
     return Math.hypot(dx,dy)/d.triggerPadding;
   },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:d.btnLabel||'ENTER',sound:d.sound,type:b.type};},
-  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='blacksmith'){
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='alchemy_lab'){
+       if(questState.alchemistGathering.status!=='complete'){
+         showToast('Complete A Living Ingredient with Bram to unlock the Ashen Laboratory');
+         sfx.ui();return;
+       }
+       UI.open('bag');setBagTab('alchemy');return;
+     }if(b.type==='blacksmith'){
       if(questState.roadsideMaterials.status!=='complete'){
         showToast('Complete The Road Beyond with Torin to unlock the Cinder Forge');
         sfx.ui();return;
