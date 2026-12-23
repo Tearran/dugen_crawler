@@ -3554,7 +3554,7 @@ function drawPlayer(x,y){
       ctx.save();ctx.imageSmoothingEnabled=false;
       ctx.drawImage(cinderThrallSheet,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
       ctx.restore();cinderPlayerDrawn=true;
-    }else drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
+    }
   }else if(smithAtlasReady){
     const directions=['S','SW','W','NW','N','NE','E','SE'];
     const direction=directions[colForScreenDirection[p.dir]];
