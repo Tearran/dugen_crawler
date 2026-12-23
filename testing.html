@@ -656,7 +656,7 @@ function setEnemyAtlasSource(src){
 setEnemyAtlasSource('assets/enemies/actors_enemies_npc_8x8.webp');
 function chooseEnemyAtlas(file){
   if(!file)return;
-  if(!/^image\\/(png|webp|jpeg)$/.test(file.type)){showToast('Choose a PNG, WebP or JPEG image');return;}
+  if(!/^image\/(png|webp|jpeg)$/.test(file.type)){showToast('Choose a PNG, WebP or JPEG image');return;}
   setEnemyAtlasSource(URL.createObjectURL(file));
 }
 function enemySpriteKey(e){
