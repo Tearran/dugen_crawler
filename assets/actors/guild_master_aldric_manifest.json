@@ -1,0 +1,441 @@
+{
+  "atlas": "assets/guild_master_aldric.png",
+  "size": {
+    "w": 1024,
+    "h": 1024
+  },
+  "grid": {
+    "cols": 8,
+    "rows": 8,
+    "cellW": 128,
+    "cellH": 128
+  },
+  "directions": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N",
+    "NE",
+    "E",
+    "SE"
+  ],
+  "defaultAnchor": {
+    "x": 0.5,
+    "y": 0.88
+  },
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 1
+    },
+    "walk": {
+      "rows": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "frames": 4,
+      "loop": true
+    },
+    "greeting": {
+      "row": 5,
+      "frames": 1
+    },
+    "document": {
+      "row": 6,
+      "frames": 1
+    },
+    "relaxed": {
+      "row": 7,
+      "frames": 1
+    }
+  },
+  "frames": {
+    "aldric_idle_S": {
+      "x": 0,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_SW": {
+      "x": 128,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_W": {
+      "x": 256,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_NW": {
+      "x": 384,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_N": {
+      "x": 512,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_NE": {
+      "x": 640,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_E": {
+      "x": 768,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_idle_SE": {
+      "x": 896,
+      "y": 0,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_S": {
+      "x": 0,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_SW": {
+      "x": 128,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_W": {
+      "x": 256,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_NW": {
+      "x": 384,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_N": {
+      "x": 512,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_NE": {
+      "x": 640,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_E": {
+      "x": 768,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_1_SE": {
+      "x": 896,
+      "y": 128,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_S": {
+      "x": 0,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_SW": {
+      "x": 128,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_W": {
+      "x": 256,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_NW": {
+      "x": 384,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_N": {
+      "x": 512,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_NE": {
+      "x": 640,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_E": {
+      "x": 768,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_2_SE": {
+      "x": 896,
+      "y": 256,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_S": {
+      "x": 0,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_SW": {
+      "x": 128,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_W": {
+      "x": 256,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_NW": {
+      "x": 384,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_N": {
+      "x": 512,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_NE": {
+      "x": 640,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_E": {
+      "x": 768,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_3_SE": {
+      "x": 896,
+      "y": 384,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_S": {
+      "x": 0,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_SW": {
+      "x": 128,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_W": {
+      "x": 256,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_NW": {
+      "x": 384,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_N": {
+      "x": 512,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_NE": {
+      "x": 640,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_E": {
+      "x": 768,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_walk_4_SE": {
+      "x": 896,
+      "y": 512,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_S": {
+      "x": 0,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_SW": {
+      "x": 128,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_W": {
+      "x": 256,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_NW": {
+      "x": 384,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_N": {
+      "x": 512,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_NE": {
+      "x": 640,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_E": {
+      "x": 768,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_greeting_SE": {
+      "x": 896,
+      "y": 640,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_S": {
+      "x": 0,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_SW": {
+      "x": 128,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_W": {
+      "x": 256,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_NW": {
+      "x": 384,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_N": {
+      "x": 512,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_NE": {
+      "x": 640,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_E": {
+      "x": 768,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_document_SE": {
+      "x": 896,
+      "y": 768,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_S": {
+      "x": 0,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_SW": {
+      "x": 128,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_W": {
+      "x": 256,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_NW": {
+      "x": 384,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_N": {
+      "x": 512,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_NE": {
+      "x": 640,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_E": {
+      "x": 768,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    },
+    "aldric_relaxed_SE": {
+      "x": 896,
+      "y": 896,
+      "w": 128,
+      "h": 128
+    }
+  }
+}
