@@ -672,20 +672,22 @@ function drawSmithNpc(x,y,npc){
 
 
 const guildMasterAldricSheet=new Image();
-const guildMasterAldricCanvas=document.createElement('canvas');
 const guildMasterAldricFrames={};
 let guildMasterAldricReady=false;
-fetch('assets/actors/guild_master_aldric_manifest.json').then(r=>{if(!r.ok)throw new Error('Aldric manifest HTTP '+r.status);return r.json();})
-  .then(m=>Object.assign(guildMasterAldricFrames,m.frames||{}))
-  .catch(e=>console.warn('Guild Master Aldric manifest unavailable:',e));
-guildMasterAldricSheet.onload=()=>{
-  if(guildMasterAldricSheet.naturalWidth!==1024||guildMasterAldricSheet.naturalHeight!==1024){console.warn('Guild Master Aldric atlas must be 1024 × 1024');return;}
-  guildMasterAldricCanvas.width=1024;guildMasterAldricCanvas.height=1024;
-  guildMasterAldricCanvas.getContext('2d').drawImage(guildMasterAldricSheet,0,0);
-  guildMasterAldricReady=true;
-};
-guildMasterAldricSheet.onerror=()=>{guildMasterAldricReady=false;console.warn('Could not load Guild Master Aldric atlas');};
-guildMasterAldricSheet.src='assets/guild_master_aldric.png';
+const guildMasterAldricManifestReady=fetch('assets/actors/guild_master_aldric_manifest.json?v=2')
+  .then(r=>{if(!r.ok)throw new Error('Aldric manifest HTTP '+r.status);return r.json();})
+  .then(m=>Object.assign(guildMasterAldricFrames,m.frames||{}));
+const guildMasterAldricImageReady=new Promise((resolve,reject)=>{
+  guildMasterAldricSheet.onload=()=>{
+    if(guildMasterAldricSheet.naturalWidth!==1024||guildMasterAldricSheet.naturalHeight!==1024){reject(new Error('Aldric atlas must be 1024 × 1024'));return;}
+    resolve();
+  };
+  guildMasterAldricSheet.onerror=()=>reject(new Error('Could not load Guild Master Aldric atlas'));
+  guildMasterAldricSheet.src='assets/guild_master_aldric.png?v=2';
+});
+Promise.all([guildMasterAldricManifestReady,guildMasterAldricImageReady])
+  .then(()=>{guildMasterAldricReady=true;})
+  .catch(e=>console.warn('Guild Master Aldric sprite unavailable:',e));
 function drawGuildMasterAldric(x,y,npc,isNear){
   if(!guildMasterAldricReady)return false;
   const directions=['S','SW','W','NW','N','NE','E','SE'];
@@ -699,7 +701,7 @@ function drawGuildMasterAldric(x,y,npc,isNear){
   if(!frame)return false;
   const w=96,h=112;
   ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(guildMasterAldricCanvas,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
+  ctx.drawImage(guildMasterAldricSheet,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
   return true;
 }
 
