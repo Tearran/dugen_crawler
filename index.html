@@ -2717,9 +2717,9 @@ function loadCryptDepth(depth,spawnAtDown=false){
     p.y=(stair.wx+stair.wy)*24;
   }
   nearTarget=null;
+  sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
   if(!hasProgressionDiscovery('combat'))announceCombatGuildAccess();
   syncCombatTrialProgress();
-  sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
 }
 function enterCrypt(){loadCryptDepth(1,false);}
 function exitCrypt(){
