@@ -898,7 +898,9 @@ const ITEMS={
   warden_plate:{id:'warden_plate',sellPrice:22,name:'Warden Plate',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:7,trimCol:'#d4b46a',desc:'+7 DEF · Layered breastplate.'},
   sanctum_plate:{id:'sanctum_plate',sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
   ember_lantern:{id:'ember_lantern',sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
-  crimson_draught:{id:'crimson_draught',sellPrice:5,name:'Crimson Draught',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',heal:35,desc:'Restores +35 HP.'},
+  crimson_draught:{id:'crimson_draught',sellPrice:5,name:'Partial Healing Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',healPercent:0.5,desc:'Instantly restores 50% of maximum HP.'},
+  full_healing_potion:{id:'full_healing_potion',sellPrice:12,name:'Full Healing Potion',progressionTier:'elite',type:'consumable',stackable:true,maxStack:5,icon:'❤️‍🩹',healPercent:1,desc:'Instantly restores 100% of maximum HP.'},
+  regeneration_potion:{id:'regeneration_potion',sellPrice:8,name:'Regeneration Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:5,icon:'💚',regenHp:10,regenInterval:1,regenDuration:10,desc:'Restores 10 HP every second for 10 seconds. Continues while fighting.'},
   ash_shard:{id:'ash_shard',sellPrice:2,name:'Ember Shard',type:'material',stackable:true,maxStack:50,icon:'🔥',desc:'A warm crafting reagent recovered from salvaged equipment.'},
   crypt_relic:{id:'crypt_relic',sellPrice:4,name:'Crypt Relic',type:'material',stackable:true,maxStack:50,icon:'💠',desc:'Crypt drop for forge recipes.'},
   ember_gem:{id:'ember_gem',sellPrice:5,name:'Ember Gem',type:'material',stackable:true,maxStack:50,icon:'🔶',desc:'A rare ember crystal recovered from crypt creatures.'},
@@ -1117,7 +1119,7 @@ function renderProgression(){
 let waypointAnchorDepth=0;
 
 const RECIPES=[
-  {id:'r1',outputId:'crimson_draught',progressionTier:'normal',outputQty:2,icon:'🧪',name:'Crimson Draught ×2',desc:'Restores +35 HP each.',ashCost:15,shardCost:1,relicCost:0},
+  {id:'r1',outputId:'crimson_draught',progressionTier:'normal',outputQty:2,icon:'🧪',name:'Partial Healing ×2',desc:'Each potion instantly restores 50% maximum HP.',ashCost:15,shardCost:1,relicCost:0},
   {id:'r2',outputId:'ember_flail',progressionTier:'normal',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
   {id:'r3',outputId:'sanctum_plate',progressionTier:'normal',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
   {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
@@ -1150,19 +1152,25 @@ const ENEMY_LOOT={
     {itemId:'crypt_relic',chance:0.65},
     {itemId:'ash_shard',chance:0.55},
     {itemId:'ember_gem',chance:0.18},
-    {itemId:'void_garnet',chance:0.06}
+    {itemId:'void_garnet',chance:0.06},
+    {itemId:'crimson_draught',chance:0.12},
+    {itemId:'regeneration_potion',chance:0.06}
   ]},
   elite:{ash:18,drops:[
     {itemId:'crypt_relic',chance:0.90},
     {itemId:'ash_shard',chance:0.75},
     {itemId:'ember_gem',chance:0.30},
-    {itemId:'void_garnet',chance:0.08}
+    {itemId:'void_garnet',chance:0.08},
+    {itemId:'full_healing_potion',chance:0.35},
+    {itemId:'regeneration_potion',chance:0.35}
   ]},
   boss:{ash:30,drops:[
     {itemId:'crypt_relic',chance:1},
     {itemId:'ember_gem',chance:1},
     {itemId:'void_garnet',chance:0.65},
-    {itemId:'ash_shard',chance:1}
+    {itemId:'ash_shard',chance:1},
+    {itemId:'full_healing_potion',chance:0.75},
+    {itemId:'regeneration_potion',chance:0.75}
   ]}
 };
 function rollEnemyLoot(enemy){
@@ -1272,7 +1280,7 @@ function syncHudBars(){
   const {atk,def}=getCombatStats();
   const healCount=getItemCount('crimson_draught');
   const healButton=$('quick-heal');
-  if(healButton){healButton.disabled=healCount<=0||p.hp>=p.maxHp;healButton.title=healCount>0?'Use Crimson Draught (+35 HP)':'No healing potions';$('quick-heal-count').textContent='×'+healCount;}
+  if(healButton){healButton.disabled=healCount<=0||p.hp>=p.maxHp;healButton.title=healCount>0?'Use Partial Healing Potion (50% HP)':'No partial healing potions';$('quick-heal-count').textContent='×'+healCount;}
   const hpPct=Math.max(0,Math.min(100,p.hp/p.maxHp*100));
   if($('hp-fill'))$('hp-fill').style.width=hpPct+'%';
   if($('hp-orb-fill'))$('hp-orb-fill').style.height=hpPct+'%';
@@ -1430,14 +1438,32 @@ function useWaypointStone(){
 
 function useQuickHeal(){
   const potion=ITEMS.crimson_draught;
-  if(!getItemCount(potion.id)){showToast('No healing potions');sfx.ui();return;}
+  if(!getItemCount(potion.id)){showToast('No partial healing potions');sfx.ui();return;}
   if(p.hp>=p.maxHp){showToast('Health is already full');sfx.ui();return;}
   consumeItem(potion.id,1);
-  p.hp=Math.min(p.maxHp,p.hp+potion.heal);
-  saveGameState();syncHudBars();
-  renderGearAndInventory();
-  sfx.ui('equip');
-  showToast(`Used ${potion.name} · +${potion.heal} HP`);
+  const healed=Math.min(p.maxHp-p.hp,Math.ceil(p.maxHp*potion.healPercent));
+  p.hp+=healed;
+  saveGameState();syncHudBars();renderGearAndInventory();
+  sfx.ui('equip');showToast(`Used ${potion.name} · +${healed} HP`);
+}
+let regenerationPotionTime=0,regenerationTick=0;
+function startRegenerationPotion(item){
+  regenerationPotionTime=item.regenDuration;
+  regenerationTick=item.regenInterval;
+}
+function updatePotionEffects(dt){
+  if(regenerationPotionTime<=0)return;
+  regenerationPotionTime=Math.max(0,regenerationPotionTime-dt);
+  regenerationTick-=dt;
+  while(regenerationTick<=0&&regenerationPotionTime>=0){
+    const before=p.hp;
+    p.hp=Math.min(p.maxHp,p.hp+ITEMS.regeneration_potion.regenHp);
+    const healed=p.hp-before;
+    if(healed>0){syncHudBars();DamageNumbers.add(getWorldCoords().wx,getWorldCoords().wy,healed,'player');}
+    regenerationTick+=ITEMS.regeneration_potion.regenInterval;
+    if(regenerationPotionTime===0)break;
+  }
+  if(regenerationPotionTime===0){regenerationTick=0;saveGameState();}
 }
 $('quick-heal').addEventListener('click',useQuickHeal);
 
@@ -1727,10 +1753,11 @@ function renderGearAndInventory(){
       }else if(it.type==='consumable'){
         addAction('USE',()=>{
           const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
-          if(it.heal)p.hp=Math.min(p.maxHp,p.hp+it.heal);
+          if(it.healPercent)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*it.healPercent));
+          if(it.regenHp)startRegenerationPotion(it);
           if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
           if(--current.qty<=0)bagSlots[i]=null;
-          saveGameState();syncHudBars();sfx.ui('equip');showToast(`Used ${it.name}`);
+          saveGameState();syncHudBars();sfx.ui('equip');showToast(it.regenHp?`Used ${it.name} · regeneration active`:it.healPercent?`Used ${it.name} · health restored`:`Used ${it.name}`);
           renderGearAndInventory();$('item-detail').textContent=`Used ${it.name}: ${it.desc}`;
         });
       }else if(it.slot&&!isEq){
@@ -3395,7 +3422,7 @@ function frame(t){
   if(hud&&hud.style.display!=='none')hud.textContent=`PLAYER ${currentFloor.toUpperCase()} · WX ${loc.wx.toFixed(2)} · WY ${loc.wy.toFixed(2)}`;
 
   try{
-    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);gameSaveClock+=dt;if(gameSaveClock>=15){gameSaveClock=0;saveGameState();}
+    const dt=Math.min((t-last)/1000||0,0.04);last=t;DungeonManager.update(dt);updatePotionEffects(dt);gameSaveClock+=dt;if(gameSaveClock>=15){gameSaveClock=0;saveGameState();}
     let ax=stick.x,ay=stick.y;
     if(keys.ArrowLeft||keys.a||keys.A)ax--;if(keys.ArrowRight||keys.d||keys.D)ax++;
     if(keys.ArrowUp||keys.w||keys.W)ay--;if(keys.ArrowDown||keys.s||keys.S)ay++;
