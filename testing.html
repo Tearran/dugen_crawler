@@ -640,6 +640,7 @@ loadSpriteManifest('assets/underworld/manifest.json',environmentSprites,'sprites
 loadSpriteManifest('assets/actors/manifest.json',actorFrames,'frames');
 
 const enemySheet=new Image();
+const enemyAtlasCanvas=document.createElement('canvas');
 const enemyFrames={};
 let enemyAtlasReady=false;
 function loadEnemyManifest(){
@@ -648,8 +649,33 @@ function loadEnemyManifest(){
     .catch(error=>console.warn('Enemy sprite manifest unavailable:',error));
 }
 loadEnemyManifest();
+function prepareEnemyAtlas(){
+  const w=enemySheet.naturalWidth,h=enemySheet.naturalHeight;
+  if(w!==1024||h!==1024){enemyAtlasReady=false;showToast('Atlas must be 1024 × 1024');return;}
+  enemyAtlasCanvas.width=w;enemyAtlasCanvas.height=h;
+  const atlasCtx=enemyAtlasCanvas.getContext('2d',{willReadFrequently:true});
+  atlasCtx.drawImage(enemySheet,0,0);
+  const image=atlasCtx.getImageData(0,0,w,h),pixels=image.data;
+  // The supplied sheet has a near-black RGB background, not transparency.
+  // Flood-fill only edge-connected dark pixels so dark details inside sprites remain.
+  const visited=new Uint8Array(w*h),queue=new Int32Array(w*h);
+  let head=0,tail=0;
+  const add=(index)=>{if(index<0||index>=w*h||visited[index])return;const p=index*4;if(Math.max(pixels[p],pixels[p+1],pixels[p+2])<=12){visited[index]=1;queue[tail++]=index;}};
+  for(let x=0;x<w;x++){add(x);add((h-1)*w+x);}
+  for(let y=0;y<h;y++){add(y*w);add(y*w+w-1);}
+  while(head<tail){
+    const index=queue[head++],p=index*4;
+    pixels[p+3]=0;
+    const x=index%w;
+    if(x>0)add(index-1);if(x<w-1)add(index+1);
+    if(index>=w)add(index-w);if(index<w*(h-1))add(index+w);
+  }
+  atlasCtx.putImageData(image,0,0);
+  enemyAtlasReady=true;
+  showToast('Enemy sprite atlas loaded · background keyed out');
+}
 function setEnemyAtlasSource(src){
-  enemySheet.onload=()=>{enemyAtlasReady=true;showToast('Enemy sprite atlas loaded');};
+  enemySheet.onload=prepareEnemyAtlas;
   enemySheet.onerror=()=>{enemyAtlasReady=false;showToast('Could not load enemy atlas');};
   enemySheet.src=src;
 }
@@ -668,7 +694,7 @@ function enemySpriteKey(e){
   return null;
 }
 function drawEnemyAtlasSprite(x,groundY,e,size){
-  if(!enemyAtlasReady||!enemySheet.complete||!enemySheet.naturalWidth)return false;
+  if(!enemyAtlasReady||!enemyAtlasCanvas.width)return false;
   const type=enemySpriteKey(e);
   if(!type)return false;
   const dir=colForScreenDirection[e.dir??2];
@@ -681,7 +707,7 @@ function drawEnemyAtlasSprite(x,groundY,e,size){
   ctx.save();
   ctx.imageSmoothingEnabled=false;
   if(e.hitFlash>0)ctx.filter='brightness(1.8)';
-  ctx.drawImage(enemySheet,frame.x,frame.y,frame.w,frame.h,x-w*0.5,groundY-h*anchor,w,h);
+  ctx.drawImage(enemyAtlasCanvas,frame.x,frame.y,frame.w,frame.h,x-w*0.5,groundY-h*anchor,w,h);
   ctx.restore();
   return true;
 }
