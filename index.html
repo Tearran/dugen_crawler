@@ -1019,28 +1019,30 @@ const PROGRESSION_DISCIPLINES={
   },
   smithing:{
     name:'Smithing',
-    description:'Craft equipment and recover materials from unwanted gear.',
-    discovery:{activities:['craft','salvage']},
+    description:'Learn to gather, assess and recover useful materials with less waste.',
     activities:{
-      craft:{label:'equipment crafted',weight:1},
-      salvage:{label:'items salvaged',weight:1}
+      harvest_wood:{label:'timber gathered',weight:2},
+      harvest_ore:{label:'ore gathered',weight:2},
+      salvage:{label:'equipment salvaged',weight:3}
     },
     branches:[
-      {name:'Equipment Crafting',description:'Craft weapons and armour.'},
-      {name:'Salvaging',description:'Recover useful materials from unwanted equipment.'}
+      {name:'Gathering',description:'Recover greater quantities of timber, ore and useful secondary materials.'},
+      {name:'Salvaging',description:'Recover more material types and better yields from unwanted equipment.'},
+      {name:'Material Assessment',description:'Recognize valuable components and reduce loss during recovery.'}
     ]
   },
   alchemy:{
     name:'Alchemy',
-    description:'Prepare natural ingredients, compounds and materials with unusual effects.',
-    discovery:{activities:['craft_medicine','craft_waystone']},
+    description:'Study and transform materials through extraction, purification and controlled experimentation.',
     activities:{
-      craft_medicine:{label:'remedies prepared',weight:1},
-      craft_waystone:{label:'transport devices crafted',weight:1}
+      craft_medicine:{label:'compounds prepared',weight:2},
+      craft_waystone:{label:'transmutation experiments completed',weight:2},
+      compound_practice:{label:'compound experiments completed',weight:3}
     },
     branches:[
-      {name:'Remedies',description:'Prepare healing, restorative and cleansing remedies.'},
-      {name:'Transport',description:'Prepare devices and materials used for travel and transportation.'}
+      {name:'Extraction',description:'Separate useful substances from raw materials.'},
+      {name:'Purification',description:'Remove impurities and improve compound stability.'},
+      {name:'Formulation',description:'Combine reagents efficiently and improve compound yield.'}
     ]
   }
 };
@@ -1052,7 +1054,8 @@ function syncProgressionStats(){
   const alchemy=getDisciplineProgress('alchemy');
   // XP gives steady growth; each title adds a separate milestone bonus.
   p.maxHp=100+Math.floor(combat.xp/20)+(combat.rankIndex*5);
-  p.maxAsh=100+Math.floor((smithing.xp+alchemy.xp)/20)+((smithing.rankIndex+alchemy.rankIndex)*5);
+  // Ash capacity is not a shared Smithing/Alchemy stat. Each discipline
+  // develops only its own practical efficiencies.
   p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-previousHp));
   p.ash=Math.min(p.maxAsh,p.ash+Math.max(0,p.maxAsh-previousAsh));
   syncHudBars();
@@ -1082,7 +1085,7 @@ function getDisciplineProgress(id){
 }
 function recordProgressionActivity(activity,amount=1){
   if(!Number.isFinite(amount)||amount<=0)return;
-  const affected=Object.entries(PROGRESSION_DISCIPLINES).filter(([,def])=>Object.prototype.hasOwnProperty.call(def.activities,activity));
+  const affected=Object.entries(PROGRESSION_DISCIPLINES).filter(([id,def])=>hasProgressionDiscovery(id)&&Object.prototype.hasOwnProperty.call(def.activities,activity));
   if(!affected.length)return;
   const previousRanks=Object.fromEntries(affected.map(([id])=>[id,getDisciplineProgress(id).rankIndex]));
   progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+1;
@@ -1134,7 +1137,9 @@ function renderProgression(){
     const progressPercent=progress.next?Math.max(0,Math.min(100,(progress.xp-currentFloor)/(nextFloor-currentFloor)*100)):100;
     const rankBonuses=id==='combat'
       ?'Current attributes from this discipline: +'+Math.floor(progress.xp/20)+' max HP · +'+Math.floor(progress.xp/40)+' DEF · +'+Math.floor(progress.xp/100)+' ATK, plus title bonuses'
-      :'Current attribute growth: +'+Math.floor(progress.xp/20)+' max Ash, plus title bonuses';
+      :id==='smithing'
+        ?'Current gathering bonus: +'+getSmithingYieldBonus()+' materials per node, plus '+Math.round(getSmithingBonusChance()*100)+'% chance of an additional recovery'
+        :'Current processing efficiency: up to '+Math.round(Math.min(0.30,progress.rankIndex*0.04)*100)+'% less Ash and '+Math.round(Math.min(0.20,progress.rankIndex*0.025)*100)+'% fewer input materials';
     return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">'+rankBonuses+'</div><div class="qlog-reward">Discipline XP: '+Math.floor(progress.xp)+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+progressPercent+'%"></div></div><div class="qlog-desc"><strong>Guild activities</strong></div>'+activityRows+'<div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'</details>';
   }).join('');
 }
@@ -1151,6 +1156,26 @@ const RECIPES=[
 ];
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
+function getSmithingYieldBonus(){
+  const rank=getDisciplineProgress('smithing').rankIndex;
+  return Math.floor(rank/3);
+}
+function getSmithingBonusChance(){
+  return Math.min(0.75,getDisciplineProgress('smithing').rankIndex*0.12);
+}
+function getAlchemyRecipeCosts(recipe){
+  const rank=getDisciplineProgress('alchemy').rankIndex;
+  const materialRate=Math.min(0.20,rank*0.025);
+  const ashRate=Math.min(0.30,rank*0.04);
+  const costs={};
+  for(const key of ['shardCost','relicCost','gemCost','garnetCost','draughtCost','woodCost','oreCost']){
+    const base=Math.max(0,Math.floor(Number(recipe[key])||0));
+    costs[key]=base>0?Math.max(1,Math.ceil(base*(1-materialRate))):0;
+  }
+  const ashBase=Math.max(0,Number(recipe.ashCost)||0);
+  costs.ashCost=ashBase>0?Math.max(1,Math.ceil(ashBase*(1-ashRate))):0;
+  return costs;
+}
 function syncRoadsideQuestProgress(){
   const q=questState.roadsideMaterials;
   if(q.status!=='accepted'&&q.status!=='ready')return;
@@ -1606,39 +1631,37 @@ function beginOpening(){
 function talkToBlacksmith(){
   const q=questState.roadsideMaterials;
   if(q.status==='available'){
-    openQuestDialog('The Road Beyond','The old south bridge is passable again, but the meadow beyond has useful timber and iron. Bring me 3 Ashwood and 3 Iron Ore. The materials will let me teach you a new blade pattern.',[
+    openQuestDialog('The Road Beyond','The old south bridge is passable again. Bring me 3 Ashwood and 3 Iron Ore so I can teach you how to assess raw materials, recognize usable stock and avoid waste during recovery. This is your first Smithing exercise, not a weapon order.',[
       {label:'ACCEPT TASK',primary:true,run:()=>{q.status='accepted';syncRoadsideQuestProgress();saveGameState();renderQuests();closeQuestDialog();showToast('Task accepted: The Road Beyond');sfx.ui('equip');}},
       {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
-    openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and Coins.',[
-      {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Task complete · Warden’s Edge unlocked');}},
+    openQuestDialog('Materials Delivered','Good. Now compare the timber and iron: useful stock is not judged by quantity alone. A smith learns to recognize quality, recover what can be reused and waste as little as possible. Your Smithing training begins here.',[
+      {label:'LEARN SMITHING',primary:true,run:()=>{q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Smithing discovered · Gathering and salvage training begun');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
-    openMerchantTrade('torin');
+    openQuestDialog('Torin · Smithing Instructor','I teach material assessment, gathering and salvage. Bring me what you recover and we will work on identifying better stock and reducing waste.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }
 }
 
 function talkToAlchemist(){
   const q=questState.alchemistGathering;
   if(q.status==='available'){
-    openQuestDialog('A Living Ingredient','The meadow grows emberbloom: hardy wild plants that hold a little of the old fire. Bring me 3 Ember Shards gathered from the wild bushes. I will show you how to turn them into a healing draught.',[
+    openQuestDialog('A Living Ingredient','Bring me 3 Ember Shards as reagent samples. We will examine their composition, separate useful material from impurities and test how they react under controlled conditions. Alchemy is experimentation and material science, not simply mixing plants into remedies.',[
       {label:'ACCEPT TASK',primary:true,run:()=>{q.status='accepted';syncAlchemyQuestProgress();saveGameState();renderQuests();closeQuestDialog();showToast('Task accepted: A Living Ingredient');sfx.ui('equip');}},
       {label:'NOT NOW',run:closeQuestDialog}]);
   }else if(q.status==='accepted'){
     openQuestDialog('A Living Ingredient',`Gather 3 Ember Shards from wild emberbloom in the Ashen Meadow.\n\nEmber Shards: ${q.shards}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
-    openQuestDialog('The Alchemist’s Lesson','Good. Emberbloom carries the warmth a remedy needs. I have recorded a recipe for Partial Healing Potions in your crafting book. You can now prepare remedies and trade alchemical goods here.',[
+    openQuestDialog('The Alchemist’s Lesson','These samples contain a reactive mineral residue. You have supplied the material for our first controlled experiment. From here, Alchemy develops through extraction, purification and careful formulation. The goal is to improve yield and stability while using less Ash and fewer raw materials.',[
       {label:'LEARN ALCHEMY',primary:true,run:()=>{
-        const recipe=RECIPES.find(r=>r.id==='r1');if(recipe)recipe.unlocked=true;
         q.status='complete';discoverProgression('alchemy');saveGameState();renderQuests();
-        if($('forge-view').style.display==='flex')renderCrafting();
-        closeQuestDialog();sfx.ui('equip');showToast('Alchemy discovered · Partial Healing unlocked');
+        closeQuestDialog();sfx.ui('equip');showToast('Alchemy discovered · Experimental training begun');
       }},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
-    openMerchantTrade('bram');
+    openQuestDialog('Bram · Alchemy Instructor','I teach extraction, purification and controlled compound experiments. Bring suitable reagents for study; we will improve yield, stability and material efficiency.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }
 }
 function merchantSellPrice(item){return Number.isFinite(item&&item.sellPrice)?item.sellPrice:0;}
@@ -1925,7 +1948,10 @@ function getItemProgressionTier(item){
   if(item.progressionTier&&PROGRESSION_TIERS[item.progressionTier])return item.progressionTier;
   return RECIPES.find(recipe=>recipe.outputId===item.id)?.progressionTier||'normal';
 }
-function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('crimson_draught')>=(r.draughtCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
+function canCraft(r){
+  const c=getAlchemyRecipeCosts(r);
+  return r.unlocked!==false&&p.ash>=c.ashCost&&getItemCount('ash_shard')>=c.shardCost&&getItemCount('crypt_relic')>=c.relicCost&&getItemCount('ember_gem')>=c.gemCost&&getItemCount('void_garnet')>=c.garnetCost&&getItemCount('crimson_draught')>=c.draughtCost&&getItemCount('ashwood')>=c.woodCost&&getItemCount('iron_ore')>=c.oreCost;
+}
 function renderCrafting(){
   const salvageList=$('salvage-list');salvageList.innerHTML='';let salvageCount=0;
   bagSlots.forEach((entry,index)=>{
@@ -1933,9 +1959,23 @@ function renderCrafting(){
     const card=document.createElement('div');card.className='craft-card';
     const info=document.createElement('div');info.className='craft-info';
     const name=document.createElement('div');name.className='craft-title';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
-    const desc=document.createElement('div');desc.className='craft-desc';desc.textContent='Recover 1 Ember Shard';info.append(name,desc);
+    const smithRank=getDisciplineProgress('smithing').rankIndex;
+    const salvageQty=1+(hasProgressionDiscovery('smithing')?getSmithingYieldBonus():0);
+    const desc=document.createElement('div');desc.className='craft-desc';desc.textContent='Recover '+salvageQty+' Ember Shard'+(salvageQty===1?'':'s')+' · higher Smithing can recover additional materials';info.append(name,desc);
     const button=document.createElement('button');button.className='craft-btn';button.type='button';button.textContent='SALVAGE';
-    button.addEventListener('click',()=>{const current=bagSlots[index];if(!current||current.itemId!==item.id)return;if(!addItemToBag('ash_shard',1)){showToast('Bag full · make room before salvaging');sfx.ui();return;}current.qty--;if(current.qty<=0)bagSlots[index]=null;recordProgressionActivity('salvage');saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Salvaged '+item.name);sfx.ui('equip');});
+    button.addEventListener('click',()=>{
+      const current=bagSlots[index];if(!current||current.itemId!==item.id)return;
+      const shardQty=1+(hasProgressionDiscovery('smithing')?getSmithingYieldBonus():0);
+      const recovered=[{id:'ash_shard',qty:shardQty}];
+      // Experienced smiths occasionally identify a second useful component.
+      if(hasProgressionDiscovery('smithing')&&Math.random()<getSmithingBonusChance()){
+        recovered.push({id:getItemProgressionTier(item)==='legendary'?'void_garnet':getItemProgressionTier(item)==='epic'?'ember_gem':'iron_ore',qty:1});
+      }
+      if(!recovered.every(drop=>addItemToBag(drop.id,drop.qty))){showToast('Bag full · make room before salvaging');sfx.ui();return;}
+      current.qty--;if(current.qty<=0)bagSlots[index]=null;
+      recordProgressionActivity('salvage',3);saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();
+      showToast('Salvaged '+item.name+' · recovered '+recovered.map(drop=>drop.qty+' '+ITEMS[drop.id].name).join(', '));sfx.ui('equip');
+    });
     card.append(info,button);salvageList.appendChild(card);
   });
   if(!salvageCount){const empty=document.createElement('div');empty.className='craft-desc';empty.textContent='No equipment available to salvage.';salvageList.appendChild(empty);}
@@ -1946,20 +1986,22 @@ function renderCrafting(){
   for(const r of RECIPES){
     if(r.unlocked===false)continue;
     const ok=canCraft(r);
-    const costs=[r.ashCost&&`${r.ashCost} Ash`,r.gemCost&&`${r.gemCost} Ember Gem`,r.draughtCost&&`${r.draughtCost} Crimson Draught`,r.relicCost&&`${r.relicCost} Crypt Relic`,r.shardCost&&`${r.shardCost} Shard`,r.garnetCost&&`${r.garnetCost} Garnet`,r.woodCost&&`${r.woodCost} Ashwood`,r.oreCost&&`${r.oreCost} Iron Ore`].filter(Boolean).join(' + ');
+    const effective=getAlchemyRecipeCosts(r);
+    const costs=[effective.ashCost&&`${effective.ashCost} Ash`,effective.gemCost&&`${effective.gemCost} Ember Gem`,effective.draughtCost&&`${effective.draughtCost} Crimson Draught`,effective.relicCost&&`${effective.relicCost} Crypt Relic`,effective.shardCost&&`${effective.shardCost} Shard`,effective.garnetCost&&`${effective.garnetCost} Garnet`,effective.woodCost&&`${effective.woodCost} Ashwood`,effective.oreCost&&`${effective.oreCost} Iron Ore`].filter(Boolean).join(' + ');
     const card=document.createElement('div');card.className='craft-card';
     card.innerHTML=`<div class="craft-info"><div class="craft-title"><span>${r.icon}</span><span>${r.name}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-cost">${(PROGRESSION_TIERS[r.progressionTier]||PROGRESSION_TIERS.normal).name.toUpperCase()} · ×${getProgressionTierPoints(r.progressionTier)} progression</div><div class="craft-cost">Cost: ${costs}</div></div><button class="craft-btn${ok?'':' disabled'}" type="button" ${ok?'':'disabled'}>CRAFT</button>`;
     card.querySelector('button').addEventListener('click',()=>{
       if(!canCraft(r))return;
       if(!addItemToBag(r.outputId,r.outputQty)){sfx.ui();showToast('Bag full');return;}
-      p.ash=Math.max(0,p.ash-(r.ashCost||0));
-      if(r.shardCost)consumeItem('ash_shard',r.shardCost);
-      if(r.relicCost)consumeItem('crypt_relic',r.relicCost);
-      if(r.gemCost)consumeItem('ember_gem',r.gemCost);
-      if(r.garnetCost)consumeItem('void_garnet',r.garnetCost);
-      if(r.draughtCost)consumeItem('crimson_draught',r.draughtCost);
-      if(r.woodCost)consumeItem('ashwood',r.woodCost);
-      if(r.oreCost)consumeItem('iron_ore',r.oreCost);
+      const costs=getAlchemyRecipeCosts(r);
+      p.ash=Math.max(0,p.ash-costs.ashCost);
+      if(costs.shardCost)consumeItem('ash_shard',costs.shardCost);
+      if(costs.relicCost)consumeItem('crypt_relic',costs.relicCost);
+      if(costs.gemCost)consumeItem('ember_gem',costs.gemCost);
+      if(costs.garnetCost)consumeItem('void_garnet',costs.garnetCost);
+      if(costs.draughtCost)consumeItem('crimson_draught',costs.draughtCost);
+      if(costs.woodCost)consumeItem('ashwood',costs.woodCost);
+      if(costs.oreCost)consumeItem('iron_ore',costs.oreCost);
       const tierPoints=getProgressionTierPoints(r.progressionTier);
       if(r.outputId==='crimson_draught')recordProgressionActivity('craft_medicine',tierPoints);
       else if(r.outputId==='waystone_scroll')recordProgressionActivity('craft_waystone',tierPoints);
@@ -2689,12 +2731,26 @@ function enterOverworld(){
   nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
 function exitOverworld(){velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');showTownWelcome();}
-function harvestResourceNode(node){if(resourceHarvested.has(node.id))return;const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';if(!addItemToBag(itemId,1)){showToast('Bag full');return;}if(node.kind==='tree')recordProgressionActivity('harvest_wood');else if(node.kind==='rock')recordProgressionActivity('harvest_ore');resourceHarvested.add(node.id);syncRoadsideQuestProgress();syncAlchemyQuestProgress();saveGameState();renderQuests();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);}
+function harvestResourceNode(node){
+  if(resourceHarvested.has(node.id))return;
+  const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';
+  const bonus=getSmithingYieldBonus();
+  const extra=hasProgressionDiscovery('smithing')?bonus+(Math.random()<getSmithingBonusChance()?1:0):0;
+  const qty=1+extra;
+  if(!addItemToBag(itemId,qty)){showToast('Bag full');return;}
+  if(node.kind==='tree')recordProgressionActivity('harvest_wood',2);
+  else if(node.kind==='rock')recordProgressionActivity('harvest_ore',2);
+  resourceHarvested.add(node.id);syncRoadsideQuestProgress();syncAlchemyQuestProgress();saveGameState();renderQuests();syncHudBars();renderGearAndInventory();sfx.ui('equip');
+  showToast('Gathered '+qty+' '+ITEMS[itemId].name+(qty===1?'':' · Smithing yield bonus'));
+}
 function harvestOverworldResource(node){
   if(overworldHarvested.has(node.id))return;
   const itemId=node.kind==='tree'?'ashwood':'iron_ore';
-  if(!addItemToBag(itemId,1)){showToast('Bag full');return;}
-  recordProgressionActivity(node.kind==='tree'?'harvest_wood':'harvest_ore');
+  const bonus=getSmithingYieldBonus();
+  const extra=hasProgressionDiscovery('smithing')?bonus+(Math.random()<getSmithingBonusChance()?1:0):0;
+  const qty=1+extra;
+  if(!addItemToBag(itemId,qty)){showToast('Bag full');return;}
+  recordProgressionActivity(node.kind==='tree'?'harvest_wood':'harvest_ore',2);
   overworldHarvested.add(node.id);
   const q=questState.roadsideMaterials;
   syncRoadsideQuestProgress();
