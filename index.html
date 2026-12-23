@@ -1023,7 +1023,8 @@ const PROGRESSION_DISCIPLINES={
     activities:{
       harvest_wood:{label:'timber gathered',weight:2},
       harvest_ore:{label:'ore gathered',weight:2},
-      salvage:{label:'equipment salvaged',weight:3}
+      salvage:{label:'equipment salvaged',weight:3},
+      material_assessment:{label:'supervised material assessments',weight:3}
     },
     branches:[
       {name:'Gathering',description:'Recover greater quantities of timber, ore and useful secondary materials.'},
@@ -1650,7 +1651,7 @@ function talkToBlacksmith(){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
     openQuestDialog('Materials Delivered','Good. Now compare the timber and iron: useful stock is not judged by quantity alone. A smith learns to recognize quality, recover what can be reused and waste as little as possible. Your Smithing training begins here.',[
-      {label:'LEARN SMITHING',primary:true,run:()=>{q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Smithing discovered · Gathering and salvage training begun');}},
+      {label:'LEARN SMITHING',primary:true,run:()=>{q.status='complete';discoverProgression('smithing');recordProgressionActivity('material_assessment',25);saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Smithing discovered · First lesson complete');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
     openQuestDialog('Torin · Smithing Instructor','I teach material assessment, gathering and salvage. Bring me what you recover and we will work on identifying better stock and reducing waste.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
@@ -1668,8 +1669,8 @@ function talkToAlchemist(){
   }else if(q.status==='ready'){
     openQuestDialog('The Alchemist’s Lesson','These samples contain a reactive mineral residue. You have supplied the material for our first controlled experiment. From here, Alchemy develops through extraction, purification and careful formulation. The goal is to improve yield and stability while using less Ash and fewer raw materials.',[
       {label:'LEARN ALCHEMY',primary:true,run:()=>{
-        q.status='complete';discoverProgression('alchemy');saveGameState();renderQuests();
-        closeQuestDialog();sfx.ui('equip');showToast('Alchemy discovered · Experimental training begun');
+        q.status='complete';discoverProgression('alchemy');recordProgressionActivity('compound_practice',25);saveGameState();renderQuests();
+        closeQuestDialog();sfx.ui('equip');showToast('Alchemy discovered · First experiment complete');
       }},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
