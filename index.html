@@ -3382,8 +3382,9 @@ function drawNpcSprite(x,y,npc,isNear){
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
   const smithDrawn=npc.id==='blacksmith_npc'&&drawSmithNpc(x,y,npc);
   const aldricDrawn=npc.id==='guildmaster_npc'&&drawGuildMasterAldric(x,y,npc,isNear);
-  const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0?actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]]:null;
-  if(!smithDrawn&&!aldricDrawn&&frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else if(!smithDrawn&&!aldricDrawn){ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
+  // The mannequin atlas is reserved for the player. NPCs use their own
+  // approved character sheets, with a procedural fallback until replaced.
+  if(!smithDrawn&&!aldricDrawn){ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='guildmaster_npc'&&questState.ashesBelow.status!=='complete'){
@@ -3777,15 +3778,14 @@ function drawEnemy(x,y,e){
   const cryptWardenDrawn=e.name==='Crypt Warden'&&drawCryptWardenSprite(x,y+2,e,size);
   if(ashStalkerDrawn||cinderThrallDrawn||barrowShadeDrawn||sanctumWardenDrawn||graveRavagerDrawn||cryptScavengerDrawn||cinderSeerDrawn||ashboundKnightDrawn||cryptWardenDrawn){
     // Dedicated Ash Stalker sprite is already drawn; do not draw a second body.
-  }else if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
-    const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
+  }else{
+    // The mannequin atlas is player-only. Enemies without an approved
+    // dedicated sheet retain the simple procedural enemy fallback.
     ctx.save();
     if(e.hitFlash>0)ctx.filter='brightness(1.8)';
-    drawSpriteCharacter(ctx,x,y+2,size,e.dir??2,e.moving,e.walkPhase,swingProg,(e.dir??2)*(Math.PI/4),false);
-    ctx.restore();
-  }else{
     ctx.fillStyle=e.hitFlash>0?'#fff1c2':e.color;ctx.beginPath();ctx.arc(x,y-22,12*size,0,Math.PI*2);ctx.fill();ctx.fillRect(x-10*size,y-14*size,20*size,14*size);
     ctx.fillStyle='#ffb74d';ctx.fillRect(x-5*size,y-25*size,3*size,3*size);ctx.fillRect(x+2*size,y-25*size,3*size,3*size);
+    ctx.restore();
   }
   const bw=e.isBoss?52:e.isElite?38:28,pct=Math.max(0,Math.min(1,e.hp/e.maxHp)),barY=e.isBoss?y-92:y-72;
   ctx.fillStyle='#141118';ctx.fillRect(x-bw/2,barY,bw,e.isBoss?6:4);
