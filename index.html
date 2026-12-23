@@ -671,6 +671,38 @@ function drawSmithNpc(x,y,npc){
 }
 
 
+const guildMasterAldricSheet=new Image();
+const guildMasterAldricCanvas=document.createElement('canvas');
+const guildMasterAldricFrames={};
+let guildMasterAldricReady=false;
+fetch('assets/actors/guild_master_aldric_manifest.json').then(r=>{if(!r.ok)throw new Error('Aldric manifest HTTP '+r.status);return r.json();})
+  .then(m=>Object.assign(guildMasterAldricFrames,m.frames||{}))
+  .catch(e=>console.warn('Guild Master Aldric manifest unavailable:',e));
+guildMasterAldricSheet.onload=()=>{
+  if(guildMasterAldricSheet.naturalWidth!==1024||guildMasterAldricSheet.naturalHeight!==1024){console.warn('Guild Master Aldric atlas must be 1024 × 1024');return;}
+  guildMasterAldricCanvas.width=1024;guildMasterAldricCanvas.height=1024;
+  guildMasterAldricCanvas.getContext('2d').drawImage(guildMasterAldricSheet,0,0);
+  guildMasterAldricReady=true;
+};
+guildMasterAldricSheet.onerror=()=>{guildMasterAldricReady=false;console.warn('Could not load Guild Master Aldric atlas');};
+guildMasterAldricSheet.src='assets/guild_master_aldric.png';
+function drawGuildMasterAldric(x,y,npc,isNear){
+  if(!guildMasterAldricReady)return false;
+  const directions=['S','SW','W','NW','N','NE','E','SE'];
+  const direction=directions[colForScreenDirection[(npc.col||0)%8]];
+  let pose='idle';
+  if(npc.walking)pose='walk_'+(1+(Math.floor((npc.walkPhase||0)/1)%4));
+  else if(isNear)pose='greeting';
+  else if(questState.ashesBelow.status==='ready')pose='document';
+  else if(questState.ashesBelow.status==='complete')pose='relaxed';
+  const frame=guildMasterAldricFrames['aldric_'+pose+'_'+direction];
+  if(!frame)return false;
+  const w=96,h=112;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(guildMasterAldricCanvas,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
+  return true;
+}
+
 const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
   general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
@@ -3347,8 +3379,9 @@ function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
   const smithDrawn=npc.id==='blacksmith_npc'&&drawSmithNpc(x,y,npc);
+  const aldricDrawn=npc.id==='guildmaster_npc'&&drawGuildMasterAldric(x,y,npc,isNear);
   const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0?actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]]:null;
-  if(!smithDrawn&&frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else if(!smithDrawn){ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
+  if(!smithDrawn&&!aldricDrawn&&frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else if(!smithDrawn&&!aldricDrawn){ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='guildmaster_npc'&&questState.ashesBelow.status!=='complete'){
