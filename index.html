@@ -1654,7 +1654,10 @@ function talkToBlacksmith(){
       {label:'LEARN SMITHING',primary:true,run:()=>{q.status='complete';discoverProgression('smithing');recordProgressionActivity('material_assessment',25);saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Smithing discovered · First lesson complete');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
-    openQuestDialog('Torin · Smithing Instructor','I teach material assessment, gathering and salvage. Bring me what you recover and we will work on identifying better stock and reducing waste.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+    openQuestDialog('Torin · Smithing Instructor','I teach material assessment, gathering and salvage. Bring me what you recover and we will work on identifying better stock and reducing waste.',[
+      {label:'OPEN SMITHING SHOP',primary:true,run:()=>openMerchantTrade('torin')},
+      {label:'CLOSE',run:closeQuestDialog}
+    ]);
   }
 }
 
@@ -1674,7 +1677,10 @@ function talkToAlchemist(){
       }},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
-    openQuestDialog('Bram · Alchemy Instructor','I teach extraction, purification and controlled compound experiments. Bring suitable reagents for study; we will improve yield, stability and material efficiency.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+    openQuestDialog('Bram · Alchemy Instructor','I teach extraction, purification and controlled compound experiments. Bring suitable reagents for study; we will improve yield, stability and material efficiency.',[
+      {label:'OPEN ALCHEMY SUPPLIES',primary:true,run:()=>openMerchantTrade('bram')},
+      {label:'CLOSE',run:closeQuestDialog}
+    ]);
   }
 }
 function merchantSellPrice(item){return Number.isFinite(item&&item.sellPrice)?item.sellPrice:0;}
@@ -2696,10 +2702,17 @@ const WorldLocations=(()=>{
       if(!link||!locations.has(link.from)||!locations.has(link.to)){console.warn('Unknown world connection:',id);return false;}
       // The Adventurers Guild controls the Cinder Crypt; the crafting qualification
       // controls repeat travel from town into the resource meadow.
-      if(id==='ashen-crossing.crypt-entrance'&&!requireGuildExpeditionAccess())return false;
+      if(id==='ashen-crossing.crypt-entrance'&&!hasGuildExpeditionAccess()){
+        // The portal itself introduces the Guild trial; do not strand the
+        // player behind a toast that merely tells them to find Aldric.
+        talkToGuildmaster();
+        return false;
+      }
       if(id==='ashen-crossing.bridge'&&!hasSmithingMeadowAccess()){
-        showToast('Meadow access · Speak to Torin and accept his Smithing task');
-        sfx.discovery();return false;
+        // The bridge points directly to Torin's task so the access condition
+        // can be completed from the place where the player encounters it.
+        talkToBlacksmith();
+        return false;
       }
       saveGameState();
       this.discover(link.to);
