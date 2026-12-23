@@ -3403,7 +3403,7 @@ fetch('assets/enemies/ash_stalker_manifest.json')
 function drawAshStalkerSprite(x,groundY,e,size){
   if(!useSpriteSheets||!ashStalkerReady)return false;
   const directions=['S','SW','W','NW','N','NE','E','SE'];
-  const dir=directions[(e.dir??2)%8];
+  const dir=directions[colForScreenDirection[(e.dir??2)%8]];
   let pose='idle';
   if(e.attackAnim>0){
     const progress=1-e.attackAnim/0.18;
