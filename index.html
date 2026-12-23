@@ -1674,7 +1674,7 @@ function renderGearAndInventory(){
       heading.textContent=it.name+(entry.qty>1?` ×${entry.qty}`:'');
       detail.appendChild(heading);
       const description=document.createElement('div');
-      description.style.marginTop='4px';description.textContent=(it.desc||'No description available.')+'  ·  '+(PROGRESSION_TIERS[it.progressionTier||'normal']||PROGRESSION_TIERS.normal).name.toUpperCase()+' TIER';
+      description.style.marginTop='4px';description.textContent=(it.desc||'No description available.')+'  ·  '+PROGRESSION_TIERS[getItemProgressionTier(it)].name.toUpperCase()+' TIER';
       detail.appendChild(description);
       const actions=document.createElement('div');
       actions.className='item-actions';
@@ -1748,6 +1748,11 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   renderGearAndInventory();
 }));
 
+function getItemProgressionTier(item){
+  if(!item)return 'normal';
+  if(item.progressionTier&&PROGRESSION_TIERS[item.progressionTier])return item.progressionTier;
+  return RECIPES.find(recipe=>recipe.outputId===item.id)?.progressionTier||'normal';
+}
 function canCraft(r){return r.unlocked!==false&&p.ash>=(r.ashCost||0)&&getItemCount('ash_shard')>=(r.shardCost||0)&&getItemCount('crypt_relic')>=(r.relicCost||0)&&getItemCount('ember_gem')>=(r.gemCost||0)&&getItemCount('void_garnet')>=(r.garnetCost||0)&&getItemCount('crimson_draught')>=(r.draughtCost||0)&&getItemCount('ashwood')>=(r.woodCost||0)&&getItemCount('iron_ore')>=(r.oreCost||0);}
 function renderCrafting(){
   const salvageList=$('salvage-list');salvageList.innerHTML='';let salvageCount=0;
@@ -1784,8 +1789,6 @@ function renderCrafting(){
       if(r.woodCost)consumeItem('ashwood',r.woodCost);
       if(r.oreCost)consumeItem('iron_ore',r.oreCost);
       const tierPoints=getProgressionTierPoints(r.progressionTier);
-      const craftedItem=ITEMS[r.outputId];
-      if(craftedItem)craftedItem.progressionTier=r.progressionTier||'normal';
       if(r.outputId==='crimson_draught')recordProgressionActivity('craft_medicine',tierPoints);
       else if(r.outputId==='waystone_scroll')recordProgressionActivity('craft_waystone',tierPoints);
       else recordProgressionActivity('craft',tierPoints*2);
