@@ -3431,7 +3431,9 @@ function drawEnemy(x,y,e){
   else if(e.isElite)ellipse(ctx,x,y-22,24,29,null,'#c084fc',1.8);
   if(inRing)ellipse(ctx,x,y+2,e.isBoss?30:22,e.isBoss?14:10,null,'#f0d18a',1.5);
   const ashStalkerDrawn=e.name==='Ash Stalker'&&drawAshStalkerSprite(x,y+2,e,size);
-  if(!ashStalkerDrawn&&useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
+  if(ashStalkerDrawn){
+    // Dedicated Ash Stalker sprite is already drawn; do not draw a second body.
+  }else if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
     ctx.save();
     if(e.hitFlash>0)ctx.filter='brightness(1.8)';
