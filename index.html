@@ -3385,6 +3385,44 @@ function drawCryptPillar(x,y,pt){
   if(alignMode)drawCircleDebug(pt.wx,pt.wy,pt.colRad,'#fb923c');
 }
 
+
+// Dedicated Ash Stalker atlas. Other enemy types keep the existing renderer.
+const ashStalkerSheet=new Image();
+const ashStalkerFrames={};
+let ashStalkerReady=false;
+fetch('assets/enemies/ash_stalker_manifest.json')
+  .then(r=>{if(!r.ok)throw new Error('Ash Stalker manifest HTTP '+r.status);return r.json();})
+  .then(manifest=>{
+    Object.assign(ashStalkerFrames,manifest.frames||{});
+    ashStalkerSheet.onload=()=>{ashStalkerReady=ashStalkerSheet.naturalWidth===1024&&ashStalkerSheet.naturalHeight===1024;};
+    ashStalkerSheet.onerror=()=>{ashStalkerReady=false;console.warn('Ash Stalker sprite atlas failed to load');};
+    ashStalkerSheet.src=manifest.atlas;
+  })
+  .catch(error=>console.warn('Ash Stalker sprite manifest unavailable:',error));
+
+function drawAshStalkerSprite(x,groundY,e,size){
+  if(!useSpriteSheets||!ashStalkerReady)return false;
+  const directions=['S','SW','W','NW','N','NE','E','SE'];
+  const dir=directions[(e.dir??2)%8];
+  let pose='idle';
+  if(e.attackAnim>0){
+    const progress=1-e.attackAnim/0.18;
+    pose=progress<0.34?'attack_windup':progress<0.68?'attack_strike':'attack_recover';
+  }else if(e.moving){
+    const step=Math.floor(((e.walkPhase||0)%(Math.PI*2))/(Math.PI*2)*4)%4+1;
+    pose='walk_'+step;
+  }
+  const frame=ashStalkerFrames['ash_stalker_'+pose+'_'+dir];
+  if(!frame)return false;
+  const w=104*size,h=116*size;
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  if(e.hitFlash>0)ctx.filter='brightness(1.8)';
+  ctx.drawImage(ashStalkerSheet,frame.x,frame.y,frame.w,frame.h,x-w*0.5,groundY-h*0.88,w,h);
+  ctx.restore();
+  return true;
+}
+
 function drawEnemy(x,y,e){
   const {wx,wy}=getWorldCoords(),inRing=Math.hypot(e.wx-wx,e.wy-wy)<=PLAYER_TRIG_RAD+e.colRad;
   const size=e.isBoss?1.32:e.isElite?1.12:0.95;
@@ -3392,7 +3430,8 @@ function drawEnemy(x,y,e){
   if(e.isBoss)ellipse(ctx,x,y-22,31,37,null,'#e6a34a',2.5);
   else if(e.isElite)ellipse(ctx,x,y-22,24,29,null,'#c084fc',1.8);
   if(inRing)ellipse(ctx,x,y+2,e.isBoss?30:22,e.isBoss?14:10,null,'#f0d18a',1.5);
-  if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
+  const ashStalkerDrawn=e.name==='Ash Stalker'&&drawAshStalkerSprite(x,y+2,e,size);
+  if(!ashStalkerDrawn&&useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
     ctx.save();
     if(e.hitFlash>0)ctx.filter='brightness(1.8)';
