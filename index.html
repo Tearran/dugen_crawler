@@ -920,7 +920,7 @@ const MERCHANTS={bram:{name:'Bram’s Trading Post',keeper:'BRAM · QUARTERMASTE
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'warden_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
-const bagSlots=[{itemId:'sanctum_crown',qty:1},{itemId:'ember_flail',qty:1},{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(19).fill(null)];
+const bagSlots=[{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(21).fill(null)];
 let inventoryMoveSource=null;
 function moveBagItem(source,destination){
   if(!Number.isInteger(source)||!Number.isInteger(destination)||source<0||destination<0||source>=BAG_CAPACITY||destination>=BAG_CAPACITY||source===destination)return false;
@@ -1149,6 +1149,7 @@ const ENEMY_LOOT={
   normal:{ash:12,drops:[
     {itemId:'scavenged_hood',chance:0.10},
     {itemId:'patchwork_guard',chance:0.08},
+    {itemId:'dented_iron_dirk',chance:0.04},
     {itemId:'crypt_relic',chance:0.65},
     {itemId:'ash_shard',chance:0.55},
     {itemId:'ember_gem',chance:0.18},
@@ -1173,12 +1174,26 @@ const ENEMY_LOOT={
     {itemId:'regeneration_potion',chance:0.75}
   ]}
 };
-function rollEnemyLoot(enemy){
+function rollEquipmentDrop(enemy,depth){
+  // Ordinary enemies can yield worn starter-grade gear; elites and bosses
+  // are the main source of meaningful equipment upgrades.
+  if(!enemy.isElite&&!enemy.isBoss)return null;
+  const pool=depth<5
+    ?['iron_bascinet','ash_greatsword','warden_plate']
+    :depth<10
+      ?['sanctum_crown','ember_flail','sanctum_plate']
+      :['sanctum_crown','ember_flail','sanctum_plate','warden_edge'];
+  if(!enemy.isBoss&&Math.random()>=0.40)return null;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function rollEnemyLoot(enemy,depth=DungeonManager.depth){
   const table=enemy.isBoss?ENEMY_LOOT.boss:enemy.isElite?ENEMY_LOOT.elite:ENEMY_LOOT.normal;
   const drops=[];
   for(const entry of table.drops){
     if(Math.random()<entry.chance)drops.push(entry.itemId);
   }
+  const equipmentDrop=rollEquipmentDrop(enemy,depth);
+  if(equipmentDrop)drops.push(equipmentDrop);
   if(enemy.name==='Cinder Seer'&&Math.random()<0.65)drops.push('cracked_training_sword');
   return {ash:table.ash,drops};
 }
@@ -1304,6 +1319,7 @@ function saveGameState(){
       version:3,
       player:{hp:p.hp,ash:p.ash,coins:p.coins,dir:p.dir,wx:pos.wx,wy:pos.wy,floor:currentFloor,depth:currentFloor==='crypt'?DungeonManager.depth:0},
       bag:bagSlots.map(slot=>slot?{itemId:slot.itemId,qty:slot.qty}:null),
+      inventoryGearMigration:true,
       equipped:{...equipped},
       quests:{
         ashesBelow:{...questState.ashesBelow},
@@ -1345,6 +1361,14 @@ function loadGameState(){
       const qty=slot&&Number.isFinite(slot.qty)?Math.floor(slot.qty):0;
       const maxStack=item?(item.stackable===true?Math.max(1,Math.floor(Number(item.maxStack)||1)):1):0;
       bagSlots[i]=item&&qty>0?{itemId:savedItemId,qty:Math.min(qty,maxStack)}:null;
+    }
+  }
+  // Remove the two duplicate pieces that were in the original starter bag.
+  // This one-time migration leaves the equipped starting loadout untouched.
+  if(data.inventoryGearMigration!==true){
+    for(const starterItemId of ['sanctum_crown','ember_flail']){
+      const starterIndex=bagSlots.findIndex(slot=>slot&&slot.itemId===starterItemId);
+      if(starterIndex>=0){bagSlots[starterIndex].qty--;if(bagSlots[starterIndex].qty<=0)bagSlots[starterIndex]=null;}
     }
   }
   if(data.equipped&&typeof data.equipped==='object'){
@@ -2868,7 +2892,7 @@ function updateCryptCombatAndAi(dt){
         const encounterMultiplier=getProgressionTierPoints(encounterTier);
         const combatProgress=Math.max(1,Math.min(10,Math.round(enemyDifficulty*depthMultiplier*encounterMultiplier*0.5)));
         if(hasProgressionDiscovery('combat'))recordProgressionActivity('combat_practice',combatProgress);
-        const reward=rollEnemyLoot(nearest);
+        const reward=rollEnemyLoot(nearest,DungeonManager.depth);
         p.ash=Math.min(p.maxAsh,p.ash+reward.ash);
         const drops=[];
         for(const itemId of reward.drops){
