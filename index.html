@@ -972,7 +972,7 @@ function sortBag(){
   $('item-detail').textContent='Inventory sorted: equipment, consumables, materials, then other items.';
   showToast('Inventory sorted');sfx.ui();
 }
-const questState={ashesBelow:{status:'available',kills:0},combatTrial:{status:'available',promptSeen:false,clearedDepth:0},roadsideMaterials:{status:'available',wood:0,ore:0},alchemistGathering:{status:'available',shards:0}};
+const questState={ashesBelow:{status:'available',kills:0},combatTrial:{status:'available',promptSeen:false,clearedDepth:0},roadsideMaterials:{status:'available',wood:0,ore:0},alchemistGathering:{status:'available',shards:0},townWelcome:{seen:false}};
 // Guild progression is configuration-driven. Activities advance discipline ranks;
 // the shared engine handles discovery, weighted progress, stat rewards and journal output.
 // Shared progression tiers. Encounter and item labels use the same power-of-two scale.
@@ -1353,7 +1353,8 @@ function saveGameState(){
         ashesBelow:{...questState.ashesBelow},
         combatTrial:{...questState.combatTrial},
         roadsideMaterials:{...questState.roadsideMaterials},
-        alchemistGathering:{...questState.alchemistGathering}
+        alchemistGathering:{...questState.alchemistGathering},
+        townWelcome:{...questState.townWelcome}
       },
       progression:{discoveries:[...progressionState.discoveries],activities:{...progressionState.activities},xp:{...progressionState.xp}},
       waypointDepth:waypointAnchorDepth,
@@ -1409,7 +1410,7 @@ function loadGameState(){
       else if(ITEMS[itemId]&&ITEMS[itemId].slot===slot)equipped[slot]=itemId;
     }
   }
-  for(const key of ['ashesBelow','combatTrial','roadsideMaterials','alchemistGathering']){
+  for(const key of ['ashesBelow','combatTrial','roadsideMaterials','alchemistGathering','townWelcome']){
     const savedQuest=data.quests&&data.quests[key];
     if(savedQuest&&typeof savedQuest==='object')Object.assign(questState[key],savedQuest);
   }
@@ -1572,6 +1573,15 @@ function openQuestDialog(title,message,actions){
     $('quest-dialog-actions').appendChild(button);
   }
   $('quest-dialog').classList.add('open');
+}
+
+function showTownWelcome(){
+  if(currentFloor!=='town'||questState.townWelcome.seen)return;
+  questState.townWelcome.seen=true;
+  saveGameState();
+  openQuestDialog('Welcome to Ashen Crossing',
+    'There is work for anyone willing to lend a hand. The town has three paths to begin:\n\nTORIN · BLACKSMITH — Ask about Smithing, forge work, and gathering timber and iron.\n\nBRAM · ALCHEMIST — Ask about Alchemy, ingredients, and preparing remedies.\n\nALDRIC · GUILDMASTER — Ask about the Adventurers Guild and its dungeon trial. The Cinder Crypt portal will point you to him when you first approach it.\n\nSpeak with whoever interests you. There is no need to take every job at once.',
+    [{label:'THANK YOU',primary:true,run:()=>{closeQuestDialog();sfx.ui('equip');}}]);
 }
 
 function beginOpening(){
@@ -2670,7 +2680,7 @@ function renderWorldMap(){
 }
 
 function enterResourceArea(){velX=velY=0;generateResourceArea();currentFloor='resource';p.x=(resourceSpawn.wx-resourceSpawn.wy)*48;p.y=(resourceSpawn.wx+resourceSpawn.wy)*24;nearTarget=null;sfx.interact();showToast('Ashen Meadow · Resource Area');}
-function exitResourceArea(){savedResourceHarvested=[];resourceHarvested.clear();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();saveGameState();showToast('Returned to Ashen Crossing');}
+function exitResourceArea(){savedResourceHarvested=[];resourceHarvested.clear();velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();saveGameState();showToast('Returned to Ashen Crossing');showTownWelcome();}
 function enterOverworld(){
   velX=velY=0;generateOverworld();currentFloor='overworld';
   // Arrive just inside the zone from its right-hand bridge entrance.
@@ -2678,7 +2688,7 @@ function enterOverworld(){
   p.y=(overworldSpawn.wx+overworldSpawn.wy)*24;
   nearTarget=null;sfx.interact();showToast('Ashen Meadow');
 }
-function exitOverworld(){velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');}
+function exitOverworld(){velX=velY=0;currentFloor='town';setWorldCoords(0.5,9.2);nearTarget=null;sfx.interact();showToast('Returned to Ashen Crossing');showTownWelcome();}
 function harvestResourceNode(node){if(resourceHarvested.has(node.id))return;const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';if(!addItemToBag(itemId,1)){showToast('Bag full');return;}if(node.kind==='tree')recordProgressionActivity('harvest_wood');else if(node.kind==='rock')recordProgressionActivity('harvest_ore');resourceHarvested.add(node.id);syncRoadsideQuestProgress();syncAlchemyQuestProgress();saveGameState();renderQuests();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);}
 function harvestOverworldResource(node){
   if(overworldHarvested.has(node.id))return;
