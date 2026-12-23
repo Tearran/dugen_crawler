@@ -718,7 +718,7 @@ function drawEnemyAtlasSprite(x,groundY,e,size){
 const smithSheet=new Image();
 const smithCanvas=document.createElement('canvas');
 const smithFrames={};
-let smithAtlasReady=false;
+let smithAtlasReady=false,smithPlayerPreview='auto';
 fetch('assets/actors/smith_manifest.json').then(r=>{if(!r.ok)throw new Error('Smith manifest HTTP '+r.status);return r.json();})
   .then(m=>Object.assign(smithFrames,m.frames||{}))
   .catch(e=>console.warn('Smith manifest unavailable:',e));
@@ -3510,7 +3510,24 @@ function drawPlayer(x,y){
   ellipse(ctx,x,y+2,19,8,'#08070a88');
   const swingProg=swingTimer>0?1-(swingTimer/0.18):0;
   const swingAng=swingDir*(Math.PI/4);
-  drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
+  const smithMode=smithPlayerPreview==='auto'?(swingTimer>0?'work':p.moving?'walk':'idle'):smithPlayerPreview;
+  let smithFrame=null;
+  if(smithAtlasReady){
+    const directions=['S','SW','W','NW','N','NE','E','SE'];
+    const direction=directions[colForScreenDirection[p.dir]];
+    let row=0;
+    if(smithMode==='walk')row=1+(Math.floor(performance.now()/150)%4);
+    else if(smithMode==='work')row=5+(Math.floor(performance.now()/260)%3);
+    const pose=row===0?'idle':row<5?'walk_'+row:'work_'+(row-4);
+    smithFrame=smithFrames['smith_'+pose+'_'+direction];
+  }
+  if(smithFrame){
+    const w=110,h=128;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(smithCanvas,smithFrame.x,smithFrame.y,smithFrame.w,smithFrame.h,x-w/2,y+2-h*0.88,w,h);
+  }else{
+    drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
+  }
   if(swingTimer>0){
     ctx.save();ctx.strokeStyle='#f0d18a';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y-22,38,swingAng-0.65,swingAng+0.65);ctx.stroke();ctx.restore();
   }
@@ -3893,7 +3910,27 @@ else{try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){} }
 requestAnimationFrame(frame);
 })();
 </script>
-<div id="enemy-atlas-test" style="position:fixed;z-index:10000;top:8px;right:8px;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#17151be8;border:1px solid #8f795a;border-radius:8px;color:#eee;font:12px system-ui">
+
+<div id="smith-player-controls" style="position:fixed;z-index:10001;left:8px;top:58px;width:190px;padding:9px;background:#17151bf0;border:1px solid #8f795a;border-radius:9px;color:#eee;font:12px system-ui;box-shadow:0 3px 14px #0009">
+  <div style="font-weight:800;color:#e8d4ad;margin-bottom:6px">PLAYER SPRITE TEST</div>
+  <div style="margin-bottom:5px;color:#bdb3a5">Facing direction</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px">
+    <button data-face="5">NW</button><button data-face="6">N</button><button data-face="7">NE</button>
+    <button data-face="4">W</button><button data-face="2">S</button><button data-face="0">E</button>
+    <span></span><button data-face="3">SW</button><button data-face="1">SE</button>
+  </div>
+  <div style="margin:8px 0 4px;color:#bdb3a5">Animation preview</div>
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">
+    <button data-pose="auto">AUTO</button><button data-pose="idle">IDLE</button>
+    <button data-pose="walk">WALK</button><button data-pose="work">WORK</button>
+  </div>
+  <div id="smith-player-status" style="margin-top:7px;color:#d9c9aa">Load Smith to begin</div>
+  <style>
+    #smith-player-controls button{background:#37313a;color:#f4ead8;border:1px solid #76664f;border-radius:5px;padding:6px 2px;font-size:11px;font-weight:700}
+    #smith-player-controls button.active{background:#8f795a;border-color:#e3c58f}
+  </style>
+</div>
+\n<div id="enemy-atlas-test" style="position:fixed;z-index:10000;top:8px;right:8px;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#17151be8;border:1px solid #8f795a;border-radius:8px;color:#eee;font:12px system-ui">
   <span>Sprite tests</span>
   <button id="enemy-atlas-pick" type="button" style="background:#8f795a;color:#fff;border:0;border-radius:5px;padding:6px 9px;font-weight:700">LOAD ENEMIES</button>
   <input id="enemy-atlas-file" type="file" accept="image/png,image/webp,image/jpeg" style="display:none">
@@ -3901,7 +3938,12 @@ requestAnimationFrame(frame);
   <input id="smith-atlas-file" type="file" accept="image/png,image/webp,image/jpeg" style="display:none">
 </div>
 <script>
-(()=>{const eb=document.getElementById('enemy-atlas-pick'),ef=document.getElementById('enemy-atlas-file'),sb=document.getElementById('smith-atlas-pick'),sf=document.getElementById('smith-atlas-file');if(eb&&ef){eb.addEventListener('click',()=>ef.click());ef.addEventListener('change',()=>{if(ef.files&&ef.files[0])window.chooseEnemyAtlas(ef.files[0]);});}if(sb&&sf){sb.addEventListener('click',()=>sf.click());sf.addEventListener('change',()=>{if(sf.files&&sf.files[0])window.chooseSmithAtlas(sf.files[0]);});}})();
+(()=>{const eb=document.getElementById('enemy-atlas-pick'),ef=document.getElementById('enemy-atlas-file'),sb=document.getElementById('smith-atlas-pick'),sf=document.getElementById('smith-atlas-file');if(eb&&ef){eb.addEventListener('click',()=>ef.click());ef.addEventListener('change',()=>{if(ef.files&&ef.files[0])window.chooseEnemyAtlas(ef.files[0]);});}if(sb&&sf){sb.addEventListener('click',()=>sf.click());sf.addEventListener('change',()=>{if(sf.files&&sf.files[0])window.chooseSmithAtlas(sf.files[0]);});}
+const panel=document.getElementById('smith-player-controls'),status=document.getElementById('smith-player-status');
+if(panel){panel.querySelectorAll('[data-face]').forEach(b=>b.addEventListener('click',()=>{p.dir=Number(b.dataset.face);panel.querySelectorAll('[data-face]').forEach(x=>x.classList.toggle('active',x===b));if(status)status.textContent='Facing: '+b.textContent+' · use joystick or WASD to move';}));
+panel.querySelectorAll('[data-pose]').forEach(b=>b.addEventListener('click',()=>{smithPlayerPreview=b.dataset.pose;panel.querySelectorAll('[data-pose]').forEach(x=>x.classList.toggle('active',x===b));if(status)status.textContent='Animation: '+b.textContent+' · directions remain controllable';}));
+panel.querySelector('[data-face="2"]')?.classList.add('active');panel.querySelector('[data-pose="auto"]')?.classList.add('active');}
+})();
 </script>
 
 </body></html>
