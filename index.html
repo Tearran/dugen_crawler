@@ -875,7 +875,7 @@ const DungeonManager=(()=>{
     get depth(){return activeDepth;},
     get deepestDepth(){
       const visited=Object.keys(saved.levels||{}).map(key=>{
-        const match=key.match(/^crypt:(\\d+)$/);
+        const match=key.match(/^crypt:(\d+)$/);
         return match?Number(match[1]):0;
       });
       return Math.max(activeDungeon==='crypt'?activeDepth:0,...visited,0);
