@@ -184,6 +184,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #quest-dialog.merchant-mode .quest-dialog-title{margin-top:5px;font-size:21px;}
 #quest-dialog.merchant-mode .quest-dialog-text{margin:0;padding:12px 19px;color:#cbbd9f;font-size:12px;}
 .merchant-balance{padding:8px 19px;color:#f0d18a;font-size:12px;font-weight:800;letter-spacing:.6px;border-block:1px solid #6e593c66;background:#151319;}
+.merchant-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 8px;background:#171419;border-bottom:1px solid #6e593c66;}
+.merchant-tabs button{min-height:46px;border:1px solid #766044;border-radius:7px;background:#29242a;color:#c9b99b;font-size:14px;font-weight:900;letter-spacing:1px;touch-action:manipulation;}
+.merchant-tabs button.active{background:linear-gradient(180deg,#80602f,#49331d);border:2px solid #e7c67b;color:#fff0c4;box-shadow:inset 0 0 0 1px #f4d99a44;}
+.merchant-tabs button:focus-visible{outline:3px solid #f0d18a;outline-offset:2px;}
 .merchant-list{overflow-y:auto;min-height:0;padding:8px 12px;display:flex;flex-direction:column;gap:6px;}
 .merchant-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid #67543c88;border-radius:7px;background:linear-gradient(90deg,#302a2b,#211e23);}
 .merchant-item-name{font-size:13px;font-weight:800;color:#f0e2c4;}
@@ -501,6 +505,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <div id="quest-dialog-title" class="quest-dialog-title">A Guild Request</div></div>
     <div id="quest-dialog-text" class="quest-dialog-text"></div>
     <div id="merchant-balance" class="merchant-balance" style="display:none"></div>
+    <div id="merchant-tabs" class="merchant-tabs" style="display:none"><button type="button" class="active" data-merchant-tab="buy">BUY</button><button type="button" data-merchant-tab="sell">SELL</button></div>
     <div id="merchant-list" class="merchant-list" style="display:none"></div>
     <div id="quest-dialog-actions" class="quest-dialog-actions"></div>
   </div>
@@ -1625,43 +1630,58 @@ function talkToAlchemist(){
 function merchantSellPrice(item){return Number.isFinite(item&&item.sellPrice)?item.sellPrice:0;}
 function openMerchantTrade(traderId='bram'){
   const trader=MERCHANTS[traderId];if(!trader){showToast('Trader unavailable');return;}
-  const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions');
+  const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions'),tabs=$('merchant-tabs');
   dialog.classList.add('merchant-mode');
   $('quest-dialog-kicker').textContent='ASHEN CROSSING · '+trader.keeper;
   $('quest-dialog-title').textContent=trader.name;$('quest-dialog-text').textContent=trader.description;
-  $('merchant-balance').style.display='block';list.style.display='flex';actions.style.display='flex';
+  $('merchant-balance').style.display='block';list.style.display='flex';tabs.style.display='grid';actions.style.display='flex';
+  let activeTab='buy';
+  function renderTabs(){
+    tabs.querySelectorAll('[data-merchant-tab]').forEach(button=>{
+      const active=button.dataset.merchantTab===activeTab;
+      button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+    });
+  }
   function refresh(){
     $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';
-    trader.stock.forEach(stockEntry=>{
-      const stock=ITEMS[stockEntry.itemId];if(!stock||!Number.isFinite(stock.buyPrice))return;
-      const row=document.createElement('div');row.className='merchant-row';
-      const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
-      name.className='merchant-item-name';name.textContent=stock.icon+' '+stock.name;
-      meta.className='merchant-item-meta';meta.textContent=stockEntry.description||'FOR SALE';info.append(name,meta);
-      const controls=document.createElement('div');controls.className='merchant-actions';
-      const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
-      buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
-      controls.appendChild(buy);row.append(info,controls);list.appendChild(row);
-    });
-    const heading=document.createElement('div');heading.className='merchant-item-meta';heading.textContent=trader.sellHeading||'YOUR INVENTORY · SELL ITEMS';list.appendChild(heading);
-    let count=0;
-    bagSlots.forEach((entry,index)=>{
-      if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;
-      const accepted=trader.accepts?trader.accepts.includes(item.id)||!!item.slot: true;
-      if(!accepted)return;count++;
-      const row=document.createElement('div');row.className='merchant-row';
-      const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
-      name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
-      meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
-      const price=merchantSellPrice(item);
-      if(price>0){const controls=document.createElement('div');controls.className='merchant-actions';const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+price+' COINS';
-        sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();p.coins+=price;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
-        controls.appendChild(sell);row.append(info,controls);
-      }else{const unavailable=document.createElement('div');unavailable.className='merchant-item-meta';unavailable.textContent='NOT ACCEPTED';row.append(info,unavailable);}
-      list.appendChild(row);
-    });
-    if(!count){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent=trader.emptyMessage||'Your bag is empty. Nothing to trade.';list.appendChild(empty);}
+    if(activeTab==='buy'){
+      trader.stock.forEach(stockEntry=>{
+        const stock=ITEMS[stockEntry.itemId];if(!stock||!Number.isFinite(stock.buyPrice))return;
+        const row=document.createElement('div');row.className='merchant-row';
+        const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
+        name.className='merchant-item-name';name.textContent=stock.icon+' '+stock.name;
+        meta.className='merchant-item-meta';meta.textContent=stockEntry.description||'FOR SALE';info.append(name,meta);
+        const controls=document.createElement('div');controls.className='merchant-actions';
+        const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
+        buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
+        controls.appendChild(buy);row.append(info,controls);list.appendChild(row);
+      });
+      if(!list.children.length){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent='Nothing available to buy.';list.appendChild(empty);}
+    }else{
+      const heading=document.createElement('div');heading.className='merchant-item-meta';heading.textContent=trader.sellHeading||'YOUR INVENTORY · SELL ITEMS';list.appendChild(heading);
+      let count=0;
+      bagSlots.forEach((entry,index)=>{
+        if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;
+        const accepted=trader.accepts?trader.accepts.includes(item.id)||!!item.slot:true;
+        if(!accepted)return;count++;
+        const row=document.createElement('div');row.className='merchant-row';
+        const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
+        name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
+        meta.className='merchant-item-meta';meta.textContent=item.slot?'EQUIPMENT':item.type==='material'?'MATERIAL':item.type==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
+        const price=merchantSellPrice(item);
+        if(price>0){const controls=document.createElement('div');controls.className='merchant-actions';const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+price+' COINS';
+          sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();syncAlchemyQuestProgress();p.coins+=price;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
+          controls.appendChild(sell);row.append(info,controls);
+        }else{const unavailable=document.createElement('div');unavailable.className='merchant-item-meta';unavailable.textContent='NOT ACCEPTED';row.append(info,unavailable);}
+        list.appendChild(row);
+      });
+      if(!count){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent=trader.emptyMessage||'Your bag is empty. Nothing to trade.';list.appendChild(empty);}
+    }
+    renderTabs();
   }
+  tabs.querySelectorAll('[data-merchant-tab]').forEach(button=>button.addEventListener('click',()=>{
+    activeTab=button.dataset.merchantTab;refresh();sfx.ui();
+  }));
   refresh();actions.innerHTML='';const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);dialog.classList.add('open');
 }
 
