@@ -412,6 +412,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Copy Progress Report</div><div class="setting-sub">Copy dungeon depth, discipline XP, titles and character stats to share for balance testing</div></div>
         <button id="copy-progress-report" class="toggle-btn" type="button">COPY</button>
       </div>
+      <div id="progress-report-status" class="setting-sub" role="status" aria-live="polite">Report not copied yet.</div>
       <div class="setting-row">
         <div><div class="setting-title">Reset Game Save</div><div class="setting-sub">Erase character progress and restart in town. Keeps debug and tile preferences.</div></div>
         <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
@@ -1935,7 +1936,7 @@ function getSelectedPlacementData(){
   const sprite=structureSprites[spriteName];
   return {structure:key,world:pos?{wx:Number(pos.wx.toFixed(2)),wy:Number(pos.wy.toFixed(2))}:null,offset:{ox:tune.ox,oy:tune.oy},scale:Number(tune.scale.toFixed(2)),sprite:sprite?{name:spriteName,x:sprite.x,y:sprite.y,width:sprite.width,height:sprite.height}:null};
 }
-async function getProgressionDebugReport(){
+function getProgressionDebugReport(){
   const disciplines={};
   for(const [id,def] of Object.entries(PROGRESSION_DISCIPLINES)){
     const progress=getDisciplineProgress(id);
@@ -1959,21 +1960,24 @@ async function getProgressionDebugReport(){
     progressionTiers:PROGRESSION_TIERS
   };
 }
-async function copyDeveloperData(data,successMessage='Placement data copied'){
+async function copyDeveloperData(data,successMessage='Placement data copied',statusId=null){
   const output=JSON.stringify(data,null,2);
   try{
     if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(output);
     else{const field=document.createElement('textarea');field.value=output;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('Clipboard unavailable');}
-    showToast(successMessage);
+    if(statusId&&$(statusId))$(statusId).textContent=successMessage;
+    showToast(successMessage,5000);
   }catch(error){
     const readout=$('align-readout');
     if(readout)readout.textContent=output;
-    showToast('Copy unavailable · report shown in alignment readout');
+    const failureMessage='Copy failed · report shown in alignment readout';
+    if(statusId&&$(statusId))$(statusId).textContent=failureMessage;
+    showToast(failureMessage,5000);
   }
 }
 $('copy-tune').addEventListener('click',()=>{copyDeveloperData(getSelectedPlacementData());sfx.ui();});
 $('copy-progress-report').addEventListener('click',()=>{
-  copyDeveloperData(getProgressionDebugReport(),'Progress report copied · paste it into chat');
+  copyDeveloperData(getProgressionDebugReport(),'Progress report copied · paste it into chat','progress-report-status');
   sfx.ui();
 });
 $('player-loc-toggle').addEventListener('click',()=>{
@@ -2083,7 +2087,7 @@ $('reset-offset').addEventListener('click',()=>{
 
 syncHudBars();renderGearAndInventory();renderQuests();
 
-function showToast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),2000);}
+function showToast(msg,duration=2000){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),duration);}
 function getWorldCoords(){const diff=p.x/48,sum=p.y/24;return {wx:(sum+diff)*0.5,wy:(sum-diff)*0.5};}
 
 function getTownTileType(a,b){
