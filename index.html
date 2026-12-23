@@ -949,11 +949,17 @@ function getProgressionTierPoints(tier='normal'){
 function getCombatProgressionTier(enemy){
   return enemy?.isBoss?'epic':enemy?.isElite?'elite':'normal';
 }
+// Cumulative discipline XP thresholds. Master is the long-run target;
+// later titles keep progression meaningful beyond the first 99 dungeon depths.
 const PROGRESSION_STAGES=[
-  {min:5,name:'Initiate'},
-  {min:10,name:'Adept'},
-  {min:15,name:'Veteran'},
-  {min:20,name:'Master'}
+  {min:100,name:'Initiate'},
+  {min:300,name:'Adept'},
+  {min:600,name:'Veteran'},
+  {min:1000,name:'Master'},
+  {min:1800,name:'Grandmaster'},
+  {min:3000,name:'Ascendant'},
+  {min:5000,name:'Paragon'},
+  {min:8000,name:'Mythic'}
 ];
 const PROGRESSION_DISCIPLINES={
   combat:{
@@ -1001,17 +1007,15 @@ const PROGRESSION_DISCIPLINES={
     ]
   }
 };
-const progressionState={discoveries:[],activities:{},notice:''};
+const progressionState={discoveries:[],activities:{},xp:{combat:0,smithing:0,alchemy:0},notice:''};
 function syncProgressionStats(){
   const previousHp=p.maxHp,previousAsh=p.maxAsh;
   const combat=getDisciplineProgress('combat');
   const smithing=getDisciplineProgress('smithing');
   const alchemy=getDisciplineProgress('alchemy');
-  const combatRanks=combat.rankIndex;
-  const smithingRanks=smithing.rankIndex;
-  const alchemyRanks=alchemy.rankIndex;
-  p.maxHp=100+(combatRanks*12);
-  p.maxAsh=100+((smithingRanks+alchemyRanks)*12);
+  // XP gives steady growth; each title adds a separate milestone bonus.
+  p.maxHp=100+Math.floor(combat.xp/20)+(combat.rankIndex*5);
+  p.maxAsh=100+Math.floor((smithing.xp+alchemy.xp)/20)+((smithing.rankIndex+alchemy.rankIndex)*5);
   p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-previousHp));
   p.ash=Math.min(p.maxAsh,p.ash+Math.max(0,p.maxAsh-previousAsh));
   syncHudBars();
@@ -1033,20 +1037,23 @@ function discoverProgression(id,quiet=false){
 }
 function getDisciplineProgress(id){
   const def=PROGRESSION_DISCIPLINES[id];
-  if(!def)return {count:0,stage:null,next:PROGRESSION_STAGES[0],rankIndex:0};
-  const count=Object.entries(def.activities).reduce((sum,[activity,config])=>
-    sum+(Math.max(0,Math.floor(progressionState.activities[activity]||0))*(config.weight===0?0:(config.weight||1))),0);
-  const stage=[...PROGRESSION_STAGES].reverse().find(entry=>count>=entry.min)||null;
-  const next=PROGRESSION_STAGES.find(entry=>count<entry.min)||null;
-  return {count,stage,next,rankIndex:stage?PROGRESSION_STAGES.indexOf(stage)+1:0};
+  if(!def)return {count:0,xp:0,stage:null,next:PROGRESSION_STAGES[0],rankIndex:0};
+  const xp=Math.max(0,Number(progressionState.xp[id])||0);
+  const stage=[...PROGRESSION_STAGES].reverse().find(entry=>xp>=entry.min)||null;
+  const next=PROGRESSION_STAGES.find(entry=>xp<entry.min)||null;
+  return {count:xp,xp,stage,next,rankIndex:stage?PROGRESSION_STAGES.indexOf(stage)+1:0};
 }
 function recordProgressionActivity(activity,amount=1){
   if(!Number.isFinite(amount)||amount<=0)return;
-  const count=Math.floor(amount);
-  if(count<1)return;
   const affected=Object.entries(PROGRESSION_DISCIPLINES).filter(([,def])=>Object.prototype.hasOwnProperty.call(def.activities,activity));
+  if(!affected.length)return;
   const previousRanks=Object.fromEntries(affected.map(([id])=>[id,getDisciplineProgress(id).rankIndex]));
-  progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+count;
+  progressionState.activities[activity]=Math.max(0,Math.floor(progressionState.activities[activity]||0))+1;
+  for(const [id,def] of affected){
+    const config=def.activities[activity];
+    const weight=Number.isFinite(config.weight)?config.weight:1;
+    if(weight>0)progressionState.xp[id]=(Math.max(0,Number(progressionState.xp[id])||0)+(amount*weight));
+  }
   for(const [id,def] of Object.entries(PROGRESSION_DISCIPLINES)){
     if(def.discovery?.activities?.includes(activity))discoverProgression(id);
   }
@@ -1077,20 +1084,21 @@ function renderProgression(){
   host.innerHTML=discovered.map(([id,def])=>{
     const progress=getDisciplineProgress(id);
     const status=progress.stage?progress.stage.name:'Discovered';
-    const nextText=progress.next?Math.max(0,progress.next.min-progress.count)+' progress to '+progress.next.name:'Master rank reached';
+    const nextText=progress.next?Math.ceil(progress.next.min-progress.xp)+' XP to '+progress.next.name:'Highest current title reached · progression continues';
     const activityRows=Object.entries(def.activities).map(([activity,config])=>{
       const count=progressionState.activities[activity]||0;
-      const weight=Number.isFinite(config.weight)?config.weight:1;
-      return '<div class="qlog-reward">'+config.label+' · '+count+(weight>1?' · ×'+weight+' progress':'')+'</div>';
+      return '<div class="qlog-reward">'+config.label+' · '+count+'</div>';
     }).join('');
     const branchRows=(def.branches||[]).map(branch=>
       '<div class="qlog-reward"><strong>'+branch.name+'</strong> · '+branch.description+'</div>'
     ).join('');
-    const progressPercent=Math.min(100,progress.count/PROGRESSION_STAGES[PROGRESSION_STAGES.length-1].min*100);
+    const currentFloor=progress.stage?progress.stage.min:0;
+    const nextFloor=progress.next?progress.next.min:PROGRESSION_STAGES[PROGRESSION_STAGES.length-1].min;
+    const progressPercent=progress.next?Math.max(0,Math.min(100,(progress.xp-currentFloor)/(nextFloor-currentFloor)*100)):100;
     const rankBonuses=id==='combat'
-      ?'Attribute gains: +'+(progress.rankIndex*12)+' max HP · +'+(progress.rankIndex*3)+' DEF · +'+progress.rankIndex+' ATK'
-      :(id==='smithing'||id==='alchemy'?'Attribute gain: +'+(progress.rankIndex*12)+' max Ash':'');
-    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">'+rankBonuses+'</div><div class="qlog-reward">Guild progress: '+progress.count+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+progressPercent+'%"></div></div><div class="qlog-desc"><strong>Guild activities</strong></div>'+activityRows+'<div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'</details>';
+      ?'Current attributes from this discipline: +'+Math.floor(progress.xp/20)+' max HP · +'+Math.floor(progress.xp/40)+' DEF · +'+Math.floor(progress.xp/100)+' ATK, plus title bonuses'
+      :'Current attribute growth: +'+Math.floor(progress.xp/20)+' max Ash, plus title bonuses';
+    return '<details class="qlog-card done"><summary class="qlog-top"><span>✓ '+def.name+'</span><span class="qlog-badge">'+status.toUpperCase()+'</span></summary><div class="qlog-desc">'+def.description+'</div><div class="qlog-reward">'+rankBonuses+'</div><div class="qlog-reward">Discipline XP: '+Math.floor(progress.xp)+' · '+nextText+'</div><div class="qlog-bar"><div class="qlog-fill" style="width:'+progressPercent+'%"></div></div><div class="qlog-desc"><strong>Guild activities</strong></div>'+activityRows+'<div class="qlog-desc"><strong>Branches</strong></div>'+branchRows+'</details>';
   }).join('');
 }
 let waypointAnchorDepth=0;
@@ -1241,8 +1249,9 @@ const DamageVolumes=(()=>{
 })();
 
 function getCombatStats(){
-  const combatRank=getDisciplineProgress('combat').rankIndex;
-  let atk=6+combatRank,def=4+(combatRank*3);
+  const combat=getDisciplineProgress('combat');
+  let atk=6+Math.floor(combat.xp/100)+combat.rankIndex;
+  let def=4+Math.floor(combat.xp/40)+(combat.rankIndex*2);
   for(const k of Object.keys(equipped)){const it=equipped[k]&&ITEMS[equipped[k]];if(it){atk+=it.atk||0;def+=it.def||0;}}
   return {atk,def};
 }
@@ -1279,7 +1288,7 @@ function saveGameState(){
         ashesBelow:{...questState.ashesBelow},
         roadsideMaterials:{...questState.roadsideMaterials}
       },
-      progression:{discoveries:[...progressionState.discoveries],activities:{...progressionState.activities}},
+      progression:{discoveries:[...progressionState.discoveries],activities:{...progressionState.activities},xp:{...progressionState.xp}},
       waypointDepth:waypointAnchorDepth,
       world:{
         dungeon:DungeonManager.exportState(),
@@ -1337,7 +1346,19 @@ function loadGameState(){
     const migratedDiscoveries=savedDiscoveries.map(id=>legacyProfessionMap[id]||id).filter(id=>PROGRESSION_DISCIPLINES[id]);
     progressionState.discoveries=[...new Set(migratedDiscoveries)];
     progressionState.activities=savedProgression.activities&&typeof savedProgression.activities==='object'?Object.fromEntries(Object.entries(savedProgression.activities).filter(([key,value])=>typeof key==='string'&&Number.isFinite(value)&&value>=0).map(([key,value])=>[key,Math.floor(value)])):{};
-    // Preserve combat progress earned under the earlier kill-weight system.
+    if(savedProgression.xp&&typeof savedProgression.xp==='object'){
+      progressionState.xp={combat:0,smithing:0,alchemy:0};
+      for(const id of Object.keys(progressionState.xp))if(Number.isFinite(savedProgression.xp[id])&&savedProgression.xp[id]>=0)progressionState.xp[id]=savedProgression.xp[id];
+    }else{
+      // Convert existing rank progress into XP so established characters keep
+      // their earned standing when moving from activity counts to XP.
+      for(const [id,def] of Object.entries(PROGRESSION_DISCIPLINES)){
+        const legacyPoints=Object.entries(def.activities).reduce((sum,[activity,config])=>
+          sum+(Math.max(0,Math.floor(progressionState.activities[activity]||0))*(config.weight===0?0:(config.weight||1))),0);
+        progressionState.xp[id]=legacyPoints*50;
+      }
+    }
+    // Preserve combat history from saves created before weighted practice existed.
     if(!Number.isFinite(progressionState.activities.combat_practice)){
       const a=progressionState.activities;
       progressionState.activities.combat_practice=progressionState.discoveries.includes('combat')
