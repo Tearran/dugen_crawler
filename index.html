@@ -741,7 +741,8 @@ function createCryptEnemies(seed=1,depth=1){
     do{wx=-6.2+rand()*12.4;wy=-6.2+rand()*12.4;tries++;}
     while(tries<120&&(!isCryptFloorAt(wx,wy)||Math.hypot(wx-cryptExit.wx,wy-cryptExit.wy)<2.2||Math.hypot(wx-cryptDescend.wx,wy-cryptDescend.wy)<(flags.isBoss?1.6:2.2)||cryptPillars.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.25)||cryptRocks.some(o=>Math.hypot(wx-o.wx,wy-o.wy)<1.0)||enemies.some(e=>Math.hypot(wx-e.wx,wy-e.wy)<(flags.isBoss?2.0:1.5))));
     const power=scale*(flags.isBoss?1.0:flags.isElite?1.45:1);
-    enemies.push({id,name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*power),maxHp:Math.round(type.hp*power),atk:Math.round(type.atk*scale*(flags.isBoss?1.2:flags.isElite?1.18:1)),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color,...flags});
+    const attackScale=1+(depth-1)*0.05;
+    enemies.push({id,name:type.name,wx,wy,homeX:wx,homeY:wy,hp:Math.round(type.hp*power),maxHp:Math.round(type.hp*power),atk:Math.round(type.atk*attackScale*(flags.isBoss?1.2:flags.isElite?1.18:1)),colRad:type.colRad,aggroRad:type.aggroRad,speed:type.speed,hitFlash:0,atkCd:0,attackAnim:0,dir:2,moving:false,walkPhase:0,color:type.color,...flags});
   }
   // Every floor has one weaker scavenger; the remaining roster follows depth unlocks.
   spawn(scavenger,'e1',{lootTier:depth});
