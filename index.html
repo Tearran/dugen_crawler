@@ -1355,7 +1355,9 @@ function loadGameState(){
       for(const [id,def] of Object.entries(PROGRESSION_DISCIPLINES)){
         const legacyPoints=Object.entries(def.activities).reduce((sum,[activity,config])=>
           sum+(Math.max(0,Math.floor(progressionState.activities[activity]||0))*(config.weight===0?0:(config.weight||1))),0);
-        progressionState.xp[id]=legacyPoints*50;
+        // Legacy titles topped out at 20 progress; cap migration at that
+        // equivalent so old combat counters cannot skip the new title ladder.
+        progressionState.xp[id]=Math.min(20,legacyPoints)*50;
       }
     }
     // Preserve combat history from saves created before weighted practice existed.
