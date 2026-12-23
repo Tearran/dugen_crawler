@@ -1164,7 +1164,9 @@ function getSmithingBonusChance(){
   return Math.min(0.75,getDisciplineProgress('smithing').rankIndex*0.12);
 }
 function getAlchemyRecipeCosts(recipe){
-  const rank=getDisciplineProgress('alchemy').rankIndex;
+  // Alchemy efficiencies apply only to alchemical outputs, never Smithing gear.
+  const isAlchemyRecipe=recipe.outputId==='crimson_draught'||recipe.outputId==='waystone_scroll';
+  const rank=isAlchemyRecipe?getDisciplineProgress('alchemy').rankIndex:0;
   const materialRate=Math.min(0.20,rank*0.025);
   const ashRate=Math.min(0.30,rank*0.04);
   const costs={};
@@ -1249,6 +1251,16 @@ function rollEnemyLoot(enemy,depth=DungeonManager.depth){
   if(equipmentDrop)drops.push(equipmentDrop);
   if(enemy.name==='Cinder Seer'&&Math.random()<0.65)drops.push('cracked_training_sword');
   return {ash:table.ash,drops};
+}
+function canAddItemToBag(itemId,qty=1){
+  const item=ITEMS[itemId];
+  if(!item||!Number.isInteger(qty)||qty<=0)return false;
+  const stackable=item.stackable===true;
+  const maxStack=stackable?Math.max(1,item.maxStack||1):1;
+  const matching=stackable?bagSlots.filter(s=>s&&s.itemId===itemId):[];
+  const emptyCount=bagSlots.filter(s=>s===null).length;
+  const roomInStacks=matching.reduce((n,s)=>n+Math.max(0,maxStack-s.qty),0);
+  return Math.ceil(Math.max(0,qty-roomInStacks)/maxStack)<=emptyCount;
 }
 function addItemToBag(itemId,qty=1){
   const item=ITEMS[itemId];
@@ -1971,7 +1983,8 @@ function renderCrafting(){
       if(hasProgressionDiscovery('smithing')&&Math.random()<getSmithingBonusChance()){
         recovered.push({id:getItemProgressionTier(item)==='legendary'?'void_garnet':getItemProgressionTier(item)==='epic'?'ember_gem':'iron_ore',qty:1});
       }
-      if(!recovered.every(drop=>addItemToBag(drop.id,drop.qty))){showToast('Bag full · make room before salvaging');sfx.ui();return;}
+      if(!recovered.every(drop=>canAddItemToBag(drop.id,drop.qty))){showToast('Bag full · make room before salvaging');sfx.ui();return;}
+      recovered.forEach(drop=>addItemToBag(drop.id,drop.qty));
       current.qty--;if(current.qty<=0)bagSlots[index]=null;
       recordProgressionActivity('salvage',3);saveGameState();syncRoadsideQuestProgress();syncHudBars();renderGearAndInventory();renderCrafting();
       showToast('Salvaged '+item.name+' · recovered '+recovered.map(drop=>drop.qty+' '+ITEMS[drop.id].name).join(', '));sfx.ui('equip');
@@ -2735,7 +2748,7 @@ function harvestResourceNode(node){
   if(resourceHarvested.has(node.id))return;
   const itemId=node.kind==='tree'?'ashwood':node.kind==='rock'?'iron_ore':'ash_shard';
   const bonus=getSmithingYieldBonus();
-  const extra=hasProgressionDiscovery('smithing')?bonus+(Math.random()<getSmithingBonusChance()?1:0):0;
+  const extra=(node.kind==='tree'||node.kind==='rock')&&hasProgressionDiscovery('smithing')?bonus+(Math.random()<getSmithingBonusChance()?1:0):0;
   const qty=1+extra;
   if(!addItemToBag(itemId,qty)){showToast('Bag full');return;}
   if(node.kind==='tree')recordProgressionActivity('harvest_wood',2);
