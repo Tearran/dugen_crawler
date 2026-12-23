@@ -1,5 +1,5 @@
 {
-  "atlas": "actor_smith.webp",
+  "atlas": "assets/actors/actor_smith.webp",
   "size": {
     "w": 1024,
     "h": 1024
