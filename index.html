@@ -641,9 +641,8 @@ loadSpriteManifest('assets/actors/manifest.json',actorFrames,'frames');
 
 const BUILDING_DEFS={
   inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
-  general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Relic & Sundries',action:'Browse supplies'},
+  general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
   blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Visit the forge',sound:'forge'},
-  alchemy_lab:{sprite:'shrine',anchorX:0.5,anchorY:0.88,scale:0.58,baseScale:0.58,ox:0,oy:44,footprintHalfW:1.0,footprintHalfD:0.85,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
   town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Guild Hall',action:'Visit Guild Hall'},
   chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Restored Ash (Full)',fullAsh:true,sound:'blessing'},
   house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
@@ -660,7 +659,6 @@ const townLayout=[
   {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
   {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
   {wx:-8.0,wy:-4.5,type:'chapel',scale:1.0},{wx:2.2,wy:7.0,type:'house',scale:1.0},
-  {wx:-1.8,wy:8.0,type:'alchemy_lab',scale:1.0},
   {wx:0.8,wy:-9.0,type:'portal',scale:1.0}
 ];
 
@@ -2892,7 +2890,7 @@ WorldTriggers.register({
     return Math.hypot(dx,dy)/d.triggerPadding;
   },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:d.btnLabel||'ENTER',sound:d.sound,type:b.type};},
-  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='alchemy_lab'){
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='general_store'){
        if(questState.alchemistGathering.status!=='complete'){
          showToast('Complete A Living Ingredient with Bram to unlock the Ashen Laboratory');
          sfx.ui();return;
