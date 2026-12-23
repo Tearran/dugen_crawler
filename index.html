@@ -2177,12 +2177,19 @@ function getEquipmentUpgrade(itemId){
 }
 function renderEquipmentUpgrade(){
   const host=$('gear-upgrade-notice');if(!host)return;
-  activeEquipmentUpgrade=equipmentUpgradeQueue[0]||null;
+  activeEquipmentUpgrade=null;
+  while(equipmentUpgradeQueue.length){
+    const candidate=equipmentUpgradeQueue[0];
+    if(!bagSlots.some(slot=>slot&&slot.itemId===candidate.itemId)){
+      equipmentUpgradeQueue.shift();continue;
+    }
+    const refreshed=getEquipmentUpgrade(candidate.itemId);
+    if(!refreshed){equipmentUpgradeQueue.shift();continue;}
+    equipmentUpgradeQueue[0]=refreshed;activeEquipmentUpgrade=refreshed;break;
+  }
   if(!activeEquipmentUpgrade){host.classList.remove('show');return;}
-  const item=ITEMS[activeEquipmentUpgrade.itemId];
-  if(!item){equipmentUpgradeQueue.shift();renderEquipmentUpgrade();return;}
-  $('gear-upgrade-name').textContent=`${item.icon} ${item.name} · ${activeEquipmentUpgrade.slot.toUpperCase()}`;
-  const q=activeEquipmentUpgrade;
+  const item=ITEMS[activeEquipmentUpgrade.itemId],q=activeEquipmentUpgrade;
+  $('gear-upgrade-name').textContent=`${item.icon} ${item.name} · ${q.slot.toUpperCase()}`;
   $('gear-upgrade-stats').textContent=`${q.oldName}: ATK +${q.oldAtk}, DEF +${q.oldDef}  →  ${item.name}: ATK +${q.newAtk}, DEF +${q.newDef}`;
   host.classList.add('show');
 }
