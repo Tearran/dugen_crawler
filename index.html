@@ -1753,6 +1753,7 @@ function renderGearAndInventory(){
       }else if(it.type==='consumable'){
         addAction('USE',()=>{
           const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
+          if((it.healPercent||it.regenHp)&&p.hp>=p.maxHp){showToast('Health is already full');return;}
           if(it.healPercent)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*it.healPercent));
           if(it.regenHp)startRegenerationPotion(it);
           if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
