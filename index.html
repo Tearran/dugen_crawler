@@ -1448,9 +1448,8 @@ function loadGameState(){
   if(Number.isFinite(player.ash))p.ash=Math.max(0,Math.min(p.maxAsh,player.ash));
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
   let floor=['town','crypt','overworld','resource'].includes(player.floor)?player.floor:'town';
-  // Older or interrupted saves cannot restore the player inside a Guild-controlled zone
-  // unless they already accepted the trial or have Combat membership.
-  if((floor==='crypt'||floor==='resource')&&!hasGuildExpeditionAccess())floor='town';
+  // Do not restore a player inside the Guild-controlled crypt without trial access.
+  if(floor==='crypt'&&!hasGuildExpeditionAccess())floor='town';
   if(floor==='overworld')generateOverworld();if(floor==='resource')generateResourceArea();
   if(floor==='crypt'){
     const depth=Math.max(1,Math.floor(Number(player.depth)||1));
@@ -2629,9 +2628,13 @@ const WorldLocations=(()=>{
     travel(id){
       const link=connections.get(id);
       if(!link||!locations.has(link.from)||!locations.has(link.to)){console.warn('Unknown world connection:',id);return false;}
-      // The Guild authorizes expeditions to both the Cinder Crypt and Ashen Meadow.
-      // Accepting the Guild Trial grants provisional access so the player can qualify. 
-      if((id==='ashen-crossing.crypt-entrance'||id==='ashen-crossing.bridge')&&!requireGuildExpeditionAccess())return false;
+      // The Adventurers Guild controls the Cinder Crypt; the crafting qualification
+      // controls repeat travel from town into the resource meadow.
+      if(id==='ashen-crossing.crypt-entrance'&&!requireGuildExpeditionAccess())return false;
+      if(id==='ashen-crossing.bridge'&&!hasSmithingMeadowAccess()){
+        showToast('Meadow access · Speak to Torin and accept his Smithing task');
+        sfx.discovery();return false;
+      }
       saveGameState();
       this.discover(link.to);
       link.activate();
@@ -2698,6 +2701,10 @@ function requireGuildExpeditionAccess(){
   if(hasGuildExpeditionAccess())return true;
   announceCombatGuildAccess();
   return false;
+}
+function hasSmithingMeadowAccess(){
+  const status=questState.roadsideMaterials.status;
+  return status==='accepted'||status==='ready'||status==='complete'||hasProgressionDiscovery('smithing');
 }
 function announceCombatGuildAccess(){
   const q=questState.combatTrial;
