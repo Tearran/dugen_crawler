@@ -30,53 +30,69 @@ Some controls and interface details may change during development.
 
 ## Development status
 
-This is an evolving game project, not a finished release. Features, balance, art, maps, and interface are actively being built and revised.
+This is an evolving, open-ended game project, not a finished release. Features, balance, art, maps, and interface will continue to be built and revised. The game has no fixed content-completion endpoint: dungeon depths, enemies, items, recipes, quests, and world content can keep growing.
+
+The roadmap therefore uses **framework-first milestones**. A milestone is about establishing and integrating a system's essential capabilities, not exhausting all possible content or polishing every detail. Additional content and refinements continue in an ongoing expansion backlog after the relevant framework is established.
 
 Art assets are stored in `assets/`. Sprite atlas definitions are maintained in JSON manifests alongside their related asset folders. The game reads these manifests at runtime so sprite regions and names can be adjusted without hardcoding atlas coordinates throughout the renderer.
 
 Saves are stored locally in the browser and may not remain compatible between development versions. There is currently no formal release schedule or compatibility guarantee.
 
-## Milestone guide
+## Development stages
 
-The roadmap is organized around larger outcomes. Individual implementation tasks and their acceptance checklists belong in GitHub Issues. Status below reflects the current development state; a milestone is not considered finished merely because its basic system exists.
+Each feature is tracked as one of three work types:
 
-| # | Milestone | Status | Progress |
+- **Framework:** the minimum capability required for a system to function and integrate with the rest of the game.
+- **Validation:** focused testing that confirms the essential gameplay loop works.
+- **Expansion:** additional content, balance, polish, and optional refinements.
+
+A stage advances when its essential frameworks exist, their basic loops work end to end, required integrations are in place, critical blockers are addressed, and a focused validation pass has been performed. It does not wait for every planned feature, content item, balance adjustment, or optional refinement.
+
+| # | Stage | Status | Scope |
 |---|---|---|---|
-| 1 | Movement and isometric world foundation | **Complete** | Core movement, dimetric world coordinates, and the foundational world renderer are in place. |
-| 2 | Player combat and damage | **Complete** | Player attacks, damage handling, and reusable damage-volume foundations are implemented. |
-| 3 | Enemies and loot | **Core complete** | Enemy encounters, drops, and the basic loot loop work. More enemy content and balance remain ongoing work. |
-| 4 | Inventory and equipment | **In progress** | Inventory, equipment slots, item use, and equipment progression exist. Continue auditing interactions, balance, and visual presentation. |
-| 5 | Dungeon levels and exploration | **In progress** | Generated, persistent crypt depths and world-zone transitions are implemented. Continue testing exploration flow, depth progression, and zone content. |
-| 6 | Merchants and economy | **In progress** | Merchant access, buying/selling, currency, and crafting-related shop flows are implemented. Continue balancing prices, stock, and the overall economy. |
-| 7 | Guild tasks and character progression | **Current milestone** | Guild trial and membership flow, progression discoveries, separate Combat/Smithing/Alchemy tracks, ranks, and practice-based XP foundations are implemented. Combat attribute growth and broader progression testing remain. |
-| 8 | Cooperative multiplayer | **Not started** | Optional co-op is planned after the solo game systems are stable. |
-| 9 | Saving and persistence | **Core implemented; validation ongoing** | Local save/load covers player and progression state. Continue checking save restoration and compatibility as systems change. |
-| 10 | Advertising and rewards | **Not started** | Monetization and reward systems are deferred until the game loop and progression are established. |
+| 1 | Playable foundation | **Established** | Movement, world navigation, Town, Underworld, Adventure, basic combat, and dungeon generation. |
+| 2 | Core game systems | **Established; validation ongoing** | Inventory, equipment, loot, merchants, currency, crafting, professions, and saving. |
+| 3 | Progression framework | **Current stage** | Guild tasks, discovery, skill unlocks, attribute development, recipe unlocks, rewards, and progression notifications. |
+| 4 | Multiplayer framework | **Later stage** | Foundations for invited cooperative play. This is not a plan to build an MMO. |
+| 5 | Operational framework | **Later stage** | Deployment, performance, mobile compatibility, security, monetization, and operational requirements. |
 
-### Current milestone: 7 — Guild tasks and character progression
+### Current stage: 3 — Progression framework
 
-**Implemented foundations**
-- Guild trial begins when the player first approaches the Crypt portal; the Guild Master owns the trial and membership handoff.
-- Accepting the trial grants Crypt access. Clearing Depth 1 makes the trial ready to report; returning to the Guild Master completes membership and discovers Combat.
-- Combat practice awards weighted progression from encounters, with depth and enemy difficulty contributing to the award.
-- Smithing and Alchemy are independent disciplines with their own discovery, XP, ranks, and discipline-specific benefits.
-- Smithing focuses on gathering, material assessment, and salvage. Alchemy focuses on extraction, purification, controlled experiments, and material/Ash efficiency.
+**Framework foundations already in place**
+- Guild trial and membership flow.
+- Progression discovery foundation and independent Combat, Smithing, and Alchemy tracks.
+- Smithing and Alchemy station interactions with separate discipline-specific starter recipes.
+- Warden's Edge is the Smithing starter recipe; Lesser Healing Potion is the Alchemy starter recipe.
+- Other recipes remain locked until their progression tasks are designed.
+- Combat practice progression foundations and difficulty/depth-weighted practice.
 - Quest, discovery, and progression state are included in local saving.
 
-**Remaining work**
-- Implement and balance automatic Combat attribute growth from meaningful practice: Vitality, Defence, Weapon skill, and Recovery.
-- Test the complete first-time Guild journey, including portal trigger, trial acceptance, Depth 1 clear, return, and membership claim.
-- Continue testing independent Smithing and Alchemy learning, XP, rank benefits, and their interactions with crafting and merchants.
-- Verify progression notifications, journal updates, save restoration, and edge cases through actual gameplay.
+**Current framework work**
+- Complete and validate automatic Combat attribute development from meaningful practice, including Vitality, Defence, Weapon Skill, and Recovery.
+- Validate the first-time Guild journey and the core discovery/unlock loops for Combat, Smithing, and Alchemy.
+- Verify recipe unlocks, station access, progression notifications, journal updates, and save restoration as one connected progression loop.
 
-### Cross-cutting visual and engineering work
+These are framework and validation tasks. The stage does not require a complete profession catalogue, every possible attribute or rank, or a finished balance pass.
 
-Visual integration continues alongside the gameplay milestones. The actor atlas and manifest-based sprite definitions are in place; town ground-atlas integration and the first deterministic decoration pass are complete. Remaining visual work includes finishing and verifying the needed environment/structure assets, checking alignment and depth sorting in-game, and removing obsolete assets only after confirming they are no longer referenced.
+## Ongoing expansion backlog
+
+Work that can continue without blocking stage advancement includes:
+
+- Additional dungeon depths, room variations, enemies, bosses, loot, and environmental content.
+- More weapons, armor, consumables, crafting recipes, materials, and profession tasks.
+- Additional quests, Guild activities, progression ranks, rewards, and character development.
+- Economy and combat balance, visual polish, interface refinements, and performance improvements.
+
+A genuine defect that breaks an essential framework can reopen that framework for repair. New content, balance tuning, and optional polish do not by themselves reopen a completed stage.
+
+## Cross-cutting visual and engineering work
+
+Visual integration continues alongside the gameplay stages. The actor atlas and manifest-based sprite definitions are in place; town ground-atlas integration and the first deterministic decoration pass are complete. Remaining visual work includes finishing and verifying needed environment/structure assets, checking alignment and depth sorting in-game, and removing obsolete assets only after confirming they are no longer referenced.
 
 Current engineering follow-ups are tracked in GitHub Issues:
 - [#1 — Add repeatable pre-commit validation for the browser game](https://github.com/Tearran/dugen_crawler/issues/1)
 - [#2 — Define and document shared world/sprite ground-anchor conventions](https://github.com/Tearran/dugen_crawler/issues/2)
-- [#3 — Audit testing.html and establish a regression test plan](https://github.com/Tearran/dugen_crawler/issues/3)
+- [#3 — Audit the regression-test approach and establish a repeatable test plan](https://github.com/Tearran/dugen_crawler/issues/3)
 
 ## Project structure
 
@@ -86,4 +102,4 @@ Current engineering follow-ups are tracked in GitHub Issues:
 
 ## Contributing and feedback
 
-Development is currently focused on building and testing the core game. Bug reports, gameplay feedback, and suggestions are welcome through the repository's GitHub issues.
+Development is focused on establishing and validating the core game frameworks while expanding the world and content over time. Bug reports, gameplay feedback, and suggestions are welcome through the repository's GitHub issues.
