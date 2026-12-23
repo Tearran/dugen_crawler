@@ -2708,12 +2708,6 @@ const WorldLocations=(()=>{
         talkToGuildmaster();
         return false;
       }
-      if(id==='ashen-crossing.bridge'&&!hasSmithingMeadowAccess()){
-        // The bridge points directly to Torin's task so the access condition
-        // can be completed from the place where the player encounters it.
-        talkToBlacksmith();
-        return false;
-      }
       saveGameState();
       this.discover(link.to);
       link.activate();
