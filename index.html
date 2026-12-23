@@ -2837,6 +2837,7 @@ function updateCryptCombatAndAi(dt){
     if(addItemToBag(drop.itemId,1)){
       cryptLoot.splice(i,1);
       saveGameState();
+      syncHudBars();
       showToast('Collected '+ITEMS[drop.itemId].name);
       renderGearAndInventory();
       if($('forge-view').style.display==='flex')renderCrafting();
