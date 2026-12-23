@@ -3537,7 +3537,7 @@ function drawPlayer(x,y){
   const swingProg=swingTimer>0?1-(swingTimer/0.18):0;
   const swingAng=swingDir*(Math.PI/4);
   const smithMode=smithPlayerPreview==='auto'?(swingTimer>0?'work':p.moving?'walk':'idle'):smithPlayerPreview;
-  let smithFrame=null;
+  let smithFrame=null,cinderPlayerDrawn=false;
   if(cinderThrallReady){
     const directions=['S','SW','W','NW','N','NE','E','SE'];
     const direction=directions[colForScreenDirection[p.dir]];
@@ -3553,7 +3553,7 @@ function drawPlayer(x,y){
       const w=110,h=128;
       ctx.save();ctx.imageSmoothingEnabled=false;
       ctx.drawImage(cinderThrallSheet,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
-      ctx.restore();
+      ctx.restore();cinderPlayerDrawn=true;
     }else drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
   }else if(smithAtlasReady){
     const directions=['S','SW','W','NW','N','NE','E','SE'];
@@ -3568,7 +3568,7 @@ function drawPlayer(x,y){
     const w=110,h=128;
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(smithCanvas,smithFrame.x,smithFrame.y,smithFrame.w,smithFrame.h,x-w/2,y+2-h*0.88,w,h);
-  }else{
+  }else if(!cinderPlayerDrawn){
     drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
   }
   if(swingTimer>0){
