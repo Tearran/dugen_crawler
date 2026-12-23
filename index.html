@@ -1447,7 +1447,10 @@ function loadGameState(){
   if(Number.isFinite(player.hp))p.hp=Math.max(0,Math.min(p.maxHp,player.hp));
   if(Number.isFinite(player.ash))p.ash=Math.max(0,Math.min(p.maxAsh,player.ash));
   waypointAnchorDepth=Math.max(0,Math.floor(Number(data.waypointDepth)||0));
-  const floor=['town','crypt','overworld','resource'].includes(player.floor)?player.floor:'town';
+  let floor=['town','crypt','overworld','resource'].includes(player.floor)?player.floor:'town';
+  // Older or interrupted saves cannot restore the player inside a Guild-controlled zone
+  // unless they already accepted the trial or have Combat membership.
+  if((floor==='crypt'||floor==='resource')&&!hasGuildExpeditionAccess())floor='town';
   if(floor==='overworld')generateOverworld();if(floor==='resource')generateResourceArea();
   if(floor==='crypt'){
     const depth=Math.max(1,Math.floor(Number(player.depth)||1));
@@ -1475,6 +1478,7 @@ function useWaypointStone(){
     return true;
   }
   if(currentFloor==='town'&&waypointAnchorDepth>0){
+    if(!requireGuildExpeditionAccess())return false;
     if(getItemCount('waystone_scroll')<1){
       showToast('The Waypoint Stone is missing.');
       sfx.ui();return false;
@@ -2625,6 +2629,9 @@ const WorldLocations=(()=>{
     travel(id){
       const link=connections.get(id);
       if(!link||!locations.has(link.from)||!locations.has(link.to)){console.warn('Unknown world connection:',id);return false;}
+      // The Guild authorizes expeditions to both the Cinder Crypt and Ashen Meadow.
+      // Accepting the Guild Trial grants provisional access so the player can qualify. 
+      if((id==='ashen-crossing.crypt-entrance'||id==='ashen-crossing.bridge')&&!requireGuildExpeditionAccess())return false;
       saveGameState();
       this.discover(link.to);
       link.activate();
@@ -2683,6 +2690,15 @@ function harvestOverworldResource(node){
   syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Gathered '+ITEMS[itemId].name);
 }
 
+function hasGuildExpeditionAccess(){
+  const status=questState.combatTrial.status;
+  return status==='accepted'||status==='ready'||status==='complete'||hasProgressionDiscovery('combat');
+}
+function requireGuildExpeditionAccess(){
+  if(hasGuildExpeditionAccess())return true;
+  announceCombatGuildAccess();
+  return false;
+}
 function announceCombatGuildAccess(){
   const q=questState.combatTrial;
   if(q.promptSeen||q.status==='complete')return;
@@ -2718,7 +2734,6 @@ function loadCryptDepth(depth,spawnAtDown=false){
   }
   nearTarget=null;
   sfx.interact('crypt');showToast('Cinder Crypt · Depth '+depth);
-  if(!hasProgressionDiscovery('combat'))announceCombatGuildAccess();
   syncCombatTrialProgress();
 }
 function enterCrypt(){loadCryptDepth(1,false);}
