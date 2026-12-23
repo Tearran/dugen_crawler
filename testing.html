@@ -673,7 +673,6 @@ function drawEnemyAtlasSprite(x,groundY,e,size){
   if(!type)return false;
   const dir=colForScreenDirection[e.dir??2];
   const moving=!!e.moving&&(type==='mob_skeleton'||type==='mob_cultist');
-  const walkFrame=moving?((Math.floor((e.walkPhase||0)/(Math.PI*0.5))%2)+1):0;
   const action=moving?'walk':'idle';
   const key=type+'_'+action+'_'+['S','SW','W','NW','N','NE','E','SE'][dir];
   const frame=enemyFrames[key];
