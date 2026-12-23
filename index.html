@@ -1555,7 +1555,7 @@ function renderQuests(){
   renderProgression();
 }
 
-function closeQuestDialog(){$('quest-dialog').classList.remove('open','merchant-mode');$('merchant-list').style.display='none';$('merchant-balance').style.display='none';$('quest-dialog-actions').style.display='flex';$('quest-dialog-kicker').textContent="ASHEN CROSSING · GUILD HALL";}
+function closeQuestDialog(){$('quest-dialog').classList.remove('open','merchant-mode');$('merchant-list').style.display='none';$('merchant-tabs').style.display='none';$('merchant-balance').style.display='none';$('quest-dialog-actions').style.display='flex';$('quest-dialog-kicker').textContent="ASHEN CROSSING · GUILD HALL";}
 function openQuestDialog(title,message,actions){
   $('quest-dialog-title').textContent=title;
   $('quest-dialog-text').textContent=message;
@@ -1679,9 +1679,9 @@ function openMerchantTrade(traderId='bram'){
     }
     renderTabs();
   }
-  tabs.querySelectorAll('[data-merchant-tab]').forEach(button=>button.addEventListener('click',()=>{
+  tabs.querySelectorAll('[data-merchant-tab]').forEach(button=>button.onclick=()=>{
     activeTab=button.dataset.merchantTab;refresh();sfx.ui();
-  }));
+  });
   refresh();actions.innerHTML='';const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);dialog.classList.add('open');
 }
 
