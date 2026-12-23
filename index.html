@@ -653,7 +653,7 @@ smithSheet.onload=()=>{
   smithAtlasReady=true;
 };
 smithSheet.onerror=()=>{smithAtlasReady=false;console.warn('Could not load Smith atlas');};
-smithSheet.src='assets/actors/actor_smith.webp';
+smithSheet.src='assets/actor_smith.png';
 function drawSmithNpc(x,y,npc){
   if(!smithAtlasReady)return false;
   const directions=['S','SW','W','NW','N','NE','E','SE'];
