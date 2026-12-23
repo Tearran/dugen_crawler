@@ -1144,14 +1144,24 @@ function renderProgression(){
 let waypointAnchorDepth=0;
 
 const RECIPES=[
-  {id:'r1',outputId:'crimson_draught',progressionTier:'normal',outputQty:2,icon:'🧪',name:'Partial Healing ×2',desc:'Each potion instantly restores 50% maximum HP.',ashCost:15,shardCost:1,relicCost:0},
-  {id:'r2',outputId:'ember_flail',progressionTier:'normal',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1},
-  {id:'r3',outputId:'sanctum_plate',progressionTier:'normal',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1},
-  {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1},
-  {id:'r_scroll',outputId:'waystone_scroll',progressionTier:'normal',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1},
-  {id:'warden_edge',outputId:'warden_edge',progressionTier:'normal',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A unique blade forged from meadow iron and ashwood.',ashCost:20,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
-  // Forge selection stays small; stronger dungeon gear comes from exploration and guild tasks.
+  // The first discipline quest unlocks one starter recipe per station.
+  {id:'r1',outputId:'crimson_draught',progressionTier:'normal',outputQty:2,icon:'🧪',name:'Lesser Healing Potion ×2',desc:'Each potion instantly restores 50% maximum HP.',ashCost:15,shardCost:1,relicCost:0,unlocked:false},
+  {id:'r2',outputId:'ember_flail',progressionTier:'normal',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1,unlocked:false},
+  {id:'r3',outputId:'sanctum_plate',progressionTier:'normal',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+10 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1,unlocked:false},
+  {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1,unlocked:false},
+  {id:'r_scroll',outputId:'waystone_scroll',progressionTier:'normal',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1,unlocked:false},
+  {id:'warden_edge',outputId:'warden_edge',progressionTier:'normal',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A blade forged from 3 Ashwood and 3 Iron Ore.',ashCost:0,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
+  // Further recipes remain locked until their own progression tasks are designed.
 ];
+
+function syncRecipeUnlocks(){
+  const alchemyReady=questState.alchemistGathering.status==='complete';
+  const smithingReady=questState.roadsideMaterials.status==='complete';
+  for(const recipe of RECIPES){
+    recipe.unlocked=(recipe.outputId==='crimson_draught'&&alchemyReady)
+      ||(recipe.outputId==='warden_edge'&&smithingReady);
+  }
+}
 
 function getItemCount(id){return bagSlots.reduce((n,s)=>n+(s&&s.itemId===id?s.qty:0),0);}
 function getSmithingYieldBonus(){
@@ -1494,8 +1504,8 @@ function loadGameState(){
     currentFloor=floor;
     setWorldCoords(player.wx,player.wy);
   }else currentFloor=floor;
-  const edgeRecipe=RECIPES.find(r=>r.id==='warden_edge');
-  if(edgeRecipe&&questState.roadsideMaterials.status==='complete'){edgeRecipe.unlocked=true;discoverProgression('smithing',true);}
+  syncRecipeUnlocks();
+  if(questState.roadsideMaterials.status==='complete')discoverProgression('smithing',true);
   saveCoins();
   syncHudBars();renderGearAndInventory();renderQuests();
   return true;
@@ -1648,7 +1658,7 @@ function talkToBlacksmith(){
     openQuestDialog('The Road Beyond',`Bring me 3 Ashwood and 3 Iron Ore from the meadow.\n\nAshwood: ${q.wood}/3\nIron Ore: ${q.ore}/3`,[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
   }else if(q.status==='ready'){
     openQuestDialog('Materials Delivered','Good. Now compare the timber and iron: useful stock is not judged by quantity alone. A smith learns to recognize quality, recover what can be reused and waste as little as possible. Your Smithing training begins here.',[
-      {label:'LEARN SMITHING',primary:true,run:()=>{q.status='complete';discoverProgression('smithing');recordProgressionActivity('material_assessment',25);saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Smithing discovered · First lesson complete');}},
+      {label:'LEARN SMITHING',primary:true,run:()=>{q.status='complete';syncRecipeUnlocks();discoverProgression('smithing');recordProgressionActivity('material_assessment',25);saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Smithing discovered · Warden’s Edge recipe unlocked');}},
       {label:'LATER',run:closeQuestDialog}]);
   }else if(q.status==='complete'){
     openMerchantTrade('torin');
@@ -1666,7 +1676,7 @@ function talkToAlchemist(){
   }else if(q.status==='ready'){
     openQuestDialog('The Alchemist’s Lesson','These samples contain a reactive mineral residue. You have supplied the material for our first controlled experiment. From here, Alchemy develops through extraction, purification and careful formulation. The goal is to improve yield and stability while using less Ash and fewer raw materials.',[
       {label:'LEARN ALCHEMY',primary:true,run:()=>{
-        q.status='complete';discoverProgression('alchemy');recordProgressionActivity('compound_practice',25);saveGameState();renderQuests();
+        q.status='complete';syncRecipeUnlocks();discoverProgression('alchemy');recordProgressionActivity('compound_practice',25);saveGameState();renderQuests();
         closeQuestDialog();sfx.ui('equip');showToast('Alchemy discovered · First experiment complete');
       }},
       {label:'LATER',run:closeQuestDialog}]);
