@@ -333,10 +333,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
 </div>
 
-<!-- Bag, Gear & Forge Drawer (78dvh) -->
-<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll and Inventory">
+<!-- Gear & Inventory / Building-only Cinder Forge Drawer (78dvh) -->
+<div id="bag-drawer" class="panel-drawer" role="dialog" aria-label="Paper Doll, Inventory, and Cinder Forge">
   <div class="drawer-head">
-    <span class="drawer-title">🎒 BAG &amp; FORGE</span>
+    <span class="drawer-title" id="bag-drawer-title">🎒 GEAR &amp; BAG</span>
     <div class="drawer-stats">
       <span id="drawer-atk">ATK 14</span>
       <span id="drawer-def">DEF 10</span>
@@ -346,10 +346,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
   <div class="drawer-body">
-    <div class="tab-row">
-      <button id="tab-bag" class="tab-btn active" type="button">GEAR &amp; BAG</button>
-      <button id="tab-forge" class="tab-btn" type="button">CINDER FORGE</button>
-    </div>
     <div id="bag-view" style="display:flex;flex-direction:column;gap:8px;flex:1">
       <div class="doll-section">
         <div class="section-label">Equipped Gear &amp; Sprite Preview</div>
@@ -2031,15 +2027,23 @@ function renderCrafting(){
 
 function setBagTab(tab){
   const isForge=tab==='forge';
-  $('tab-bag').classList.toggle('active',!isForge);
-  $('tab-forge').classList.toggle('active',isForge);
+  // The forge is a building service, not an inventory feature. Keep this
+  // gate here as well as on the building interaction so no UI path bypasses it.
+  if(isForge&&questState.roadsideMaterials.status!=='complete'){
+    $('bag-drawer-title').textContent='🎒 GEAR & BAG';
+    $('bag-view').style.display='flex';
+    $('forge-view').style.display='none';
+    renderGearAndInventory();
+    showToast('Complete The Road Beyond to use the Cinder Forge');
+    return false;
+  }
+  $('bag-drawer-title').textContent=isForge?'🔥 CINDER FORGE':'🎒 GEAR & BAG';
   $('bag-view').style.display=isForge?'none':'flex';
   $('forge-view').style.display=isForge?'flex':'none';
   if(isForge)renderCrafting();
   else renderGearAndInventory();
+  return true;
 }
-$('tab-bag').addEventListener('click',()=>{sfx.ui();setBagTab('bag');});
-$('tab-forge').addEventListener('click',()=>{sfx.ui();setBagTab('forge');});
 
 // Reusable panel manager. Any future popup can register here.
 const UI=(()=>{
@@ -2877,7 +2881,13 @@ WorldTriggers.register({
     return Math.hypot(dx,dy)/d.triggerPadding;
   },
   describe:b=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;return {id:b.type,label:d.name,action:d.action,btnLabel:d.btnLabel||'ENTER',sound:d.sound,type:b.type};},
-  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='blacksmith'){UI.open('bag');setBagTab('forge');return;}if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.fullAsh)p.ash=p.maxAsh;if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);saveGameState();syncHudBars();}
+  activate:(b)=>{const d=BUILDING_DEFS[b.type]||BUILDING_DEFS.house;if(d.entersCrypt){WorldLocations.travel('ashen-crossing.crypt-entrance');return;}if(b.type==='blacksmith'){
+      if(questState.roadsideMaterials.status!=='complete'){
+        showToast('Complete The Road Beyond with Torin to unlock the Cinder Forge');
+        sfx.ui();return;
+      }
+      UI.open('bag');setBagTab('forge');return;
+    }if(d.fullHeal)p.hp=p.maxHp;if(d.heal)p.hp=Math.min(p.maxHp,p.hp+d.heal);if(d.fullAsh)p.ash=p.maxAsh;if(d.ash)p.ash=Math.min(p.maxAsh,p.ash+d.ash);saveGameState();syncHudBars();}
 });
 WorldTriggers.register({
   id:'town-gate',floor:'town',targets:()=>[townGate],range:item=>item.radius,
