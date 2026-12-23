@@ -1,5 +1,5 @@
 {
-  "atlas": "assets/actors/actor_smith.webp",
+  "atlas": "assets/actor_smith.png",
   "size": {
     "w": 1024,
     "h": 1024
