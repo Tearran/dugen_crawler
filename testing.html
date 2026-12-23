@@ -3388,8 +3388,16 @@ function drawFauna(x,y,a){
 function drawNpcSprite(x,y,npc,isNear){
   ellipse(ctx,x,y+2,18,7.5,'#08070a88');
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
-  const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0?actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]]:null;
-  if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else{ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
+  const npcType=npc.id==='guildmaster_npc'?'npc_guild':npc.id==='blacksmith_npc'?'npc_smith':null;
+  const npcDirection=['S','SW','W','NW','N','NE','E','SE'][colForScreenDirection[npc.dir??2]];
+  const npcFrame=npcType&&enemyAtlasReady?enemyFrames[npcType+'_idle_'+npcDirection]:null;
+  if(npcFrame){
+    const w=96,h=112;ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(enemyAtlasCanvas,npcFrame.x,npcFrame.y,npcFrame.w,npcFrame.h,x-w/2,y+2-h*0.88,w,h);
+  }else{
+    const pose=npc.walking?((Math.floor((npc.walkPhase||0))%2)?'walk_a':'walk_b'):'idle',frame=useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0?actorFrames[pose+'_col_'+colForScreenDirection[(npc.col||0)%8]]:null;
+    if(frame){ctx.imageSmoothingEnabled=false;ctx.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,x-40,y-68,80,72);}else{ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
+  }
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='guildmaster_npc'&&questState.ashesBelow.status!=='complete'){
