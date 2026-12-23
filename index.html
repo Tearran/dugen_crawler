@@ -699,8 +699,8 @@ let cryptRocks=[
 
 const townNpcs=[
   {id:'innkeeper',name:'Maren · Innkeeper',wx:5.8,wy:-3.8,homeX:5.8,homeY:-3.8,col:2,accent:'#e39a3b',actionText:'Hearth tonic (+25 HP)',onInteract:()=>{p.hp=Math.min(p.maxHp,p.hp+25);}},
-  {id:'blacksmith_npc',name:'Torin · Blacksmith',wx:-4.8,wy:5.6,homeX:-4.8,homeY:5.6,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
-  {id:'quartermaster_npc',name:'Bram · Quartermaster',wx:6.6,wy:5.6,homeX:6.6,homeY:5.6,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
+  {id:'blacksmith_npc',name:'Torin · Smith',wx:-4.8,wy:5.6,homeX:-4.8,homeY:5.6,col:1,accent:'#d9483b',sound:'forge',actionText:'ASH replenished (+20)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+20);}},
+  {id:'quartermaster_npc',name:'Alchemist Bram',wx:6.6,wy:5.6,homeX:6.6,homeY:5.6,col:4,accent:'#6fa3c7',actionText:'ASH replenished (+15)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+15);}},
   {id:'guildmaster_npc',name:'Guildmaster Aldric',wx:-3.8,wy:-2.8,homeX:-3.8,homeY:-2.8,col:6,accent:'#c084fc',sound:'blessing',actionText:'ASH replenished (+10)',onInteract:()=>{p.ash=Math.min(p.maxAsh,p.ash+10);}}
 ];
 
@@ -923,7 +923,7 @@ const ITEMS={
   ashwood:{id:'ashwood',sellPrice:2,name:'Ashwood',type:'material',stackable:true,maxStack:50,icon:'🪵',desc:'Straight-grained timber gathered in the Ashen Meadow.'},
   warden_edge:{id:'warden_edge',sellPrice:34,name:'Warden’s Edge',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:13,bladeCol:'#d8c18a',desc:'+13 ATK · A blade made for the road beyond town.'},
   cracked_training_sword:{id:'cracked_training_sword',sellPrice:2,name:'Cracked Training Sword',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
-  dented_iron_dirk:{id:'dented_iron_dirk',buyPrice:12,sellPrice:4,name:'Dented Iron Dirk',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Bram. Can be equipped, sold, or salvaged.'},
+  dented_iron_dirk:{id:'dented_iron_dirk',buyPrice:12,sellPrice:4,name:'Dented Iron Dirk',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Torin. Can be equipped, sold, or salvaged.'},
   scavenged_hood:{id:'scavenged_hood',sellPrice:5,name:'Scavenged Hood',slot:'helm',stackable:false,maxStack:1,icon:'🧢',def:2,trimCol:'#82796c',desc:'+2 DEF · A padded hood recovered from the crypt.'},
   patchwork_guard:{id:'patchwork_guard',sellPrice:8,name:'Patchwork Guard',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:4,trimCol:'#88745d',desc:'+4 DEF · Old leather and scrap plates stitched together.'},
   iron_ore:{id:'iron_ore',sellPrice:3,name:'Iron Ore',type:'material',stackable:true,maxStack:50,icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
@@ -931,7 +931,10 @@ const ITEMS={
 };
 
 // Merchant inventory is declared here; add or remove stock without rewriting trade logic.
-const MERCHANTS={bram:{name:'Bram’s Trading Post',keeper:'BRAM · QUARTERMASTER',description:'Buy and sell equipment and supplies for Coins.',stock:[{itemId:'dented_iron_dirk',description:'EQUIPMENT · +2 ATK · NON-STACKABLE'}]}};
+const MERCHANTS={
+  bram:{name:'Bram’s Trading Post',keeper:'BRAM · ALCHEMIST',description:'Buy and sell equipment and supplies for Coins.',stock:[{itemId:'dented_iron_dirk',description:'EQUIPMENT · +2 ATK · NON-STACKABLE'}]},
+  torin:{name:'Torin’s Smithing Supplies',keeper:'TORIN · SMITH',description:'Weapons, equipment, and materials for the work of the forge.',sellHeading:'YOUR SMITHING GOODS · SELL ITEMS',emptyMessage:'You have no Smithing goods to trade.',accepts:['ashwood','iron_ore','ash_shard','crypt_relic','ember_gem','void_garnet'],stock:[{itemId:'dented_iron_dirk',description:'WEAPON · +2 ATK · A dependable starter blade'}]}
+};
 
 const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'warden_plate',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
@@ -1585,7 +1588,9 @@ function talkToBlacksmith(){
     openQuestDialog('Materials Delivered','That is exactly what I need. I have added the Warden’s Edge pattern to the forge. You can craft it here whenever you have the materials and Coins.',[
       {label:'UNLOCK RECIPE',primary:true,run:()=>{const recipe=RECIPES.find(r=>r.id==='warden_edge');if(recipe)recipe.unlocked=true;q.status='complete';discoverProgression('smithing');saveGameState();renderQuests();if($('forge-view').style.display==='flex')renderCrafting();closeQuestDialog();sfx.ui('equip');showToast('Task complete · Warden’s Edge unlocked');}},
       {label:'LATER',run:closeQuestDialog}]);
-  }else openQuestDialog('The Road Beyond','The Warden’s Edge pattern is yours. Bring me the materials when you are ready to forge it.',[{label:'CLOSE',primary:true,run:closeQuestDialog}]);
+  }else if(q.status==='complete'){
+    openMerchantTrade('torin');
+  }
 }
 
 function merchantSellPrice(item){return Number.isFinite(item&&item.sellPrice)?item.sellPrice:0;}
@@ -1609,10 +1614,12 @@ function openMerchantTrade(traderId='bram'){
       buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
       controls.appendChild(buy);row.append(info,controls);list.appendChild(row);
     });
-    const heading=document.createElement('div');heading.className='merchant-item-meta';heading.textContent='YOUR INVENTORY · SELL ITEMS';list.appendChild(heading);
+    const heading=document.createElement('div');heading.className='merchant-item-meta';heading.textContent=trader.sellHeading||'YOUR INVENTORY · SELL ITEMS';list.appendChild(heading);
     let count=0;
     bagSlots.forEach((entry,index)=>{
-      if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;count++;
+      if(!entry||entry.qty<=0)return;const item=ITEMS[entry.itemId];if(!item)return;
+      const accepted=trader.accepts?trader.accepts.includes(item.id)||!!item.slot: true;
+      if(!accepted)return;count++;
       const row=document.createElement('div');row.className='merchant-row';
       const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
       name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
@@ -1624,7 +1631,7 @@ function openMerchantTrade(traderId='bram'){
       }else{const unavailable=document.createElement('div');unavailable.className='merchant-item-meta';unavailable.textContent='NOT ACCEPTED';row.append(info,unavailable);}
       list.appendChild(row);
     });
-    if(!count){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent='Your bag is empty. Nothing to trade.';list.appendChild(empty);}
+    if(!count){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent=trader.emptyMessage||'Your bag is empty. Nothing to trade.';list.appendChild(empty);}
   }
   refresh();actions.innerHTML='';const close=document.createElement('button');close.className='primary';close.textContent='LEAVE SHOP';close.addEventListener('click',closeQuestDialog);actions.appendChild(close);dialog.classList.add('open');
 }
