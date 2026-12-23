@@ -1024,6 +1024,7 @@ const PROGRESSION_DISCIPLINES={
       harvest_wood:{label:'timber gathered',weight:2},
       harvest_ore:{label:'ore gathered',weight:2},
       salvage:{label:'equipment salvaged',weight:3},
+      forge_equipment:{label:'equipment forged',weight:2},
       material_assessment:{label:'supervised material assessments',weight:3}
     },
     branches:[
@@ -2019,7 +2020,7 @@ function renderCrafting(){
       const tierPoints=getProgressionTierPoints(r.progressionTier);
       if(r.outputId==='crimson_draught')recordProgressionActivity('craft_medicine',tierPoints);
       else if(r.outputId==='waystone_scroll')recordProgressionActivity('craft_waystone',tierPoints);
-      else recordProgressionActivity('craft',tierPoints*2);
+      else recordProgressionActivity('forge_equipment',tierPoints);
        syncRoadsideQuestProgress();
       syncHudBars();renderGearAndInventory();renderCrafting();renderQuests();
       sfx.interact('forge');showToast(`Crafted ${r.name}`);$('craft-detail').textContent=`Crafted ${r.name}.`;saveGameState();
