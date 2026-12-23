@@ -688,13 +688,13 @@ function chooseEnemyAtlas(file){
 window.chooseEnemyAtlas=chooseEnemyAtlas;
 
 const cinderThrallSheet=new Image(),cinderThrallFrames={};
-let cinderThrallReady=false;
+let cinderThrallReady=false,cinderPlayerPreview='auto';
 fetch('assets/enemies/cinder_thrall_manifest.json').then(r=>{if(!r.ok)throw new Error('Cinder Thrall manifest HTTP '+r.status);return r.json();})
  .then(m=>Object.assign(cinderThrallFrames,m.frames||{})).catch(e=>console.warn('Cinder Thrall manifest unavailable:',e));
 function chooseCinderThrall(file){
  if(!file)return;
  if(!/^image\\/(png|webp|jpeg)$/.test(file.type)){showToast('Choose a PNG, WebP or JPEG image');return;}
- cinderThrallSheet.onload=()=>{cinderThrallReady=cinderThrallSheet.naturalWidth===1024&&cinderThrallSheet.naturalHeight===1024;showToast(cinderThrallReady?'Cinder Thrall sheet loaded':'Cinder Thrall sheet must be 1024 × 1024');};
+ cinderThrallSheet.onload=()=>{cinderThrallReady=cinderThrallSheet.naturalWidth===1024&&cinderThrallSheet.naturalHeight===1024;showToast(cinderThrallReady?'Cinder Thrall loaded for player testing':'Cinder Thrall sheet must be 1024 × 1024');const status=document.getElementById('smith-player-status');if(status&&cinderThrallReady)status.textContent='Cinder Thrall loaded · move with joystick or WASD';};
  cinderThrallSheet.onerror=()=>{cinderThrallReady=false;showToast('Could not load Cinder Thrall sheet');};
  cinderThrallSheet.src=URL.createObjectURL(file);
 }
@@ -3509,7 +3509,7 @@ function drawEnemy(x,y,e){
   if(e.isBoss)ellipse(ctx,x,y-22,31,37,null,'#e6a34a',2.5);
   else if(e.isElite)ellipse(ctx,x,y-22,24,29,null,'#c084fc',1.8);
   if(inRing)ellipse(ctx,x,y+2,e.isBoss?30:22,e.isBoss?14:10,null,'#f0d18a',1.5);
-  const hasCinderThrall=e.name==='Cinder Thrall'&&drawCinderThrallSprite(x,y+2,e,size);\n  const hasEnemyAtlas=hasCinderThrall||drawEnemyAtlasSprite(x,y+2,e,size);
+  const hasEnemyAtlas=drawEnemyAtlasSprite(x,y+2,e,size);
   if(!hasEnemyAtlas&&useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
     const swingProg=e.attackAnim>0?1-e.attackAnim/0.18:0;
     ctx.save();
@@ -3538,7 +3538,24 @@ function drawPlayer(x,y){
   const swingAng=swingDir*(Math.PI/4);
   const smithMode=smithPlayerPreview==='auto'?(swingTimer>0?'work':p.moving?'walk':'idle'):smithPlayerPreview;
   let smithFrame=null;
-  if(smithAtlasReady){
+  if(cinderThrallReady){
+    const directions=['S','SW','W','NW','N','NE','E','SE'];
+    const direction=directions[colForScreenDirection[p.dir]];
+    const mode=cinderPlayerPreview==='auto'?(p.moving?'walk':'idle'):cinderPlayerPreview;
+    let pose='idle';
+    if(mode==='walk')pose='walk_'+(Math.floor(performance.now()/125)%4+1);
+    else if(mode==='work'){
+      const stage=Math.floor(performance.now()/260)%3;
+      pose=['attack_windup','attack_strike','attack_recover'][stage];
+    }
+    const frame=cinderThrallFrames['cinder_thrall_'+pose+'_'+direction];
+    if(frame){
+      const w=110,h=128;
+      ctx.save();ctx.imageSmoothingEnabled=false;
+      ctx.drawImage(cinderThrallSheet,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
+      ctx.restore();
+    }else drawSpriteCharacter(ctx,x,y+2,1.15,p.dir,p.moving,walkPhase,swingProg,swingAng);
+  }else if(smithAtlasReady){
     const directions=['S','SW','W','NW','N','NE','E','SE'];
     const direction=directions[colForScreenDirection[p.dir]];
     let row=0;
@@ -3967,7 +3984,7 @@ requestAnimationFrame(frame);
 (()=>{const eb=document.getElementById('enemy-atlas-pick'),ef=document.getElementById('enemy-atlas-file'),sb=document.getElementById('smith-atlas-pick'),sf=document.getElementById('smith-atlas-file');if(eb&&ef){eb.addEventListener('click',()=>ef.click());ef.addEventListener('change',()=>{if(ef.files&&ef.files[0])window.chooseEnemyAtlas(ef.files[0]);});}const cb=document.getElementById('cinder-atlas-pick'),cf=document.getElementById('cinder-atlas-file');if(cb&&cf){cb.addEventListener('click',()=>cf.click());cf.addEventListener('change',()=>{if(cf.files&&cf.files[0])window.chooseCinderThrall(cf.files[0]);});}if(sb&&sf){sb.addEventListener('click',()=>sf.click());sf.addEventListener('change',()=>{if(sf.files&&sf.files[0])window.chooseSmithAtlas(sf.files[0]);});}
 const panel=document.getElementById('smith-player-controls'),status=document.getElementById('smith-player-status');
 if(panel){panel.querySelectorAll('[data-face]').forEach(b=>b.addEventListener('click',()=>{p.dir=Number(b.dataset.face);panel.querySelectorAll('[data-face]').forEach(x=>x.classList.toggle('active',x===b));if(status)status.textContent='Facing: '+b.textContent+' · use joystick or WASD to move';}));
-panel.querySelectorAll('[data-pose]').forEach(b=>b.addEventListener('click',()=>{smithPlayerPreview=b.dataset.pose;panel.querySelectorAll('[data-pose]').forEach(x=>x.classList.toggle('active',x===b));if(status)status.textContent='Animation: '+b.textContent+' · directions remain controllable';}));
+panel.querySelectorAll('[data-pose]').forEach(b=>b.addEventListener('click',()=>{smithPlayerPreview=b.dataset.pose;cinderPlayerPreview=b.dataset.pose;panel.querySelectorAll('[data-pose]').forEach(x=>x.classList.toggle('active',x===b));if(status)status.textContent='Animation: '+b.textContent+' · directions remain controllable';}));
 panel.querySelector('[data-face="2"]')?.classList.add('active');panel.querySelector('[data-pose="auto"]')?.classList.add('active');}
 })();
 </script>
