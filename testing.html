@@ -2412,7 +2412,7 @@ $('structure-image-input').addEventListener('change',()=>{
   img.src=url;$('structure-image-input').value='';
 });
 canvas.addEventListener('pointerdown',e=>{
-  if(!$('move-tool-popup').classList.contains('open')||!localStructurePreview||currentFloor!=='town')return;
+  if(!$('move-tool-popup').classList.contains('open')||!localStructurePreview||currentFloor!=='town'||footprintEditMode)return;
   const b=townLayout.find(item=>item.type===localStructurePreview.target);if(!b)return;
   const q=worldToScreen(b.wx,b.wy),w=localStructurePreview.width*localStructurePreview.scale,h=localStructurePreview.height*localStructurePreview.scale;
   const left=q.x-w*.5+BUILDING_DEFS[b.type].ox+localStructurePreview.ox,top=q.y-h+BUILDING_DEFS[b.type].oy+localStructurePreview.oy;
@@ -3457,7 +3457,7 @@ function drawBuildingSprite(x,y,b){
     const dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,dx,dy,dw,dh);
-    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();drawBoxDebug(b.wx,b.wy,def.footprintHalfW,def.footprintHalfD,'#38bdf8');drawBoxDebug(b.wx,b.wy,def.footprintHalfW+def.triggerPadding,def.footprintHalfD+def.triggerPadding,'#f0d18a99');}
+    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();}if(alignMode||document.getElementById('move-tool-popup').classList.contains('open'))drawStructurePlacementGuides(b);
   }else{
     // Keep a visible placeholder while the manifest or atlas is unavailable.
     drawIsoWallBlock(x,y,false,true);
