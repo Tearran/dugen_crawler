@@ -161,6 +161,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .nudge-row{display:flex;align-items:center;gap:4px;margin-top:7px;flex-wrap:wrap}
 #align-readout{margin-top:7px;padding-top:6px;border-top:1px solid #6d5b3d77;font-family:monospace;font-size:9.5px;color:#cbb587}\n#copy-tune{width:100%;margin-top:7px;padding:8px;background:#51432d;color:#ffe6a6;border:1px solid #c4a76b;border-radius:5px;font-size:10px;font-weight:700;cursor:pointer}
 
+/* Structure editor controls */
+#structure-image-input{display:block;width:100%;margin:5px 0;padding:7px;background:#211d26;color:#ead9b5;border:1px solid #8f7749;border-radius:6px;font:10px system-ui}
+#structure-image-input::file-selector-button{margin-right:9px;padding:6px 10px;background:linear-gradient(180deg,#57452a,#302417);color:#fff0c4;border:1px solid #c4a76b;border-radius:5px;font:700 10px system-ui}
+#copy-tune{display:block;width:100%;margin-top:8px;padding:9px;background:linear-gradient(180deg,#705326,#3b2b18);color:#fff0c4;border:1px solid #f0d18a;border-radius:6px;font-size:10px;font-weight:800;letter-spacing:.5px;cursor:pointer}
+#copy-tune:active,.move-tool-popup button:active{filter:brightness(1.2);transform:translateY(1px)}
+#mirror-structure{min-width:108px;background:linear-gradient(180deg,#473924,#261f15);border-color:#c4a76b;color:#ffe6a6}
+#mirror-structure.active{background:linear-gradient(180deg,#315344,#1b3028);border-color:#77b99a;color:#dfffea}
+
 /* Toast, Interact, Joystick & Tip */
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 86px);left:50%;transform:translateX(-50%) translateY(-6px);background:linear-gradient(180deg,#2a2430f2,#161319f5);border:1px solid #c4a76b99;color:#f3e4c3;font-size:10px;letter-spacing:.7px;padding:5px 12px;border-radius:999px;box-shadow:0 4px 14px #000b;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;white-space:nowrap;z-index:16}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -484,6 +492,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button type="button" data-dx="4">+4 →</button>
     <button type="button" data-ds="-0.03">Scale −</button>
     <button type="button" data-ds="0.03">Scale +</button>
+    <button type="button" id="mirror-structure" aria-pressed="false">MIRROR: OFF</button>
     <button type="button" id="reset-offset">Reset</button>
   </div>
   <div id="align-readout"></div>
@@ -812,17 +821,17 @@ function drawGuildMasterAldric(x,y,npc,isNear){
 }
 
 const BUILDING_DEFS={
-  inn:{sprite:'inn',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
-  general_store:{sprite:'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
-  blacksmith:{sprite:'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Visit the forge',sound:'forge'},
-  town_hall:{sprite:'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Guild Hall',action:'Visit Guild Hall'},
-  chapel:{sprite:'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Restored Ash (Full)',fullAsh:true,sound:'blessing'},
-  house:{sprite:'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
-  portal:{sprite:'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.55,name:'Waygate',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt',entersCrypt:true}
+  inn:{sprite:'inn',mirrorX:false,anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Ashfall Inn',action:'Rested (+25 HP)',heal:25},
+  general_store:{sprite:mirrorX:false,'market',anchorX:0.5,anchorY:0.86,scale:0.70,baseScale:0.70,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Ashen Laboratory',action:'Study and prepare compounds',sound:'blessing'},
+  blacksmith:{sprite:mirrorX:false,'forge',anchorX:0.5,anchorY:0.86,scale:0.46,baseScale:0.46,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Cinder Forge',action:'Visit the forge',sound:'forge'},
+  town_hall:{sprite:mirrorX:false,'guildhall',anchorX:0.5,anchorY:0.88,scale:0.74,baseScale:0.74,ox:0,oy:44,footprintHalfW:1.15,footprintHalfD:0.95,triggerPadding:1.1,name:'Guild Hall',action:'Visit Guild Hall'},
+  chapel:{sprite:mirrorX:false,'chapel',anchorX:0.5,anchorY:0.86,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:1.25,footprintHalfD:1.05,triggerPadding:1.1,name:'Saint’s Chapel',action:'Restored Ash (Full)',fullAsh:true,sound:'blessing'},
+  house:{sprite:mirrorX:false,'cottage',anchorX:0.5,anchorY:0.88,scale:0.68,baseScale:0.68,ox:0,oy:44,footprintHalfW:1.05,footprintHalfD:0.88,triggerPadding:1.1,name:'Stone Cottage',action:'Quiet dwelling'},
+  portal:{sprite:mirrorX:false,'portal',anchorX:0.5,anchorY:0.90,scale:0.72,baseScale:0.72,ox:0,oy:44,footprintHalfW:0.85,footprintHalfD:0.75,triggerPadding:1.55,name:'Waygate',action:'Entered Cinder Crypt',btnLabel:'DESCEND',sound:'crypt',entersCrypt:true}
 };
 
-const bridgeTune={ox:0,oy:52,scale:0.72};
-const townBridgeTune={ox:0,oy:84,scale:1};
+const bridgeTune={ox:0,oy:52,scale:0.72,mirrorX:false};
+const townBridgeTune={ox:0,oy:84,scale:1,mirrorX:false};
 const townLandmarks=[
   {name:'watchtower',wx:-9.0,wy:-8.8,w:170,h:170,ox:0,oy:0},
   {name:'signpost',wx:2.2,wy:9.1,w:92,h:92,ox:0,oy:0}
@@ -2322,7 +2331,7 @@ function updateAlignReadout(){
   const key=$('bldg-select').value,d=getSelectedTune();
   const preview=localStructurePreview&&localStructurePreview.target===key?' · local '+localStructurePreview.width+'×'+localStructurePreview.height+' · drag '+localStructurePreview.ox.toFixed(0)+','+localStructurePreview.oy.toFixed(0):'';
   const count=(buildingGroundFootprints[key]||[]).length;
-  $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)} · occupied tiles=${count}${preview}`;
+  $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)} · mirror=${d.mirrorX?'ON':'OFF'} · occupied tiles=${count}${preview}`;
 }
 function getSelectedPlacementData(){
   const key=$('bldg-select').value,tune=getSelectedTune();
@@ -2331,7 +2340,7 @@ function getSelectedPlacementData(){
   else if(key==='overworld_bridge'){pos={wx:overworldReturn.wx,wy:overworldReturn.wy};spriteName='waystone';}
   else{const building=townLayout.find(item=>item.type===key);if(building){pos={wx:building.wx,wy:building.wy};spriteName=BUILDING_DEFS[key].sprite;}}
   const sprite=structureSprites[spriteName];
-  return {structure:key,world:pos?{wx:Number(pos.wx.toFixed(2)),wy:Number(pos.wy.toFixed(2))}:null,offset:{ox:tune.ox,oy:tune.oy},scale:Number(tune.scale.toFixed(2)),groundFootprintTiles:(buildingGroundFootprints[key]||[]).slice().sort().map(cell=>cell.split(",").map(Number)),localSprite:localStructurePreview&&localStructurePreview.target===key?{file:localStructurePreview.file,width:localStructurePreview.width,height:localStructurePreview.height,scale:localStructurePreview.scale,dragOffset:{ox:localStructurePreview.ox,oy:localStructurePreview.oy},groundAnchor:{x:0.5,y:1}}:null,sprite:sprite?{name:spriteName,x:sprite.x,y:sprite.y,width:sprite.width,height:sprite.height}:null};
+  return {structure:key,world:pos?{wx:Number(pos.wx.toFixed(2)),wy:Number(pos.wy.toFixed(2))}:null,offset:{ox:tune.ox,oy:tune.oy},scale:Number(tune.scale.toFixed(2)),mirrorX:!!tune.mirrorX,groundFootprintTiles:(buildingGroundFootprints[key]||[]).slice().sort().map(cell=>cell.split(",").map(Number)),localSprite:localStructurePreview&&localStructurePreview.target===key?{file:localStructurePreview.file,width:localStructurePreview.width,height:localStructurePreview.height,scale:localStructurePreview.scale,dragOffset:{ox:localStructurePreview.ox,oy:localStructurePreview.oy},groundAnchor:{x:0.5,y:1}}:null,sprite:sprite?{name:spriteName,x:sprite.x,y:sprite.y,width:sprite.width,height:sprite.height}:null};
 }
 function getProgressionDebugReport(){
   const disciplines={};
@@ -2401,7 +2410,7 @@ $('align-toggle').addEventListener('click',()=>{
   alignMode=!alignMode;$('align-toggle').textContent=alignMode?'ON':'OFF';$('align-toggle').classList.toggle('active',alignMode);
   sfx.ui();showToast(alignMode?'Overlays: ON':'Overlays: OFF');
 });
-$('bldg-select').addEventListener('change',()=>{if(localStructurePreview)localStructurePreview.target=$('bldg-select').value;updateAlignReadout();updateFootprintEditDock();});
+$('bldg-select').addEventListener('change',()=>{if(localStructurePreview)localStructurePreview.target=$('bldg-select').value;const mirrored=!!getSelectedTune().mirrorX;$('mirror-structure').textContent='MIRROR: '+(mirrored?'ON':'OFF');$('mirror-structure').classList.toggle('active',mirrored);$('mirror-structure').setAttribute('aria-pressed',String(mirrored));updateAlignReadout();updateFootprintEditDock();});
 
 $('structure-image-input').addEventListener('change',()=>{
   const file=$('structure-image-input').files&&$('structure-image-input').files[0];if(!file)return;
@@ -2532,6 +2541,12 @@ $('reset-offset').addEventListener('click',()=>{
   const key=$('bldg-select').value,d=getSelectedTune(),preview=localStructurePreview&&localStructurePreview.target===key?localStructurePreview:null;
   if(preview){preview.ox=0;preview.oy=0;preview.scale=Math.min(1,384/preview.width);}
   else{const isBridge=key==='town_bridge'||key==='overworld_bridge';d.ox=0;d.oy=isBridge?0:44;d.scale=isBridge?1:d.baseScale;}
+  sfx.ui();updateAlignReadout();
+});
+$('mirror-structure').addEventListener('click',()=>{
+  const key=$('bldg-select').value,d=getSelectedTune();d.mirrorX=!d.mirrorX;
+  $('mirror-structure').textContent='MIRROR: '+(d.mirrorX?'ON':'OFF');
+  $('mirror-structure').classList.toggle('active',!!d.mirrorX);$('mirror-structure').setAttribute('aria-pressed',String(!!d.mirrorX));
   sfx.ui();updateAlignReadout();
 });
 
@@ -3456,7 +3471,7 @@ function drawBuildingSprite(x,y,b){
   if(localStructurePreview&&localStructurePreview.target===b.type){
     const w=localStructurePreview.width*localStructurePreview.scale,h=localStructurePreview.height*localStructurePreview.scale;
     const dx=Math.round(x-w*0.5+def.ox+localStructurePreview.ox),dy=Math.round(y-h+def.oy+localStructurePreview.oy);
-    ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(localStructurePreview.image,dx,dy,w,h);ctx.restore();
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(dx+w/2,dy);ctx.scale(def.mirrorX?-1:1,1);ctx.drawImage(localStructurePreview.image,-w/2,0,w,h);ctx.restore();
     if(alignMode||footprintEditMode||document.getElementById("move-tool-popup").classList.contains("open"))drawStructurePlacementGuides(b);
     return;
   }
@@ -3465,7 +3480,7 @@ function drawBuildingSprite(x,y,b){
     const dw=Math.round(sprite.width*s),dh=Math.round(sprite.height*s);
     const dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
     ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,dx,dy,dw,dh);
+    ctx.save();ctx.translate(dx+dw/2,dy);ctx.scale(def.mirrorX?-1:1,1);ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,-dw/2,0,dw,dh);ctx.restore();
     if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();}if(alignMode||footprintEditMode||document.getElementById('move-tool-popup').classList.contains('open'))drawStructurePlacementGuides(b);
   }else{
     // Keep a visible placeholder while the manifest or atlas is unavailable.
