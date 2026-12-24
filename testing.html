@@ -626,20 +626,36 @@ const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
 function saveCoins(){return saveGameState();}
 const stick={x:0,y:0,down:false},keys={};
 
-const sheet=new Image();
-sheet.src='assets/actor_mannequin.png';
+// Shared asset cache for sprite sheets and manifest data. Each URL is requested once.
+const SpriteAssets=(()=>{
+  const images=new Map(),jsonFiles=new Map();
+  function image(key,src){
+    const cacheKey=src;
+    if(images.has(cacheKey))return images.get(cacheKey);
+    const img=new Image();images.set(cacheKey,img);
+    img.dataset={...(img.dataset||{}),assetKey:key};
+    img.onerror=()=>console.warn('Could not load sprite image:',src);
+    img.src=src;
+    return img;
+  }
+  function json(path){
+    if(!jsonFiles.has(path))jsonFiles.set(path,fetch(path).then(response=>{if(!response.ok)throw new Error(path+' HTTP '+response.status);return response.json();}).catch(error=>{jsonFiles.delete(path);throw error;}));
+    return jsonFiles.get(path);
+  }
+  return {image,json,stats:()=>({images:images.size,manifests:jsonFiles.size})};
+})();
+
+const sheet=SpriteAssets.image('player','assets/actor_mannequin.png');
 // Local player equipment overlay, loaded from the device for quick visual testing.
 let playerOverlaySheet=null,playerOverlayObjectUrl=null;
 
-const buildingSheet=new Image();
-buildingSheet.src='assets/structures.webp';
+const buildingSheet=SpriteAssets.image('structures','assets/structures.webp');
 
 // Every atlas rectangle and animation frame is resolved from its manifest.
 const structureSprites={},townSprites={},environmentSprites={},actorFrames={};
 let environmentGroundNames=[],environmentPatchNames=[];
 function loadSpriteManifest(path,target,collection){
-  fetch(path).then(response=>{if(!response.ok)throw new Error(path+' HTTP '+response.status);return response.json();})
-    .then(manifest=>{for(const item of manifest[collection]||[])target[item.name]=item;if(target===environmentSprites){environmentGroundNames=Object.values(environmentSprites).filter(sprite=>sprite.category==='ground').map(sprite=>sprite.name);environmentPatchNames=Object.values(environmentSprites).filter(sprite=>sprite.category==='patches').map(sprite=>sprite.name);}})
+  SpriteAssets.json(path).then(manifest=>{for(const item of manifest[collection]||[])target[item.name]=item;if(target===environmentSprites){environmentGroundNames=Object.values(environmentSprites).filter(sprite=>sprite.category==='ground').map(sprite=>sprite.name);environmentPatchNames=Object.values(environmentSprites).filter(sprite=>sprite.category==='patches').map(sprite=>sprite.name);}})
     .catch(error=>console.warn('Could not load sprite manifest:',error));
 }
 loadSpriteManifest('assets/structures/manifest.json',structureSprites,'sprites');
@@ -647,7 +663,7 @@ loadSpriteManifest('assets/overworld/manifest.json',townSprites,'sprites');
 loadSpriteManifest('assets/underworld/manifest.json',environmentSprites,'sprites');
 loadSpriteManifest('assets/actors/manifest.json',actorFrames,'frames');
 
-const smithSheet=new Image();
+const smithSheet=SpriteAssets.image('smith','assets/actor_smith.png');
 const smithCanvas=document.createElement('canvas');
 const smithFrames={};
 let smithAtlasReady=false;
@@ -661,7 +677,7 @@ smithSheet.onload=()=>{
   smithAtlasReady=true;
 };
 smithSheet.onerror=()=>{smithAtlasReady=false;console.warn('Could not load Smith atlas');};
-smithSheet.src='assets/actor_smith.png';
+
 function drawSmithNpc(x,y,npc){
   if(!smithAtlasReady)return false;
   const directions=['S','SW','W','NW','N','NE','E','SE'];
@@ -679,7 +695,7 @@ function drawSmithNpc(x,y,npc){
 }
 
 
-const marenInnkeeperSheet=new Image();
+const marenInnkeeperSheet=SpriteAssets.image('maren-innkeeper','assets/maren_inkeeper.png?v=1');
 const marenInnkeeperFrames={};
 let marenInnkeeperReady=false;
 const marenInnkeeperManifestReady=fetch('assets/actors/maren_inkeeper_manifest.json?v=1')
@@ -691,7 +707,7 @@ const marenInnkeeperImageReady=new Promise((resolve,reject)=>{
     resolve();
   };
   marenInnkeeperSheet.onerror=()=>reject(new Error('Could not load Maren Innkeeper atlas'));
-  marenInnkeeperSheet.src='assets/maren_inkeeper.png?v=1';
+
 });
 Promise.all([marenInnkeeperManifestReady,marenInnkeeperImageReady])
   .then(()=>{marenInnkeeperReady=true;})
@@ -713,7 +729,7 @@ function drawMarenInnkeeper(x,y,npc,isNear){
 }
 
 
-const bramAlchemistSheet=new Image();
+const bramAlchemistSheet=SpriteAssets.image('bram-alchemist','assets/bram_alchemist.png?v=1');
 const bramAlchemistFrames={};
 let bramAlchemistReady=false;
 const bramAlchemistManifestReady=fetch('assets/actors/bram_alchemist_manifest.json?v=1')
@@ -725,7 +741,7 @@ const bramAlchemistImageReady=new Promise((resolve,reject)=>{
     resolve();
   };
   bramAlchemistSheet.onerror=()=>reject(new Error('Could not load Bram Alchemist atlas'));
-  bramAlchemistSheet.src='assets/bram_alchemist.png?v=1';
+
 });
 Promise.all([bramAlchemistManifestReady,bramAlchemistImageReady])
   .then(()=>{bramAlchemistReady=true;})
@@ -745,7 +761,7 @@ function drawBramAlchemist(x,y,npc,isNear){
   return true;
 }
 
-const guildMasterAldricSheet=new Image();
+const guildMasterAldricSheet=SpriteAssets.image('guild-master-aldric','assets/guild_master_aldric.png?v=2');
 const guildMasterAldricFrames={};
 let guildMasterAldricReady=false;
 const guildMasterAldricManifestReady=fetch('assets/actors/guild_master_aldric_manifest.json?v=2')
@@ -757,7 +773,7 @@ const guildMasterAldricImageReady=new Promise((resolve,reject)=>{
     resolve();
   };
   guildMasterAldricSheet.onerror=()=>reject(new Error('Could not load Guild Master Aldric atlas'));
-  guildMasterAldricSheet.src='assets/guild_master_aldric.png?v=2';
+
 });
 Promise.all([guildMasterAldricManifestReady,guildMasterAldricImageReady])
   .then(()=>{guildMasterAldricReady=true;})
@@ -2601,12 +2617,10 @@ const groundSprites=(()=>{
 })();
 
 // Environmental atlas: 8 columns x 8 rows, each sprite in a 128x128 cell.
-const environmentAtlas = new Image();
-environmentAtlas.src = 'assets/underworld.webp';
+const environmentAtlas=SpriteAssets.image('underworld','assets/underworld.webp');
 
 // Outdoor town ground atlas: environmental.webp remains dedicated to crypt assets.
-const townAtlas = new Image();
-townAtlas.src = 'assets/overworld.webp';
+const townAtlas=SpriteAssets.image('overworld','assets/overworld.webp');
 const townTileBounds=new Map();
 function townSpriteForCell(index){return townSprites['overworld_r'+(Math.floor(index/8)+1)+'_c'+((index%8)+1)];}
 function getTownTileBounds(index){
