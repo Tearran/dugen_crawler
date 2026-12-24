@@ -483,7 +483,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button type="button" id="reset-offset">Reset</button>
   </div>
   <div id="align-readout"></div>
-  <div style="font-size:9px;line-height:1.35;color:#b8a582;margin-top:5px">Drag the loaded sprite directly in the town. Gold outline = 4×4 visual footprint; blue outline = 3×3 collision footprint. Guides do not change gameplay collision.</div>
+  <button type="button" id="footprint-edit-toggle" style="width:100%;margin-top:7px;padding:8px;background:#314b43;color:#dfffea;border:1px solid #77b99a;border-radius:5px;font-size:10px;font-weight:700">EDIT GROUND FOOTPRINT: OFF</button>
+  <div style="font-size:9px;line-height:1.35;color:#b8a582;margin-top:5px">Tap grid diamonds to add/remove occupied ground tiles. No rectangular footprint is assumed.</div>
   <button type="button" id="copy-tune">COPY PLACEMENT DATA</button>
 </div>
 <div id="player-loc-hud" style="display:none;position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:44;padding:7px 9px;background:#17141bef;border:1px solid #c4a76b;border-radius:6px;color:#ffe6a6;font:10px monospace;pointer-events:none">PLAYER LOC</div>
@@ -661,6 +662,8 @@ const buildingSheet=SpriteAssets.image('structures','assets/structures.webp');
 // Every atlas rectangle and animation frame is resolved from its manifest.
 const structureSprites={},townSprites={},environmentSprites={},actorFrames={};
 let localStructurePreview=null,localStructurePreviewUrl=null,structurePreviewDrag=null;
+const buildingGroundFootprints={};
+let footprintEditMode=false,footprintDragMoved=false;
 let environmentGroundNames=[],environmentPatchNames=[];
 function loadSpriteManifest(path,target,collection){
   SpriteAssets.json(path).then(manifest=>{for(const item of manifest[collection]||[])target[item.name]=item;if(target===environmentSprites){environmentGroundNames=Object.values(environmentSprites).filter(sprite=>sprite.category==='ground').map(sprite=>sprite.name);environmentPatchNames=Object.values(environmentSprites).filter(sprite=>sprite.category==='patches').map(sprite=>sprite.name);}})
@@ -2313,7 +2316,8 @@ function getSelectedTune(){
 function updateAlignReadout(){
   const key=$('bldg-select').value,d=getSelectedTune();
   const preview=localStructurePreview&&localStructurePreview.target===key?' · local '+localStructurePreview.width+'×'+localStructurePreview.height+' · drag '+localStructurePreview.ox.toFixed(0)+','+localStructurePreview.oy.toFixed(0):'';
-  $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)}${preview}`;
+  const count=(buildingGroundFootprints[key]||[]).length;
+  $('align-readout').textContent=`${key}: ox=${d.ox}, oy=${d.oy}, scale=${d.scale.toFixed(2)} · occupied tiles=${count}${preview}`;
 }
 function getSelectedPlacementData(){
   const key=$('bldg-select').value,tune=getSelectedTune();
@@ -2322,7 +2326,7 @@ function getSelectedPlacementData(){
   else if(key==='overworld_bridge'){pos={wx:overworldReturn.wx,wy:overworldReturn.wy};spriteName='waystone';}
   else{const building=townLayout.find(item=>item.type===key);if(building){pos={wx:building.wx,wy:building.wy};spriteName=BUILDING_DEFS[key].sprite;}}
   const sprite=structureSprites[spriteName];
-  return {structure:key,world:pos?{wx:Number(pos.wx.toFixed(2)),wy:Number(pos.wy.toFixed(2))}:null,offset:{ox:tune.ox,oy:tune.oy},scale:Number(tune.scale.toFixed(2)),visualFootprint:{width:4,depth:4},collisionFootprint:{width:3,depth:3},localSprite:localStructurePreview&&localStructurePreview.target===key?{file:localStructurePreview.file,width:localStructurePreview.width,height:localStructurePreview.height,scale:localStructurePreview.scale,dragOffset:{ox:localStructurePreview.ox,oy:localStructurePreview.oy},groundAnchor:{x:0.5,y:1}}:null,sprite:sprite?{name:spriteName,x:sprite.x,y:sprite.y,width:sprite.width,height:sprite.height}:null};
+  return {structure:key,world:pos?{wx:Number(pos.wx.toFixed(2)),wy:Number(pos.wy.toFixed(2))}:null,offset:{ox:tune.ox,oy:tune.oy},scale:Number(tune.scale.toFixed(2)),groundFootprintTiles:(buildingGroundFootprints[key]||[]).slice().sort().map(cell=>cell.split(",").map(Number)),localSprite:localStructurePreview&&localStructurePreview.target===key?{file:localStructurePreview.file,width:localStructurePreview.width,height:localStructurePreview.height,scale:localStructurePreview.scale,dragOffset:{ox:localStructurePreview.ox,oy:localStructurePreview.oy},groundAnchor:{x:0.5,y:1}}:null,sprite:sprite?{name:spriteName,x:sprite.x,y:sprite.y,width:sprite.width,height:sprite.height}:null};
 }
 function getProgressionDebugReport(){
   const disciplines={};
@@ -2424,6 +2428,16 @@ canvas.addEventListener('pointermove',e=>{
   updateAlignReadout();e.preventDefault();
 });
 function finishStructurePreviewDrag(){structurePreviewDrag=null;}
+$("footprint-edit-toggle").addEventListener("click",()=>{footprintEditMode=!footprintEditMode;$("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: "+(footprintEditMode?"ON":"OFF");showToast(footprintEditMode?"Tap grid diamonds to paint occupied tiles":"Footprint editing off");});
+canvas.addEventListener("click",e=>{
+  if(!footprintEditMode||currentFloor!=="town"||footprintDragMoved)return;
+  const key=$("bldg-select").value,b=townLayout.find(item=>item.type===key);if(!b)return;
+  const rect=canvas.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top,dx=(sx-W/2+p.x)/48,dy=(sy-H*0.42+p.y)/24,wx=Math.round((dx+dy)/2),wy=Math.round((dy-dx)/2),cx=Math.round(b.wx),cy=Math.round(b.wy);
+  if(Math.abs(wx-cx)>7||Math.abs(wy-cy)>7)return;
+  if(!buildingGroundFootprints[key])buildingGroundFootprints[key]=[];
+  const cells=buildingGroundFootprints[key],cell=wx+","+wy,index=cells.indexOf(cell);if(index>=0)cells.splice(index,1);else cells.push(cell);
+  updateAlignReadout();showToast((index>=0?"Removed ":"Occupied ")+cell+" · "+cells.length+" tiles");
+});
 canvas.addEventListener('pointerup',finishStructurePreviewDrag);canvas.addEventListener('pointercancel',finishStructurePreviewDrag);canvas.addEventListener('lostpointercapture',finishStructurePreviewDrag);
 
 const tileAtlasPreview=$('tile-atlas-preview'),tileAtlasCtx=tileAtlasPreview.getContext('2d');
@@ -2817,9 +2831,9 @@ function resolveWorldCollisions(wx,wy){
   ]);
   x=pushed.x;y=pushed.y;
   for(const b of townLayout){
-    const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house,hw=def.footprintHalfW+PLAYER_COL_RAD,hd=def.footprintHalfD+PLAYER_COL_RAD;
-    const dx=x-b.wx,dy=y-b.wy,px=hw-Math.abs(dx),py=hd-Math.abs(dy);
-    if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}
+    const painted=buildingGroundFootprints[b.type];
+    if(painted){for(const cell of painted){const pair=cell.split(",").map(Number),dx=x-pair[0],dy=y-pair[1],px=0.5+PLAYER_COL_RAD-Math.abs(dx),py=0.5+PLAYER_COL_RAD-Math.abs(dy);if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}}}
+    else{const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house,hw=def.footprintHalfW+PLAYER_COL_RAD,hd=def.footprintHalfD+PLAYER_COL_RAD,dx=x-b.wx,dy=y-b.wy,px=hw-Math.abs(dx),py=hd-Math.abs(dy);if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}}
   }
   return {wx:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x)),wy:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y))};
 }
@@ -3449,9 +3463,13 @@ function drawBuildingSprite(x,y,b){
     drawIsoWallBlock(x,y,false,true);
   }
 }
+function drawGroundTileCell(wx,wy,fill,stroke){
+  const pts=[worldToScreen(wx-0.5,wy-0.5),worldToScreen(wx+0.5,wy-0.5),worldToScreen(wx+0.5,wy+0.5),worldToScreen(wx-0.5,wy+0.5)];ctx.save();ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.6;ctx.stroke();ctx.restore();
+}
 function drawStructurePlacementGuides(b){
-  drawBoxDebug(b.wx,b.wy,2,2,"#f0d18a");
-  drawBoxDebug(b.wx,b.wy,1.5,1.5,"#38bdf8");
+  const cells=buildingGroundFootprints[b.type]||[],active=footprintEditMode&&$("bldg-select").value===b.type;
+  if(active){const cx=Math.round(b.wx),cy=Math.round(b.wy);for(let dx=-7;dx<=7;dx++)for(let dy=-7;dy<=7;dy++){const tx=cx+dx,ty=cy+dy,occupied=cells.includes(tx+","+ty);drawGroundTileCell(tx,ty,occupied?"#ed555577":"#ffffff08",occupied?"#ff7777":"#e8d9b044");}}
+  else for(const cell of cells){const pair=cell.split(",").map(Number);drawGroundTileCell(pair[0],pair[1],"#ed555544","#ff7777");}
   const anchor=worldToScreen(b.wx,b.wy);ctx.save();ctx.fillStyle="#ffe28a";ctx.beginPath();ctx.arc(anchor.x,anchor.y+24,4,0,Math.PI*2);ctx.fill();ctx.restore();
 }
 function drawStructureSprite(name,x,y,w,h){
