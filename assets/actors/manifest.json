@@ -1,20 +1,20 @@
 {
-  "source": "assets/actor_mannequin.webp",
+  "source": "assets/actor_mannequin.png",
   "source_size": [
-    1344,
-    756
+    1024,
+    1024
   ],
   "grid": {
     "columns": 8,
-    "rows": 5
+    "rows": 8
   },
   "cell_size": {
-    "width": 168,
-    "height": 151.2
+    "width": 128,
+    "height": 128
   },
-  "purpose": "Shared humanoid base atlas for the player, town NPCs, and humanoid enemies. Equipment and clothing can be layered separately.",
+  "purpose": "Player-only humanoid base atlas. NPCs and enemies use their own dedicated sprites or procedural renderers.",
   "layout": {
-    "columns": "Eight directional views. Column indices are source-atlas indices, zero-based. The game currently maps logical directions to source columns with colForScreenDirection=[2,1,0,7,6,5,4,3].",
+    "columns": "Eight directional views in the established order: S, SW, W, NW, N, NE, E, SE. The game maps logical directions to source columns with colForScreenDirection=[2,1,0,7,6,5,4,3].",
     "rows": [
       {
         "index": 0,
@@ -24,26 +24,41 @@
       {
         "index": 1,
         "name": "walk_a",
-        "use": "First walking frame."
+        "use": "First walking pose used by the player animation."
       },
       {
         "index": 2,
         "name": "walk_b",
-        "use": "Second walking frame."
+        "use": "Second walking pose used by the player animation."
       },
       {
         "index": 3,
-        "name": "action",
-        "use": "Attack/action pose."
+        "name": "unused_walk_3",
+        "use": "Additional walking pose retained in the atlas."
       },
       {
         "index": 4,
-        "name": "knockdown_death",
-        "use": "Reserved knockdown/death pose; not currently used by gameplay."
+        "name": "unused_walk_4",
+        "use": "Additional walking pose retained in the atlas."
+      },
+      {
+        "index": 5,
+        "name": "action_windup",
+        "use": "Attack/action wind-up pose."
+      },
+      {
+        "index": 6,
+        "name": "action",
+        "use": "Main attack/action pose used by the player renderer."
+      },
+      {
+        "index": 7,
+        "name": "action_recover",
+        "use": "Attack/action recovery pose."
       }
     ]
   },
-  "frame_rectangles": "For each frame: x=column*168, y=row*151.2, width=168, height=151.2. Fractional row positions are expected because 756px / 5 = 151.2px.",
+  "frame_rectangles": "Each cell is 128 × 128 pixels. x=column*128, y=row*128.",
   "frames": [
     {
       "name": "idle_col_0",
@@ -52,78 +67,78 @@
       "column": 0,
       "x": 0,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_1",
       "category": "idle",
       "row": 0,
       "column": 1,
-      "x": 168,
+      "x": 128,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_2",
       "category": "idle",
       "row": 0,
       "column": 2,
-      "x": 336,
+      "x": 256,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_3",
       "category": "idle",
       "row": 0,
       "column": 3,
-      "x": 504,
+      "x": 384,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_4",
       "category": "idle",
       "row": 0,
       "column": 4,
-      "x": 672,
+      "x": 512,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_5",
       "category": "idle",
       "row": 0,
       "column": 5,
-      "x": 840,
+      "x": 640,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_6",
       "category": "idle",
       "row": 0,
       "column": 6,
-      "x": 1008,
+      "x": 768,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "idle_col_7",
       "category": "idle",
       "row": 0,
       "column": 7,
-      "x": 1176,
+      "x": 896,
       "y": 0,
-      "width": 168,
-      "height": 151.2
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_0",
@@ -131,79 +146,79 @@
       "row": 1,
       "column": 0,
       "x": 0,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_1",
       "category": "walk_a",
       "row": 1,
       "column": 1,
-      "x": 168,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 128,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_2",
       "category": "walk_a",
       "row": 1,
       "column": 2,
-      "x": 336,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 256,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_3",
       "category": "walk_a",
       "row": 1,
       "column": 3,
-      "x": 504,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 384,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_4",
       "category": "walk_a",
       "row": 1,
       "column": 4,
-      "x": 672,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 512,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_5",
       "category": "walk_a",
       "row": 1,
       "column": 5,
-      "x": 840,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 640,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_6",
       "category": "walk_a",
       "row": 1,
       "column": 6,
-      "x": 1008,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 768,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_a_col_7",
       "category": "walk_a",
       "row": 1,
       "column": 7,
-      "x": 1176,
-      "y": 151.2,
-      "width": 168,
-      "height": 151.2
+      "x": 896,
+      "y": 128,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_0",
@@ -211,239 +226,239 @@
       "row": 2,
       "column": 0,
       "x": 0,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_1",
       "category": "walk_b",
       "row": 2,
       "column": 1,
-      "x": 168,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 128,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_2",
       "category": "walk_b",
       "row": 2,
       "column": 2,
-      "x": 336,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 256,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_3",
       "category": "walk_b",
       "row": 2,
       "column": 3,
-      "x": 504,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 384,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_4",
       "category": "walk_b",
       "row": 2,
       "column": 4,
-      "x": 672,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 512,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_5",
       "category": "walk_b",
       "row": 2,
       "column": 5,
-      "x": 840,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 640,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_6",
       "category": "walk_b",
       "row": 2,
       "column": 6,
-      "x": 1008,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 768,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "walk_b_col_7",
       "category": "walk_b",
       "row": 2,
       "column": 7,
-      "x": 1176,
-      "y": 302.4,
-      "width": 168,
-      "height": 151.2
+      "x": 896,
+      "y": 256,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_0",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 0,
       "x": 0,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_1",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 1,
-      "x": 168,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 128,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_2",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 2,
-      "x": 336,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 256,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_3",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 3,
-      "x": 504,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 384,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_4",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 4,
-      "x": 672,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 512,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_5",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 5,
-      "x": 840,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 640,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_6",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 6,
-      "x": 1008,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 768,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "action_col_7",
       "category": "action",
-      "row": 3,
+      "row": 6,
       "column": 7,
-      "x": 1176,
-      "y": 453.59999999999997,
-      "width": 168,
-      "height": 151.2
+      "x": 896,
+      "y": 768,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_0",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 0,
       "x": 0,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_1",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 1,
-      "x": 168,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 128,
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_2",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 2,
-      "x": 336,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 256,
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_3",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 3,
-      "x": 504,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 384,
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_4",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 4,
-      "x": 672,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 512,
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_5",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 5,
-      "x": 840,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 640,
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_6",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 6,
-      "x": 1008,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 768,
+      "y": 896,
+      "width": 128,
+      "height": 128
     },
     {
       "name": "knockdown_death_col_7",
       "category": "knockdown_death",
-      "row": 4,
+      "row": 7,
       "column": 7,
-      "x": 1176,
-      "y": 604.8,
-      "width": 168,
-      "height": 151.2
+      "x": 896,
+      "y": 896,
+      "width": 128,
+      "height": 128
     }
   ]
 }
