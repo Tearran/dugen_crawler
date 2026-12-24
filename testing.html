@@ -2437,6 +2437,7 @@ $("footprint-edit-toggle").addEventListener("click",()=>{footprintEditMode=!foot
 function updateFootprintEditDock(){const dock=$("footprint-edit-dock"),key=$("bldg-select").value,count=(buildingGroundFootprints[key]||[]).length;dock.classList.toggle("visible",footprintEditMode&&!$("move-tool-popup").classList.contains("open"));$("footprint-edit-dock-label").textContent="EDIT · "+key.replace(/_/g," ").toUpperCase()+" · "+count+" TILES";}
 $("footprint-edit-reopen").addEventListener("click",()=>{$("move-tool-popup").classList.add("open");$("move-tool-popup").setAttribute("aria-hidden","false");updateFootprintEditDock();});
 $("footprint-edit-done").addEventListener("click",()=>{footprintEditMode=false;$("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: OFF";updateFootprintEditDock();showToast("Footprint editing finished");});
+canvas.addEventListener("click",e=>{
   if(!footprintEditMode||currentFloor!=="town"||footprintDragMoved)return;
   const key=$("bldg-select").value,b=townLayout.find(item=>item.type===key);if(!b)return;
   const rect=canvas.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top,dx=(sx-W/2+p.x)/48,dy=(sy-H*0.42+p.y)/24,wx=Math.round((dx+dy)/2),wy=Math.round((dy-dx)/2),cx=Math.round(b.wx),cy=Math.round(b.wy);
