@@ -2828,15 +2828,10 @@ function resolveWorldCollisions(wx,wy){
     return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,y))};
   }
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
-  if(Math.abs(y)>10.8&&Math.abs(x)<1.35)y=Math.sign(y)*10.8;
-  // Town structure and decoration collision is intentionally disabled in this
-  // testing build so painted ground footprints can be evaluated independently.
-  // Keep the crypt hatch and NPCs solid; world bounds and the town exit remain.
-  const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
-    {x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},
-    ...townNpcs.map(n=>({x:n.wx,y:n.wy,r:0.34}))
-  ]);
-  x=pushed.x;y=pushed.y;
+  // Testing only: bypass every legacy town obstacle collision, including
+  // buildings, decorations, resource props, NPCs, crypt hatch and old entrance
+  // blockers. Only the outer town world bounds remain active. Painted footprint
+  // collision will be the system evaluated separately in this build.
   return {wx:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x)),wy:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y))};
 }
 
