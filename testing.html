@@ -2828,10 +2828,22 @@ function resolveWorldCollisions(wx,wy){
     return {wx:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,x)),wy:Math.max(-CRYPT_BOUND,Math.min(CRYPT_BOUND,y))};
   }
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
-  // Testing only: bypass every legacy town obstacle collision, including
-  // buildings, decorations, resource props, NPCs, crypt hatch and old entrance
-  // blockers. Only the outer town world bounds remain active. Painted footprint
-  // collision will be the system evaluated separately in this build.
+  // Testing only: legacy town object collisions remain disabled. Painted
+  // isometric ground cells are the active structure collision system.
+  // Each painted cell occupies one world-grid tile; player radius is added
+  // around that cell so the player cannot clip through its edges.
+  for(const cells of Object.values(buildingGroundFootprints)){
+    for(const cell of cells){
+      const [tx,ty]=cell.split(",").map(Number);
+      const dx=x-tx,dy=y-ty;
+      const px=0.5+PLAYER_COL_RAD-Math.abs(dx);
+      const py=0.5+PLAYER_COL_RAD-Math.abs(dy);
+      if(px>0&&py>0){
+        if(px<py)x+=(dx>=0?1:-1)*px;
+        else y+=(dy>=0?1:-1)*py;
+      }
+    }
+  }
   return {wx:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x)),wy:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y))};
 }
 
