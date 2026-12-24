@@ -1927,9 +1927,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     // Row 0 = idle; rows 1-4 = four-frame walk cycle;
     // rows 5-7 = attack wind-up, strike, and recovery.
     const frameCol=colForScreenDirection[dir];
-    const walkStep=Math.floor(phase/(Math.PI*0.5))%4;
-    const reverseWalkOrder=dir!==5&&dir!==7;
-    const walkFrame=reverseWalkOrder?(4-walkStep)%4:walkStep;
+    const walkFrame=Math.floor(performance.now()/150)%4;
     let rowName='idle';
     if(swingProg>0){
       rowName=swingProg<0.34?'action_windup':swingProg<0.68?'action':'action_recover';
