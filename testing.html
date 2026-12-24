@@ -411,6 +411,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <input id="local-sheet-input" type="file" accept="image/png,image/webp,image/*" style="display:none">
       </div>
       <div class="setting-row">
+        <div><div class="setting-title">Isometric Grid &amp; Ground Locations</div><div class="setting-sub">Show 96×48 diamond cells, integer coordinates and ground points</div></div>
+        <button id="iso-grid-toggle" class="toggle-btn" type="button">OFF</button>
+      </div>
+      <div class="setting-row">
         <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
         <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
       </div>
@@ -601,7 +605,7 @@ const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14.0;
 const colForScreenDirection=[6,7,0,1,2,3,4,5];
 function screenDirectionFromWorld(dx,dy){const sx=dx-dy,sy=(dx+dy)*0.5;return (Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8;}
 
-let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,useSpriteSheets=true,walkPhase=0;
+let velX=0,velY=0,currentFloor='town',attackCooldown=0,swingTimer=0,swingDir=0,alignMode=false,showIsoGrid=false,useSpriteSheets=true,walkPhase=0;
 const OVERWORLD_CHUNK_SIZE=16,OVERWORLD_ID='ashen_meadow';
 const OVERWORLD_TILE_STORAGE='sanctum-shared-ground-tile-groups-v2';
 const DEFAULT_OVERWORLD_TILE_GROUPS={open_area:'overworld_r1_c1',path_area:'overworld_r2_c6',overlays:['overworld_r3_c6','overworld_r3_c7']};
@@ -2374,6 +2378,10 @@ $('sprite-toggle').addEventListener('click',()=>{
   $('sprite-toggle').classList.toggle('active',useSpriteSheets);
   sfx.ui();showToast(useSpriteSheets?'Sprite sheets: ON':'Procedural graphics: ON');
 });
+$('iso-grid-toggle').addEventListener('click',()=>{
+  showIsoGrid=!showIsoGrid;$('iso-grid-toggle').textContent=showIsoGrid?'ON':'OFF';$('iso-grid-toggle').classList.toggle('active',showIsoGrid);
+  sfx.ui();showToast(showIsoGrid?'Isometric grid: ON':'Isometric grid: OFF');
+});
 $('align-toggle').addEventListener('click',()=>{
   alignMode=!alignMode;$('align-toggle').textContent=alignMode?'ON':'OFF';$('align-toggle').classList.toggle('active',alignMode);
   sfx.ui();showToast(alignMode?'Overlays: ON':'Overlays: OFF');
@@ -3344,6 +3352,25 @@ function drawCircleDebug(wx,wy,rad,color,dashed=false){
   for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,pt=worldToScreen(wx+Math.cos(a)*rad,wy+Math.sin(a)*rad);if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);}
   ctx.stroke();ctx.restore();
 }
+function drawIsoGridDebug(){
+  if(!showIsoGrid)return;
+  const loc=getWorldCoords(),cx=Math.floor(loc.wx),cy=Math.floor(loc.wy),range=18;
+  ctx.save();ctx.lineWidth=1;ctx.font='9px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let sum=cx+cy-range*2;sum<=cx+cy+range*2;sum++){
+    for(let wx=cx-range;wx<=cx+range;wx++){
+      const wy=sum-wx;if(wy<cy-range||wy>cy+range)continue;
+      const q=worldToScreen(wx,wy);if(q.x<-60||q.x>W+60||q.y<-40||q.y>H+40)continue;
+      ctx.beginPath();ctx.moveTo(q.x,q.y-24);ctx.lineTo(q.x+48,q.y);ctx.lineTo(q.x,q.y+24);ctx.lineTo(q.x-48,q.y);ctx.closePath();
+      ctx.strokeStyle='rgba(115,205,235,0.42)';ctx.stroke();
+      ctx.fillStyle=(wx===0&&wy===0)?'#ffd36e':'rgba(225,240,245,0.82)';
+      ctx.fillRect(q.x-1.5,q.y-1.5,3,3);
+      ctx.fillStyle=(wx===0&&wy===0)?'#ffd36e':'rgba(225,240,245,0.78)';
+      ctx.fillText(wx+','+wy,q.x,q.y-7);
+    }
+  }
+  const origin=worldToScreen(0,0);if(origin.x>-30&&origin.x<W+30&&origin.y>-30&&origin.y<H+30){ctx.strokeStyle='#ffd36e';ctx.lineWidth=2;ctx.beginPath();ctx.arc(origin.x,origin.y,7,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffd36e';ctx.fillText('ORIGIN 0,0',origin.x,origin.y+15);}
+  ctx.restore();
+}
 function drawBoxDebug(wx,wy,hw,hd,color='#38bdf8'){
   const pts=[worldToScreen(wx-hw,wy-hd),worldToScreen(wx+hw,wy-hd),worldToScreen(wx+hw,wy+hd),worldToScreen(wx-hw,wy+hd)];
   ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(pt.x,pt.y):ctx.moveTo(pt.x,pt.y));ctx.closePath();ctx.stroke();ctx.restore();
@@ -4212,6 +4239,7 @@ function drawScene(){
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
+  drawIsoGridDebug();
   if(alignMode)DamageVolumes.draw(ctx,worldToScreen);
   DamageNumbers.draw(ctx,worldToScreen);
   renderRadarToCanvas(hudMiniCanvas,hctx);
