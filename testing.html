@@ -418,6 +418,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
       <div class="setting-row">
+        <div><div class="setting-title">Player Sheet</div><div class="setting-sub" id="player-sheet-status">Using default player atlas</div></div>
+        <button id="player-sheet-button" class="toggle-btn" type="button">LOAD</button>
+        <input id="player-sheet-input" type="file" accept="image/png,image/webp,image/*" style="display:none">
+      </div>
+      <div class="setting-row">
         <div><div class="setting-title">Player Overlay Sheet</div><div class="setting-sub" id="local-sheet-status">No local overlay loaded</div></div>
         <button id="local-sheet-button" class="toggle-btn" type="button">LOAD</button>
         <input id="local-sheet-input" type="file" accept="image/png,image/webp,image/*" style="display:none">
@@ -667,7 +672,8 @@ const SpriteAssets=(()=>{
   return {image,json,stats:()=>({images:images.size,manifests:jsonFiles.size})};
 })();
 
-const sheet=SpriteAssets.image('player','assets/actor_mannequin.png');
+let sheet=SpriteAssets.image('player','assets/actor_mannequin.png');
+let playerSheetObjectUrl=null;
 // Local player equipment overlay, loaded from the device for quick visual testing.
 let playerOverlaySheet=null,playerOverlayObjectUrl=null;
 
@@ -4402,25 +4408,37 @@ function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
 addEventListener('keyup',e=>keys[e.key]=false);
-// Local sheet picker: select a transparent 1024x1024 overlay atlas from this device.
-const localSheetInput=document.getElementById('local-sheet-input');
-const localSheetButton=document.getElementById('local-sheet-button');
-const localSheetStatus=document.getElementById('local-sheet-status');
-localSheetButton.addEventListener('click',()=>localSheetInput.click());
-localSheetInput.addEventListener('change',()=>{
-  const file=localSheetInput.files&&localSheetInput.files[0];
-  if(!file)return;
-  if(playerOverlayObjectUrl)URL.revokeObjectURL(playerOverlayObjectUrl);
-  const nextUrl=URL.createObjectURL(file),candidate=new Image();
-  candidate.onload=()=>{
-    if(candidate.naturalWidth!==1024||candidate.naturalHeight!==1024){URL.revokeObjectURL(nextUrl);localSheetStatus.textContent='Needs 1024×1024';return;}
-    playerOverlaySheet=candidate;playerOverlayObjectUrl=nextUrl;
-    localSheetStatus.textContent=file.name;
-  };
-  candidate.onerror=()=>{URL.revokeObjectURL(nextUrl);localSheetStatus.textContent='Could not load';};
-  candidate.src=nextUrl;
-  localSheetInput.value='';
-});
+// Local player and equipment atlas pickers for visual testing.
+function connectLocalAtlasPicker(inputId,buttonId,statusId,onLoaded,objectUrlKey){
+  const input=document.getElementById(inputId);
+  const button=document.getElementById(buttonId);
+  const status=document.getElementById(statusId);
+  button.addEventListener('click',()=>input.click());
+  input.addEventListener('change',()=>{
+    const file=input.files&&input.files[0];
+    if(!file)return;
+    const nextUrl=URL.createObjectURL(file),candidate=new Image();
+    candidate.onload=()=>{
+      if(candidate.naturalWidth!==1024||candidate.naturalHeight!==1024){
+        URL.revokeObjectURL(nextUrl);
+        status.textContent='Needs 1024×1024';
+        return;
+      }
+      if(objectUrlKey.value)URL.revokeObjectURL(objectUrlKey.value);
+      objectUrlKey.value=nextUrl;
+      onLoaded(candidate);
+      status.textContent=file.name;
+    };
+    candidate.onerror=()=>{
+      URL.revokeObjectURL(nextUrl);
+      status.textContent='Could not load';
+    };
+    candidate.src=nextUrl;
+    input.value='';
+  });
+}
+connectLocalAtlasPicker('player-sheet-input','player-sheet-button','player-sheet-status',image=>{sheet=image;},{get value(){return playerSheetObjectUrl;},set value(value){playerSheetObjectUrl=value;}});
+connectLocalAtlasPicker('local-sheet-input','local-sheet-button','local-sheet-status',image=>{playerOverlaySheet=image;},{get value(){return playerOverlayObjectUrl;},set value(value){playerOverlayObjectUrl=value;}});
 const restoredGame=loadGameState();
 if(!restoredGame)beginOpening();
 else{try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){} }
