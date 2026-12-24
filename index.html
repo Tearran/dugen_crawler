@@ -2074,7 +2074,7 @@ function renderGearAndInventory(){
             $('item-detail').textContent='Make room in your bag before changing equipment.';return;
           }
           equipped[it.slot]=it.id;selectedSlot=it.slot;
-          saveGameState();syncHudBars();sfx.ui('equip');showToast(`Equipped ${it.name}`);
+          syncProgressionStats();saveGameState();sfx.ui('equip');showToast(`Equipped ${it.name}`);
           renderGearAndInventory();$('item-detail').textContent=`Equipped ${it.name}: ${it.desc}`;
         });
       }else if(isEq){
@@ -2109,7 +2109,7 @@ document.querySelectorAll('.eq-slot').forEach(btn=>btn.addEventListener('click',
   const slot=btn.dataset.slot;selectedSlot=slot;
   const it=equipped[slot]&&ITEMS[equipped[slot]];
   if(it){
-    if(addItemToBag(it.id,1)){equipped[slot]=null;saveGameState();syncHudBars();sfx.ui('equip');showToast(`Unequipped ${it.name}`);$('item-detail').textContent=`Unequipped ${it.name}.`;}
+    if(addItemToBag(it.id,1)){equipped[slot]=null;syncProgressionStats();saveGameState();sfx.ui('equip');showToast(`Unequipped ${it.name}`);$('item-detail').textContent=`Unequipped ${it.name}.`;}
     else{sfx.ui();showToast('Bag full');}
   }else{sfx.ui();$('item-detail').textContent=`[${slot.toUpperCase()}] Empty slot.`;}
   renderGearAndInventory();
