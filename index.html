@@ -1060,7 +1060,7 @@ const ITEMS={
   sanctum_crown:{id:'sanctum_crown',sellPrice:20,name:'Cinder Sallet',slot:'helm',stackable:false,maxStack:1,icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
   ash_greatsword:{id:'ash_greatsword',sellPrice:24,name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
   ember_flail:{id:'ember_flail',sellPrice:30,name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
-  warden_plate:{id:'warden_plate',sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:7,trimCol:'#d4b46a',overlay:'monk',desc:'+7 DEF · Traditional monk robes.'},
+  warden_plate:{id:'warden_plate',sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:9,atk:4,hpBonus:20,trimCol:'#d4b46a',overlay:'monk',desc:'+9 DEF, +4 ATK, +20 MAX HP · Reinforced monk robes.'},
   sanctum_plate:{id:'sanctum_plate',buyPrice:64,sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:10,atk:2,trimCol:'#315b3a',overlay:'plate',desc:'+10 DEF, +2 ATK · Silver plate with forest-green accents.'},
   ember_lantern:{id:'ember_lantern',sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',buyPrice:10,sellPrice:5,name:'Lesser Healing Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',healPercent:0.5,desc:'Instantly restores 50% of maximum HP.'},
@@ -1200,7 +1200,8 @@ function syncProgressionStats(){
   const smithing=getDisciplineProgress('smithing');
   const alchemy=getDisciplineProgress('alchemy');
   // XP gives steady growth; each title adds a separate milestone bonus.
-  p.maxHp=100+Math.floor(combat.xp/20)+(combat.rankIndex*5);
+  const gearHpBonus=Object.values(equipped).reduce((total,id)=>total+(ITEMS[id]?.hpBonus||0),0);
+  p.maxHp=100+Math.floor(combat.xp/20)+(combat.rankIndex*5)+gearHpBonus;
   // Ash capacity is not a shared Smithing/Alchemy stat. Each discipline
   // develops only its own practical efficiencies.
   p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-previousHp));
@@ -2472,9 +2473,9 @@ let equipmentUpgradeQueue=[],activeEquipmentUpgrade=null;
 function getEquipmentUpgrade(itemId){
   const item=ITEMS[itemId];if(!item?.slot||!Object.prototype.hasOwnProperty.call(equipped,item.slot))return null;
   const current=equipped[item.slot]?ITEMS[equipped[item.slot]]:null;
-  const oldAtk=current?.atk||0,oldDef=current?.def||0,newAtk=item.atk||0,newDef=item.def||0;
-  if(newAtk<oldAtk||newDef<oldDef||(newAtk===oldAtk&&newDef===oldDef))return null;
-  return {itemId,slot:item.slot,oldName:current?.name||'Empty slot',oldAtk,oldDef,newAtk,newDef};
+  const oldAtk=current?.atk||0,oldDef=current?.def||0,oldHp=current?.hpBonus||0,newAtk=item.atk||0,newDef=item.def||0,newHp=item.hpBonus||0;
+  if(newAtk<oldAtk||newDef<oldDef||newHp<oldHp||(newAtk===oldAtk&&newDef===oldDef))return null;
+  return {itemId,slot:item.slot,oldName:current?.name||'Empty slot',oldAtk,oldDef,oldHp,newAtk,newDef,newHp};
 }
 function renderEquipmentUpgrade(){
   const host=$('gear-upgrade-notice');if(!host)return;
@@ -2491,7 +2492,7 @@ function renderEquipmentUpgrade(){
   if(!activeEquipmentUpgrade){host.classList.remove('show');return;}
   const item=ITEMS[activeEquipmentUpgrade.itemId],q=activeEquipmentUpgrade;
   $('gear-upgrade-name').textContent=`${item.icon} ${item.name} · ${q.slot.toUpperCase()}`;
-  $('gear-upgrade-stats').textContent=`${q.oldName}: ATK +${q.oldAtk}, DEF +${q.oldDef}  →  ${item.name}: ATK +${q.newAtk}, DEF +${q.newDef}`;
+  $('gear-upgrade-stats').textContent=`${q.oldName}: ATK +${q.oldAtk}, DEF +${q.oldDef}, HP +${q.oldHp}  →  ${item.name}: ATK +${q.newAtk}, DEF +${q.newDef}, HP +${q.newHp}`;
   host.classList.add('show');
 }
 function queueEquipmentUpgrade(itemId){
@@ -2507,7 +2508,7 @@ function equipNotifiedUpgrade(){
   const previous=equipped[upgrade.slot];
   bagSlots[index]=previous?{itemId:previous,qty:1}:null;
   equipped[upgrade.slot]=item.id;selectedSlot=upgrade.slot;
-  saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();sfx.ui('equip');
+  syncProgressionStats();saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();sfx.ui('equip');
   showToast(`Equipped ${item.name}`);dismissEquipmentUpgrade();
 }
 $('gear-upgrade-equip').addEventListener('click',equipNotifiedUpgrade);
