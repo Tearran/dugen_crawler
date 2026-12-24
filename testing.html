@@ -633,7 +633,6 @@ const SpriteAssets=(()=>{
     const cacheKey=src;
     if(images.has(cacheKey))return images.get(cacheKey);
     const img=new Image();images.set(cacheKey,img);
-    img.dataset={...(img.dataset||{}),assetKey:key};
     img.onerror=()=>console.warn('Could not load sprite image:',src);
     img.src=src;
     return img;
