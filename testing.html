@@ -271,8 +271,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .map-node small{display:block;color:#ad9d80;font-size:9px;margin-top:3px}
 .map-note{font-size:10px;line-height:1.5;color:#a99a80;text-align:center}
 
-#local-sheet-loader{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:50;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #a98a55;border-radius:8px;background:#211c18ee;color:#f3dfb8;font:12px system-ui;box-shadow:0 3px 12px #0009;max-width:calc(100vw - 24px)}#local-sheet-loader button{border:1px solid #b99a62;border-radius:6px;background:#493923;color:#fff0cf;padding:7px 9px;font-weight:700}#local-sheet-status{max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d6c29e}#local-sheet-input{display:none}</style></head><body>
-<div id="local-sheet-loader"><button id="local-sheet-button" type="button">Load Sheet</button><span id="local-sheet-status">No overlay loaded</span><input id="local-sheet-input" type="file" accept="image/png,image/webp,image/*"></div>
+#local-sheet-status{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d6c29e}</style></head><body>
 <canvas id="game"></canvas>
 <canvas id="minimap" width="180" height="180" aria-hidden="true" style="display:none"></canvas>
 
@@ -405,6 +404,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
       <div class="setting-row">
         <div><div class="setting-title">Sprite Sheets</div><div class="setting-sub">Toggle all character, building and environment atlases</div></div>
         <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Player Overlay Sheet</div><div class="setting-sub" id="local-sheet-status">No local overlay loaded</div></div>
+        <button id="local-sheet-button" class="toggle-btn" type="button">LOAD</button>
+        <input id="local-sheet-input" type="file" accept="image/png,image/webp,image/*" style="display:none">
       </div>
       <div class="setting-row">
         <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
