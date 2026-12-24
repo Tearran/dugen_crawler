@@ -388,6 +388,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <div class="drawer-body">
     <div class="settings-list">
       <div class="setting-row">
+        <div><div class="setting-title">Character Appearance</div><div class="setting-sub">Switch between female and male character sprites</div></div>
+        <button id="player-gender-toggle" class="toggle-btn" type="button">FEMALE</button>
+      </div>
+      <div class="setting-row">
         <div><div class="setting-title">Sound Effects</div><div class="setting-sub">Footsteps, actions &amp; UI audio</div></div>
         <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
@@ -622,7 +626,16 @@ function saveCoins(){return saveGameState();}
 const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
-sheet.src='assets/female_actor_mannequin.png';
+let playerGender='female';
+try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'female';}catch(e){}
+function setPlayerGender(gender){
+  playerGender=gender==='male'?'male':'female';
+  sheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
+  const toggle=document.getElementById('player-gender-toggle');
+  if(toggle)toggle.textContent=playerGender.toUpperCase();
+  try{localStorage.setItem('dugenPlayerGender',playerGender);}catch(e){}
+}
+sheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 const monkOverlaySheet=new Image();
 monkOverlaySheet.src='assets/female_monk.png';
 const buildingSheet=new Image();
@@ -1939,7 +1952,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     const frame=actorFrames[rowName+'_col_'+frameCol];
     const drawW=80*scale,drawH=72*scale;
     if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);spriteRendered=true;
-      if(showGear&&armorItem?.overlay==='monk'&&monkOverlaySheet.complete&&monkOverlaySheet.naturalWidth>0){c.drawImage(monkOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
+      if(showGear&&playerGender==='female'&&armorItem?.overlay==='monk'&&monkOverlaySheet.complete&&monkOverlaySheet.naturalWidth>0){c.drawImage(monkOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
     }
     else drawProceduralHumanoid(c,scale,'#8c96a6');
   }else{
@@ -2267,6 +2280,7 @@ function showSettingsView(view){
   main.style.display=view==='main'?'flex':'none';
   debug.style.display=view==='debug'?'flex':'none';
 }
+$('player-gender-toggle').addEventListener('click',()=>{setPlayerGender(playerGender==='female'?'male':'female');sfx.ui();});
 $('debug-menu-btn').addEventListener('click',()=>{showSettingsView('debug');sfx.ui();});
 $('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.ui();});
 $('reset-game-save').addEventListener('click',()=>{
