@@ -271,7 +271,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .map-node small{display:block;color:#ad9d80;font-size:9px;margin-top:3px}
 .map-note{font-size:10px;line-height:1.5;color:#a99a80;text-align:center}
 
-</style></head><body>
+#local-sheet-loader{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:50;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #a98a55;border-radius:8px;background:#211c18ee;color:#f3dfb8;font:12px system-ui;box-shadow:0 3px 12px #0009;max-width:calc(100vw - 24px)}#local-sheet-loader button{border:1px solid #b99a62;border-radius:6px;background:#493923;color:#fff0cf;padding:7px 9px;font-weight:700}#local-sheet-status{max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d6c29e}#local-sheet-input{display:none}</style></head><body>
+<div id="local-sheet-loader"><button id="local-sheet-button" type="button">Load Sheet</button><span id="local-sheet-status">No overlay loaded</span><input id="local-sheet-input" type="file" accept="image/png,image/webp,image/*"></div>
 <canvas id="game"></canvas>
 <canvas id="minimap" width="180" height="180" aria-hidden="true" style="display:none"></canvas>
 
@@ -623,6 +624,9 @@ const stick={x:0,y:0,down:false},keys={};
 
 const sheet=new Image();
 sheet.src='assets/actor_mannequin.png';
+// Local player equipment overlay, loaded from the device for quick visual testing.
+let playerOverlaySheet=null,playerOverlayObjectUrl=null;
+
 const buildingSheet=new Image();
 buildingSheet.src='assets/structures.webp';
 
@@ -1936,7 +1940,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     }
     const frame=actorFrames[rowName+'_col_'+frameCol];
     const drawW=80*scale,drawH=72*scale;
-    if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);spriteRendered=true;}
+    if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);if(playerOverlaySheet&&playerOverlaySheet.complete&&playerOverlaySheet.naturalWidth===1024){c.drawImage(playerOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}spriteRendered=true;}
     else drawProceduralHumanoid(c,scale,'#8c96a6');
   }else{
     drawProceduralHumanoid(c,scale,'#8c96a6');
@@ -4247,6 +4251,25 @@ function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if((e.key==='e'||e.key==='E'||e.key===' ')&&nearTarget){e.preventDefault();triggerInteract();}});
 addEventListener('keyup',e=>keys[e.key]=false);
+// Local sheet picker: select a transparent 1024x1024 overlay atlas from this device.
+const localSheetInput=document.getElementById('local-sheet-input');
+const localSheetButton=document.getElementById('local-sheet-button');
+const localSheetStatus=document.getElementById('local-sheet-status');
+localSheetButton.addEventListener('click',()=>localSheetInput.click());
+localSheetInput.addEventListener('change',()=>{
+  const file=localSheetInput.files&&localSheetInput.files[0];
+  if(!file)return;
+  if(playerOverlayObjectUrl)URL.revokeObjectURL(playerOverlayObjectUrl);
+  const nextUrl=URL.createObjectURL(file),candidate=new Image();
+  candidate.onload=()=>{
+    if(candidate.naturalWidth!==1024||candidate.naturalHeight!==1024){URL.revokeObjectURL(nextUrl);localSheetStatus.textContent='Needs 1024×1024';return;}
+    playerOverlaySheet=candidate;playerOverlayObjectUrl=nextUrl;
+    localSheetStatus.textContent=file.name;
+  };
+  candidate.onerror=()=>{URL.revokeObjectURL(nextUrl);localSheetStatus.textContent='Could not load';};
+  candidate.src=nextUrl;
+  localSheetInput.value='';
+});
 const restoredGame=loadGameState();
 if(!restoredGame)beginOpening();
 else{try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){} }
