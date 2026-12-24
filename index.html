@@ -640,6 +640,8 @@ const monkOverlaySheet=new Image();
 monkOverlaySheet.src='assets/female_monk.png';
 const plateOverlaySheet=new Image();
 plateOverlaySheet.src='assets/female_plate.png';
+const wrapsOverlaySheet=new Image();
+wrapsOverlaySheet.src='assets/female_wraps.png';
 const buildingSheet=new Image();
 buildingSheet.src='assets/structures.webp';
 
@@ -1060,6 +1062,7 @@ const ITEMS={
   sanctum_crown:{id:'sanctum_crown',sellPrice:20,name:'Cinder Sallet',slot:'helm',stackable:false,maxStack:1,icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
   ash_greatsword:{id:'ash_greatsword',sellPrice:24,name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
   ember_flail:{id:'ember_flail',sellPrice:30,name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
+  wraps:{id:'wraps',sellPrice:1,name:'Wraps',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:0,atk:0,overlay:'wraps',desc:'Plain, clean white cloth chest wrap and loincloth. Basic starter clothing.'},
   warden_plate:{id:'warden_plate',sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:2,atk:12,hpBonus:20,trimCol:'#d4b46a',overlay:'monk',desc:'+12 ATK, +2 DEF, +20 MAX HP · Agile combat monk robes.'},
   sanctum_plate:{id:'sanctum_plate',buyPrice:64,sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:12,atk:2,hpBonus:20,trimCol:'#315b3a',overlay:'plate',desc:'+12 DEF, +2 ATK, +20 MAX HP · Silver plate with forest-green accents.'},
   ember_lantern:{id:'ember_lantern',sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
@@ -1087,7 +1090,7 @@ const MERCHANTS={
   torin:{name:'Torin’s Smithing Supplies',keeper:'TORIN · SMITH',description:'Weapons, equipment, and materials for the work of the forge.',sellHeading:'YOUR SMITHING GOODS · SELL ITEMS',emptyMessage:'You have no Smithing goods to trade.',accepts:['ashwood','iron_ore','ash_shard','crypt_relic','ember_gem','void_garnet'],stock:[{itemId:'dented_iron_dirk',description:'WEAPON · +2 ATK · A dependable starter blade'},{itemId:'sanctum_plate',description:'ARMOR · +12 DEF, +2 ATK · Silver plate with forest-green accents'}]}
 };
 
-const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'warden_plate',relic:'ember_lantern'};
+const equipped={helm:'iron_bascinet',weapon:'ash_greatsword',armor:'wraps',relic:'ember_lantern'};
 const BAG_CAPACITY=24;
 const bagSlots=[{itemId:'crimson_draught',qty:3},{itemId:'ash_shard',qty:2},{itemId:'crypt_relic',qty:1},...Array(21).fill(null)];
 let inventoryMoveSource=null;
@@ -1957,6 +1960,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);spriteRendered=true;
       if(showGear&&playerGender==='female'&&armorItem?.overlay==='monk'&&monkOverlaySheet.complete&&monkOverlaySheet.naturalWidth>0){c.drawImage(monkOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
       if(showGear&&playerGender==='female'&&armorItem?.overlay==='plate'&&plateOverlaySheet.complete&&plateOverlaySheet.naturalWidth>0){c.drawImage(plateOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
+      if(showGear&&playerGender==='female'&&armorItem?.overlay==='wraps'&&wrapsOverlaySheet.complete&&wrapsOverlaySheet.naturalWidth>0){c.drawImage(wrapsOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
     }
     else drawProceduralHumanoid(c,scale,'#8c96a6');
   }else{
