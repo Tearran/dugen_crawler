@@ -1923,18 +1923,19 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
 
   let spriteRendered=false;
   if(useSpriteSheets&&sheet.complete&&sheet.naturalWidth>0){
-    // Shared humanoid atlas: 8 directions across, 5 animation rows.
-    // Row 0 = idle, rows 1-2 = alternating walk frames, row 3 = action,
-    // row 4 = knockdown/death (reserved for future use).
+    // Player atlas: eight directions and eight animation rows.
+    // Row 0 = idle; rows 1-4 = four-frame walk cycle;
+    // rows 5-7 = attack wind-up, strike, and recovery.
     const frameCol=colForScreenDirection[dir];
-    // The rear-diagonal views (up-left and up-right) already have the
-    // correct A/B cadence. Reverse the two walk poses for the other six
-    // directions so the leading/trailing leg alternation reads correctly.
-    const walkStep=Math.floor(phase/(Math.PI*0.5))%2;
+    const walkStep=Math.floor(phase/(Math.PI*0.5))%4;
     const reverseWalkOrder=dir!==5&&dir!==7;
-    const walkRow=1+(reverseWalkOrder?1-walkStep:walkStep);
-    const frameRow=swingProg>0?3:(moving?walkRow:0);
-    const rowName=['idle','walk_a','walk_b','action','knockdown_death'][frameRow];
+    const walkFrame=reverseWalkOrder?(4-walkStep)%4:walkStep;
+    let rowName='idle';
+    if(swingProg>0){
+      rowName=swingProg<0.34?'action_windup':swingProg<0.68?'action':'action_recover';
+    }else if(moving){
+      rowName=['walk_a','walk_b','walk_c','walk_d'][walkFrame];
+    }
     const frame=actorFrames[rowName+'_col_'+frameCol];
     const drawW=80*scale,drawH=72*scale;
     if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);spriteRendered=true;}
