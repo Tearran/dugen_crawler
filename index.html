@@ -638,6 +638,8 @@ function setPlayerGender(gender){
 sheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 const monkOverlaySheet=new Image();
 monkOverlaySheet.src='assets/female_monk.png';
+const plateOverlaySheet=new Image();
+plateOverlaySheet.src='assets/female_plate.png';
 const buildingSheet=new Image();
 buildingSheet.src='assets/structures.webp';
 
@@ -1059,7 +1061,7 @@ const ITEMS={
   ash_greatsword:{id:'ash_greatsword',sellPrice:24,name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
   ember_flail:{id:'ember_flail',sellPrice:30,name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
   warden_plate:{id:'warden_plate',sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:7,trimCol:'#d4b46a',overlay:'monk',desc:'+7 DEF · Traditional monk robes.'},
-  sanctum_plate:{id:'sanctum_plate',sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:10,atk:2,trimCol:'#f5d07a',desc:'+10 DEF, +2 ATK · Relic plate.'},
+  sanctum_plate:{id:'sanctum_plate',sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:10,atk:2,trimCol:'#315b3a',overlay:'plate',desc:'+10 DEF, +2 ATK · Silver plate with forest-green accents.'},
   ember_lantern:{id:'ember_lantern',sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',buyPrice:10,sellPrice:5,name:'Lesser Healing Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',healPercent:0.5,desc:'Instantly restores 50% of maximum HP.'},
   full_healing_potion:{id:'full_healing_potion',buyPrice:24,sellPrice:12,name:'Full Healing Potion',progressionTier:'elite',type:'consumable',stackable:true,maxStack:5,icon:'❤️‍🩹',healPercent:1,desc:'Instantly restores 100% of maximum HP.'},
@@ -1953,6 +1955,7 @@ function drawSpriteCharacter(c,cx,baseY,scale,dir,moving,phase,swingProg=0,swing
     const drawW=80*scale,drawH=72*scale;
     if(frame){c.imageSmoothingEnabled=false;c.drawImage(sheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);spriteRendered=true;
       if(showGear&&playerGender==='female'&&armorItem?.overlay==='monk'&&monkOverlaySheet.complete&&monkOverlaySheet.naturalWidth>0){c.drawImage(monkOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
+      if(showGear&&playerGender==='female'&&armorItem?.overlay==='plate'&&plateOverlaySheet.complete&&plateOverlaySheet.naturalWidth>0){c.drawImage(plateOverlaySheet,frame.x,frame.y,frame.width,frame.height,-drawW/2,-drawH+4*scale,drawW,drawH);}
     }
     else drawProceduralHumanoid(c,scale,'#8c96a6');
   }else{
