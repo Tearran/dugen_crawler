@@ -475,6 +475,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <label for="structure-image-input" style="margin-top:8px">Load a local PNG / WebP sprite</label>
   <input id="structure-image-input" type="file" accept="image/png,image/webp,image/*" style="width:100%;margin:4px 0;color:#d8c49b;font-size:9px">
   <div id="structure-image-status" style="font:9px monospace;color:#f0d18a;margin:3px 0">No local sprite loaded</div>
+  <button type="button" id="place-structure" style="width:100%;margin-top:7px;padding:8px;background:#51432d;color:#ffe6a6;border:1px solid #c4a76b;border-radius:5px;font-size:10px;font-weight:700">PLACE SELECTED STRUCTURE</button>
+  <div id="place-structure-hint" style="font:9px monospace;color:#f0d18a;margin-top:4px">Select a structure, then tap its ground position.</div>
   <div class="nudge-row">
     <button type="button" data-dx="-4">← -4</button>
     <button type="button" data-dx="-1">← -1</button>
@@ -827,12 +829,7 @@ const townLandmarks=[
   {name:'watchtower',wx:-9.0,wy:-8.8,w:170,h:170,ox:0,oy:0},
   {name:'signpost',wx:2.2,wy:9.1,w:92,h:92,ox:0,oy:0}
 ];
-const townLayout=[
-  {wx:-5.2,wy:-4.2,type:'town_hall',scale:1.05},{wx:4.4,wy:-5.2,type:'inn',scale:1.0},
-  {wx:-6.2,wy:4.2,type:'blacksmith',scale:1.0},{wx:5.2,wy:4.2,type:'general_store',scale:1.0},
-  {wx:-8.0,wy:-4.5,type:'chapel',scale:1.0},{wx:2.2,wy:7.0,type:'house',scale:1.0},
-  {wx:0.8,wy:-9.0,type:'portal',scale:1.0}
-];
+// Empty testing layout: place structures manually with the Move Tool.\nconst townLayout=[];
 
 const treeLayout=[
   {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38'},{wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e'},
@@ -2437,7 +2434,27 @@ $("footprint-edit-toggle").addEventListener("click",()=>{footprintEditMode=!foot
 function updateFootprintEditDock(){const dock=$("footprint-edit-dock"),key=$("bldg-select").value,count=(buildingGroundFootprints[key]||[]).length;dock.classList.toggle("visible",footprintEditMode&&!$("move-tool-popup").classList.contains("open"));$("footprint-edit-dock-label").textContent="EDIT · "+key.replace(/_/g," ").toUpperCase()+" · "+count+" TILES";}
 $("footprint-edit-reopen").addEventListener("click",()=>{$("move-tool-popup").classList.add("open");$("move-tool-popup").setAttribute("aria-hidden","false");updateFootprintEditDock();});
 $("footprint-edit-done").addEventListener("click",()=>{footprintEditMode=false;$("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: OFF";updateFootprintEditDock();showToast("Footprint editing finished");});
+let structurePlaceMode=false;
+$("place-structure").addEventListener("click",()=>{
+  if(currentFloor!=="town"){showToast("Return to town to place structures");return;}
+  structurePlaceMode=true;footprintEditMode=false;
+  $("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: OFF";
+  $("place-structure-hint").textContent="PLACEMENT ON · tap the ground where the structure should stand";
+  updateFootprintEditDock();showToast("Tap the town ground to place "+$("bldg-select").selectedOptions[0].text);
+});
 canvas.addEventListener("click",e=>{
+  if(structurePlaceMode&&currentFloor==="town"&&!footprintDragMoved){
+    const rect=canvas.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top;
+    const dx=(sx-W/2+p.x)/48,dy=(sy-H*0.42+p.y)/24;
+    const wx=Math.round((dx+dy)/2),wy=Math.round((dy-dx)/2),key=$("bldg-select").value;
+    if(key==="town_bridge"||key==="overworld_bridge"){showToast("Bridge and waystone positions are fixed in this test");return;}
+    const existing=townLayout.find(item=>item.type===key);
+    if(existing){existing.wx=wx;existing.wy=wy;}
+    else townLayout.push({wx,wy,type:key,scale:1});
+    structurePlaceMode=false;
+    $("place-structure-hint").textContent="Placed at "+wx+","+wy+" · tap PLACE to reposition";
+    updateAlignReadout();updateFootprintEditDock();showToast("Placed "+key+" at "+wx+","+wy);return;
+  }
   if(!footprintEditMode||currentFloor!=="town"||footprintDragMoved)return;
   const key=$("bldg-select").value,b=townLayout.find(item=>item.type===key);if(!b)return;
   const rect=canvas.getBoundingClientRect(),sx=e.clientX-rect.left,sy=e.clientY-rect.top,dx=(sx-W/2+p.x)/48,dy=(sy-H*0.42+p.y)/24,wx=Math.round((dx+dy)/2),wy=Math.round((dy-dx)/2),cx=Math.round(b.wx),cy=Math.round(b.wy);
