@@ -146,7 +146,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .tile-debugger-actions{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 .tile-debugger-actions button{flex:1;min-width:90px}
 .move-tool-popup{display:none;position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 72px);z-index:45;width:min(286px,calc(100vw - 24px));padding:10px;background:linear-gradient(180deg,#29232eF5,#17141bf7);border:1px solid #c4a76b;border-radius:10px;box-shadow:0 10px 32px #000c;color:#ead9b5;font-size:11px}
-.move-tool-popup.open{display:block}
+.move-tool-popup.open{display:block;max-height:min(42vh,360px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.move-tool-popup{padding:8px}
+#footprint-edit-dock{display:none;position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 155px);z-index:46;padding:6px 8px;background:#17141bef;border:1px solid #c4a76b;border-radius:8px;box-shadow:0 3px 12px #0009;color:#ffe6a6;font:10px monospace;align-items:center;gap:7px;max-width:calc(100vw - 20px)}
+#footprint-edit-dock.visible{display:flex}
+#footprint-edit-dock button{border:1px solid #9d8252;border-radius:5px;background:#3a3025;color:#ffe6a6;padding:5px 8px;font-size:10px}
 .move-tool-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
 .move-tool-head strong{display:block;color:#ffe6a6;font-size:12px}
 .move-tool-head span{display:block;color:#b8a582;font-size:9px;margin-top:2px}
@@ -487,6 +491,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <div style="font-size:9px;line-height:1.35;color:#b8a582;margin-top:5px">Tap grid diamonds to add/remove occupied ground tiles. No rectangular footprint is assumed.</div>
   <button type="button" id="copy-tune">COPY PLACEMENT DATA</button>
 </div>
+<div id="footprint-edit-dock" aria-live="polite"><span id="footprint-edit-dock-label">FOOTPRINT EDIT</span><button type="button" id="footprint-edit-reopen">TOOLS</button><button type="button" id="footprint-edit-done">DONE</button></div>
 <div id="player-loc-hud" style="display:none;position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:44;padding:7px 9px;background:#17141bef;border:1px solid #c4a76b;border-radius:6px;color:#ffe6a6;font:10px monospace;pointer-events:none">PLAYER LOC</div>
 
 <div id="tile-debugger-popup" class="tile-debugger-popup" role="dialog" aria-label="Floor tile debugger" aria-hidden="true">
@@ -2396,7 +2401,7 @@ $('align-toggle').addEventListener('click',()=>{
   alignMode=!alignMode;$('align-toggle').textContent=alignMode?'ON':'OFF';$('align-toggle').classList.toggle('active',alignMode);
   sfx.ui();showToast(alignMode?'Overlays: ON':'Overlays: OFF');
 });
-$('bldg-select').addEventListener('change',()=>{if(localStructurePreview)localStructurePreview.target=$('bldg-select').value;updateAlignReadout();});
+$('bldg-select').addEventListener('change',()=>{if(localStructurePreview)localStructurePreview.target=$('bldg-select').value;updateAlignReadout();updateFootprintEditDock();});
 
 $('structure-image-input').addEventListener('change',()=>{
   const file=$('structure-image-input').files&&$('structure-image-input').files[0];if(!file)return;
@@ -2428,7 +2433,10 @@ canvas.addEventListener('pointermove',e=>{
   updateAlignReadout();e.preventDefault();
 });
 function finishStructurePreviewDrag(){structurePreviewDrag=null;}
-$("footprint-edit-toggle").addEventListener("click",()=>{footprintEditMode=!footprintEditMode;$("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: "+(footprintEditMode?"ON":"OFF");showToast(footprintEditMode?"Tap grid diamonds to paint occupied tiles":"Footprint editing off");});
+$("footprint-edit-toggle").addEventListener("click",()=>{footprintEditMode=!footprintEditMode;$("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: "+(footprintEditMode?"ON":"OFF");updateFootprintEditDock();showToast(footprintEditMode?"Tap grid diamonds to paint occupied tiles":"Footprint editing off");});
+function updateFootprintEditDock(){const dock=$("footprint-edit-dock"),key=$("bldg-select").value,count=(buildingGroundFootprints[key]||[]).length;dock.classList.toggle("visible",footprintEditMode&&!$("move-tool-popup").classList.contains("open"));$("footprint-edit-dock-label").textContent="EDIT · "+key.replace(/_/g," ").toUpperCase()+" · "+count+" TILES";}
+$("footprint-edit-reopen").addEventListener("click",()=>{$("move-tool-popup").classList.add("open");$("move-tool-popup").setAttribute("aria-hidden","false");updateFootprintEditDock();});
+$("footprint-edit-done").addEventListener("click",()=>{footprintEditMode=false;$("footprint-edit-toggle").textContent="EDIT GROUND FOOTPRINT: OFF";updateFootprintEditDock();showToast("Footprint editing finished");});
 canvas.addEventListener("click",e=>{
   if(!footprintEditMode||currentFloor!=="town"||footprintDragMoved)return;
   const key=$("bldg-select").value,b=townLayout.find(item=>item.type===key);if(!b)return;
@@ -2436,7 +2444,7 @@ canvas.addEventListener("click",e=>{
   if(Math.abs(wx-cx)>7||Math.abs(wy-cy)>7)return;
   if(!buildingGroundFootprints[key])buildingGroundFootprints[key]=[];
   const cells=buildingGroundFootprints[key],cell=wx+","+wy,index=cells.indexOf(cell);if(index>=0)cells.splice(index,1);else cells.push(cell);
-  updateAlignReadout();showToast((index>=0?"Removed ":"Occupied ")+cell+" · "+cells.length+" tiles");
+  updateAlignReadout();updateFootprintEditDock();showToast((index>=0?"Removed ":"Occupied ")+cell+" · "+cells.length+" tiles");
 });
 canvas.addEventListener('pointerup',finishStructurePreviewDrag);canvas.addEventListener('pointercancel',finishStructurePreviewDrag);canvas.addEventListener('lostpointercapture',finishStructurePreviewDrag);
 
@@ -2504,11 +2512,11 @@ $('tile-debugger-open').addEventListener('click',()=>{openTileDebugger();sfx.ui(
 $('move-tool-open').addEventListener('click',()=>{
   $('move-tool-popup').classList.add('open');
   $('move-tool-popup').setAttribute('aria-hidden','false');
-  UI.close('opt');updateAlignReadout();sfx.ui();
+  updateFootprintEditDock();UI.close('opt');updateAlignReadout();sfx.ui();
 });
 $('move-tool-close').addEventListener('click',()=>{
   $('move-tool-popup').classList.remove('open');
-  $('move-tool-popup').setAttribute('aria-hidden','true');sfx.ui();
+  $('move-tool-popup').setAttribute('aria-hidden','true');updateFootprintEditDock();sfx.ui();
 });
 $('move-tool-popup').querySelectorAll('button[data-dx],button[data-dy],button[data-ds]').forEach(btn=>btn.addEventListener('click',()=>{
   const key=$('bldg-select').value,d=getSelectedTune(),preview=localStructurePreview&&localStructurePreview.target===key?localStructurePreview:null;
@@ -3448,7 +3456,7 @@ function drawBuildingSprite(x,y,b){
     const w=localStructurePreview.width*localStructurePreview.scale,h=localStructurePreview.height*localStructurePreview.scale;
     const dx=Math.round(x-w*0.5+def.ox+localStructurePreview.ox),dy=Math.round(y-h+def.oy+localStructurePreview.oy);
     ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(localStructurePreview.image,dx,dy,w,h);ctx.restore();
-    if(alignMode||document.getElementById("move-tool-popup").classList.contains("open"))drawStructurePlacementGuides(b);
+    if(alignMode||footprintEditMode||document.getElementById("move-tool-popup").classList.contains("open"))drawStructurePlacementGuides(b);
     return;
   }
   if(useSpriteSheets&&buildingSheet.complete&&buildingSheet.naturalWidth>0&&sprite){
@@ -3457,7 +3465,7 @@ function drawBuildingSprite(x,y,b){
     const dx=Math.round(x-dw*def.anchorX+def.ox),dy=Math.round(y-dh*def.anchorY+def.oy);
     ctx.imageSmoothingEnabled=false;
     ctx.drawImage(buildingSheet,sprite.x,sprite.y,sprite.width,sprite.height,dx,dy,dw,dh);
-    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();}if(alignMode||document.getElementById('move-tool-popup').classList.contains('open'))drawStructurePlacementGuides(b);
+    if(alignMode){ctx.save();ctx.strokeStyle='#49d17c88';ctx.strokeRect(dx,dy,dw,dh);ctx.restore();}if(alignMode||footprintEditMode||document.getElementById('move-tool-popup').classList.contains('open'))drawStructurePlacementGuides(b);
   }else{
     // Keep a visible placeholder while the manifest or atlas is unavailable.
     drawIsoWallBlock(x,y,false,true);
