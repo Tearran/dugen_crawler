@@ -671,6 +671,39 @@ function drawSmithNpc(x,y,npc){
 }
 
 
+const marenInnkeeperSheet=new Image();
+const marenInnkeeperFrames={};
+let marenInnkeeperReady=false;
+const marenInnkeeperManifestReady=fetch('assets/actors/maren_inkeeper_manifest.json?v=1')
+  .then(r=>{if(!r.ok)throw new Error('Maren manifest HTTP '+r.status);return r.json();})
+  .then(m=>Object.assign(marenInnkeeperFrames,m.frames||{}));
+const marenInnkeeperImageReady=new Promise((resolve,reject)=>{
+  marenInnkeeperSheet.onload=()=>{
+    if(marenInnkeeperSheet.naturalWidth!==1024||marenInnkeeperSheet.naturalHeight!==1024){reject(new Error('Maren atlas must be 1024 × 1024'));return;}
+    resolve();
+  };
+  marenInnkeeperSheet.onerror=()=>reject(new Error('Could not load Maren Innkeeper atlas'));
+  marenInnkeeperSheet.src='assets/maren_inkeeper.png?v=1';
+});
+Promise.all([marenInnkeeperManifestReady,marenInnkeeperImageReady])
+  .then(()=>{marenInnkeeperReady=true;})
+  .catch(e=>console.warn('Maren Innkeeper sprite unavailable:',e));
+function drawMarenInnkeeper(x,y,npc,isNear){
+  if(!marenInnkeeperReady)return false;
+  const directions=['S','SW','W','NW','N','NE','E','SE'];
+  const direction=directions[colForScreenDirection[(npc.col||0)%8]];
+  let pose='relaxed';
+  if(npc.walking)pose='walk_'+(1+(Math.floor((npc.walkPhase||0)/1)%4));
+  else if(isNear)pose='greeting';
+  else pose='idle';
+  const frame=marenInnkeeperFrames['maren_'+pose+'_'+direction];
+  if(!frame)return false;
+  const w=96,h=112;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(marenInnkeeperSheet,frame.x,frame.y,frame.w,frame.h,x-w/2,y+2-h*0.88,w,h);
+  return true;
+}
+
 const guildMasterAldricSheet=new Image();
 const guildMasterAldricFrames={};
 let guildMasterAldricReady=false;
@@ -3382,9 +3415,10 @@ function drawNpcSprite(x,y,npc,isNear){
   if(isNear)ellipse(ctx,x,y+2,23,10,null,'#f0d18a',2);
   const smithDrawn=npc.id==='blacksmith_npc'&&drawSmithNpc(x,y,npc);
   const aldricDrawn=npc.id==='guildmaster_npc'&&drawGuildMasterAldric(x,y,npc,isNear);
+  const marenDrawn=npc.id==='innkeeper'&&drawMarenInnkeeper(x,y,npc,isNear);
   // The mannequin atlas is reserved for the player. NPCs use their own
   // approved character sheets, with a procedural fallback until replaced.
-  if(!smithDrawn&&!aldricDrawn){ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
+  if(!smithDrawn&&!aldricDrawn&&!marenDrawn){ctx.save();ctx.translate(x,y);drawProceduralHumanoid(ctx,1,npc.accent||'#8c96a6');ctx.restore();}
   if(npc.id==='blacksmith_npc'&&questState.roadsideMaterials.status!=='complete'){const mark=questState.roadsideMaterials.status==='ready'?'?':'!';ctx.font='800 17px system-ui,sans-serif';ctx.textAlign='center';ctx.fillStyle=questState.roadsideMaterials.status==='ready'?'#86efac':'#f0d18a';ctx.shadowColor='#08070a';ctx.shadowBlur=5;ctx.fillText(mark,x,y-88);ctx.shadowBlur=0;}
   if(alignMode)ellipse(ctx,x,y-72,4,4,npc.accent);
   if(npc.id==='guildmaster_npc'&&questState.ashesBelow.status!=='complete'){
