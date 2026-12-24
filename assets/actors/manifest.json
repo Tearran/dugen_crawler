@@ -24,37 +24,37 @@
       {
         "index": 1,
         "name": "walk_a",
-        "use": "First walking pose used by the player animation."
+        "use": "Walking cycle frame used by the player animation."
       },
       {
         "index": 2,
         "name": "walk_b",
-        "use": "Second walking pose used by the player animation."
+        "use": "Walking cycle frame used by the player animation."
       },
       {
         "index": 3,
-        "name": "unused_walk_3",
-        "use": "Additional walking pose retained in the atlas."
+        "name": "walk_c",
+        "use": "Walking cycle frame used by the player animation."
       },
       {
         "index": 4,
-        "name": "unused_walk_4",
-        "use": "Additional walking pose retained in the atlas."
+        "name": "walk_d",
+        "use": "Walking cycle frame used by the player animation."
       },
       {
         "index": 5,
         "name": "action_windup",
-        "use": "Attack/action wind-up pose."
+        "use": "Attack/action sequence frame used by the player renderer."
       },
       {
         "index": 6,
         "name": "action",
-        "use": "Main attack/action pose used by the player renderer."
+        "use": "Attack/action sequence frame used by the player renderer."
       },
       {
         "index": 7,
         "name": "action_recover",
-        "use": "Attack/action recovery pose."
+        "use": "Attack/action sequence frame used by the player renderer."
       }
     ]
   },
@@ -301,6 +301,246 @@
       "height": 128
     },
     {
+      "name": "walk_c_col_0",
+      "category": "walk_c",
+      "row": 3,
+      "column": 0,
+      "x": 0,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_1",
+      "category": "walk_c",
+      "row": 3,
+      "column": 1,
+      "x": 128,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_2",
+      "category": "walk_c",
+      "row": 3,
+      "column": 2,
+      "x": 256,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_3",
+      "category": "walk_c",
+      "row": 3,
+      "column": 3,
+      "x": 384,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_4",
+      "category": "walk_c",
+      "row": 3,
+      "column": 4,
+      "x": 512,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_5",
+      "category": "walk_c",
+      "row": 3,
+      "column": 5,
+      "x": 640,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_6",
+      "category": "walk_c",
+      "row": 3,
+      "column": 6,
+      "x": 768,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_c_col_7",
+      "category": "walk_c",
+      "row": 3,
+      "column": 7,
+      "x": 896,
+      "y": 384,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_0",
+      "category": "walk_d",
+      "row": 4,
+      "column": 0,
+      "x": 0,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_1",
+      "category": "walk_d",
+      "row": 4,
+      "column": 1,
+      "x": 128,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_2",
+      "category": "walk_d",
+      "row": 4,
+      "column": 2,
+      "x": 256,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_3",
+      "category": "walk_d",
+      "row": 4,
+      "column": 3,
+      "x": 384,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_4",
+      "category": "walk_d",
+      "row": 4,
+      "column": 4,
+      "x": 512,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_5",
+      "category": "walk_d",
+      "row": 4,
+      "column": 5,
+      "x": 640,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_6",
+      "category": "walk_d",
+      "row": 4,
+      "column": 6,
+      "x": 768,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "walk_d_col_7",
+      "category": "walk_d",
+      "row": 4,
+      "column": 7,
+      "x": 896,
+      "y": 512,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_0",
+      "category": "action_windup",
+      "row": 5,
+      "column": 0,
+      "x": 0,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_1",
+      "category": "action_windup",
+      "row": 5,
+      "column": 1,
+      "x": 128,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_2",
+      "category": "action_windup",
+      "row": 5,
+      "column": 2,
+      "x": 256,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_3",
+      "category": "action_windup",
+      "row": 5,
+      "column": 3,
+      "x": 384,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_4",
+      "category": "action_windup",
+      "row": 5,
+      "column": 4,
+      "x": 512,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_5",
+      "category": "action_windup",
+      "row": 5,
+      "column": 5,
+      "x": 640,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_6",
+      "category": "action_windup",
+      "row": 5,
+      "column": 6,
+      "x": 768,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
+      "name": "action_windup_col_7",
+      "category": "action_windup",
+      "row": 5,
+      "column": 7,
+      "x": 896,
+      "y": 640,
+      "width": 128,
+      "height": 128
+    },
+    {
       "name": "action_col_0",
       "category": "action",
       "row": 6,
@@ -381,8 +621,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_0",
-      "category": "knockdown_death",
+      "name": "action_recover_col_0",
+      "category": "action_recover",
       "row": 7,
       "column": 0,
       "x": 0,
@@ -391,8 +631,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_1",
-      "category": "knockdown_death",
+      "name": "action_recover_col_1",
+      "category": "action_recover",
       "row": 7,
       "column": 1,
       "x": 128,
@@ -401,8 +641,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_2",
-      "category": "knockdown_death",
+      "name": "action_recover_col_2",
+      "category": "action_recover",
       "row": 7,
       "column": 2,
       "x": 256,
@@ -411,8 +651,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_3",
-      "category": "knockdown_death",
+      "name": "action_recover_col_3",
+      "category": "action_recover",
       "row": 7,
       "column": 3,
       "x": 384,
@@ -421,8 +661,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_4",
-      "category": "knockdown_death",
+      "name": "action_recover_col_4",
+      "category": "action_recover",
       "row": 7,
       "column": 4,
       "x": 512,
@@ -431,8 +671,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_5",
-      "category": "knockdown_death",
+      "name": "action_recover_col_5",
+      "category": "action_recover",
       "row": 7,
       "column": 5,
       "x": 640,
@@ -441,8 +681,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_6",
-      "category": "knockdown_death",
+      "name": "action_recover_col_6",
+      "category": "action_recover",
       "row": 7,
       "column": 6,
       "x": 768,
@@ -451,8 +691,8 @@
       "height": 128
     },
     {
-      "name": "knockdown_death_col_7",
-      "category": "knockdown_death",
+      "name": "action_recover_col_7",
+      "category": "action_recover",
       "row": 7,
       "column": 7,
       "x": 896,
