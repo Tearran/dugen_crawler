@@ -2829,20 +2829,14 @@ function resolveWorldCollisions(wx,wy){
   }
   let x=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wx)),y=Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,wy));
   if(Math.abs(y)>10.8&&Math.abs(x)<1.35)y=Math.sign(y)*10.8;
+  // Town structure and decoration collision is intentionally disabled in this
+  // testing build so painted ground footprints can be evaluated independently.
+  // Keep the crypt hatch and NPCs solid; world bounds and the town exit remain.
   const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
-    {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
     {x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},
-    ...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad})),
-    ...bushLayout.map(bs=>({x:bs.wx,y:bs.wy,r:bs.colRad})),
-    ...rockLayout.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
     ...townNpcs.map(n=>({x:n.wx,y:n.wy,r:0.34}))
   ]);
   x=pushed.x;y=pushed.y;
-  for(const b of townLayout){
-    const painted=buildingGroundFootprints[b.type];
-    if(painted){for(const cell of painted){const pair=cell.split(",").map(Number),dx=x-pair[0],dy=y-pair[1],px=0.5+PLAYER_COL_RAD-Math.abs(dx),py=0.5+PLAYER_COL_RAD-Math.abs(dy);if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}}}
-    else{const def=BUILDING_DEFS[b.type]||BUILDING_DEFS.house,hw=def.footprintHalfW+PLAYER_COL_RAD,hd=def.footprintHalfD+PLAYER_COL_RAD,dx=x-b.wx,dy=y-b.wy,px=hw-Math.abs(dx),py=hd-Math.abs(dy);if(px>0&&py>0){if(px<py)x+=(dx>=0?1:-1)*px;else y+=(dy>=0?1:-1)*py;}}
-  }
   return {wx:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,x)),wy:Math.max(-TOWN_BOUND,Math.min(TOWN_BOUND,y))};
 }
 
