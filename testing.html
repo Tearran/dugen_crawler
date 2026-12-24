@@ -676,6 +676,20 @@ const buildingSheet=SpriteAssets.image('structures','assets/structures.webp');
 // Every atlas rectangle and animation frame is resolved from its manifest.
 const structureSprites={},townSprites={},environmentSprites={},actorFrames={};
 let localStructurePreview=null,localStructurePreviewUrl=null,structurePreviewDrag=null;
+// Default Ashen Laboratory artwork replaces the old Relic & Sundries market sprite in testing.
+const ashenLaboratoryImage=new Image();
+ashenLaboratoryImage.onload=()=>{
+  localStructurePreview={
+    image:ashenLaboratoryImage,file:'assets/labritory.png',
+    width:ashenLaboratoryImage.naturalWidth,height:ashenLaboratoryImage.naturalHeight,
+    scale:0.44,ox:-29,oy:52,target:'general_store'
+  };
+  const status=document.getElementById('structure-image-status');
+  if(status)status.textContent='labritory.png · '+ashenLaboratoryImage.naturalWidth+'×'+ashenLaboratoryImage.naturalHeight+' · default Ashen Laboratory';
+  if(typeof updateAlignReadout==='function')updateAlignReadout();
+};
+ashenLaboratoryImage.onerror=()=>console.warn('Ashen Laboratory image unavailable: assets/labritory.png');
+ashenLaboratoryImage.src='assets/labritory.png';
 const buildingGroundFootprints={};
 let footprintEditMode=false,footprintDragMoved=false;
 let environmentGroundNames=[],environmentPatchNames=[];
