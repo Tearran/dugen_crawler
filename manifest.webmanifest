@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Sanctum of Ash",
+  "short_name": "Sanctum",
+  "description": "Explore the Cinder Crypt and build your place in the Ashen Guild.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17151b",
+  "theme_color": "#17151b",
+  "icons": [
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
