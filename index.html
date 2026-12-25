@@ -1069,6 +1069,7 @@ const ITEMS={
   crimson_draught:{id:'crimson_draught',buyPrice:10,sellPrice:5,name:'Lesser Healing Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',healPercent:0.5,desc:'Instantly restores 50% of maximum HP.'},
   full_healing_potion:{id:'full_healing_potion',buyPrice:24,sellPrice:12,name:'Full Healing Potion',progressionTier:'elite',type:'consumable',stackable:true,maxStack:5,icon:'❤️‍🩹',healPercent:1,desc:'Instantly restores 100% of maximum HP.'},
   regeneration_potion:{id:'regeneration_potion',buyPrice:18,sellPrice:8,name:'Regeneration Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:5,icon:'💚',regenHp:10,regenInterval:1,regenDuration:10,desc:'Restores 10 HP every second for 10 seconds. Continues while fighting.'},
+  ash_draught:{id:'ash_draught',sellPrice:5,name:'Ash Restoration Draught',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🔷',ashPercent:0.5,desc:'Restores 50% of maximum Ash.'},
   ash_shard:{id:'ash_shard',sellPrice:2,name:'Ember Shard',type:'material',stackable:true,maxStack:50,icon:'🔥',desc:'A warm alchemical reagent found in emberbloom and recovered from salvaged equipment.'},
   crypt_relic:{id:'crypt_relic',sellPrice:4,name:'Crypt Relic',type:'material',stackable:true,maxStack:50,icon:'💠',desc:'Crypt drop for forge recipes.'},
   ember_gem:{id:'ember_gem',sellPrice:5,name:'Ember Gem',type:'material',stackable:true,maxStack:50,icon:'🔶',desc:'A rare ember crystal recovered from crypt creatures.'},
@@ -1085,7 +1086,7 @@ const ITEMS={
 
 // Merchant inventory is declared here; add or remove stock without rewriting trade logic.
 const MERCHANTS={
-  bram:{name:'Bram’s Alchemy Supplies',keeper:'BRAM',description:'Remedies, restorative draughts, and the ingredients used to prepare them.',sellHeading:'YOUR ALCHEMY GOODS · SELL ITEMS',emptyMessage:'You have no Alchemy goods to trade.',accepts:['ash_shard','crimson_draught','full_healing_potion','regeneration_potion'],stock:[{itemId:'crimson_draught',description:'REMEDY · RESTORES 50% OF MAXIMUM HP'},{itemId:'regeneration_potion',description:'REMEDY · RESTORES 10 HP PER SECOND FOR 10 SECONDS'}]},
+  bram:{name:'Bram’s Alchemy Supplies',keeper:'BRAM',description:'Remedies, restorative draughts, and the ingredients used to prepare them.',sellHeading:'YOUR ALCHEMY GOODS · SELL ITEMS',emptyMessage:'You have no Alchemy goods to trade.',accepts:['ash_shard','ash_draught','crimson_draught','full_healing_potion','regeneration_potion'],stock:[{itemId:'crimson_draught',description:'REMEDY · RESTORES 50% OF MAXIMUM HP'},{itemId:'regeneration_potion',description:'REMEDY · RESTORES 10 HP PER SECOND FOR 10 SECONDS'}]},
   aldric:{name:'Aldric’s Guild Supplies',keeper:'ALDRIC',description:'Guild equipment, armor, and field supplies approved by the Ashen Guild.',sellHeading:'GUILD RECOVERIES · SELL ITEMS',emptyMessage:'You have no Guild-approved goods to trade.',accepts:['crypt_relic','ember_gem','void_garnet','ash_shard','waystone_scroll'],stock:[{itemId:'full_healing_potion',description:'SUPPLY · RESTORES 100% OF MAXIMUM HP'},{itemId:'waystone_scroll',description:'FIELD GEAR · A round trip to and from your bound dungeon depth'},]},
   torin:{name:'Torin’s Smithing Supplies',keeper:'TORIN',description:'Weapons, equipment, and materials for the work of the forge.',sellHeading:'YOUR SMITHING GOODS · SELL ITEMS',emptyMessage:'You have no Smithing goods to trade.',accepts:['ashwood','iron_ore','ash_shard','crypt_relic','ember_gem','void_garnet'],stock:[{itemId:'dented_iron_dirk',description:'WEAPON · +2 ATK · A dependable starter blade'},{itemId:'iron_bascinet',description:'HELM · +3 DEF · Weathered visor helm'},{itemId:'scavenged_hood',description:'HELM · +2 DEF · Padded crypt hood'},{itemId:'sanctum_crown',description:'HELM · +5 DEF, +1 ATK · Ember crest'},{itemId:'wraps',description:'ARMOR · +1 ATK, +1 DEF, +1 MAX HP'},{itemId:'patchwork_guard',description:'ARMOR · +4 DEF · Leather and scrap plates'},{itemId:'warden_plate',description:'ARMOR · +12 ATK, +2 DEF, +20 MAX HP · Agile monk robes'},{itemId:'sanctum_plate',description:'ARMOR · +12 DEF, +2 ATK, +20 MAX HP · Silver plate with forest-green accents'}]}
 };
@@ -1299,6 +1300,7 @@ let waypointAnchorDepth=0;
 const RECIPES=[
   // The first discipline quest unlocks one starter recipe per station.
   {id:'r1',outputId:'crimson_draught',progressionTier:'normal',outputQty:2,icon:'🧪',name:'Lesser Healing Potion ×2',desc:'Each potion instantly restores 50% maximum HP.',ashCost:15,shardCost:1,relicCost:0,unlocked:false},
+  {id:'ash_draught',outputId:'ash_draught',progressionTier:'normal',outputQty:1,icon:'🔷',name:'Ash Restoration Draught',desc:'Restores 50% of maximum Ash.',ashCost:15,woodCost:1,unlocked:false},
   {id:'r2',outputId:'ember_flail',progressionTier:'normal',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1,unlocked:false},
   {id:'r3',outputId:'sanctum_plate',progressionTier:'normal',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+12 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1,unlocked:false},
   {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1,unlocked:false},
@@ -1311,7 +1313,7 @@ function syncRecipeUnlocks(){
   const alchemyReady=questState.alchemistGathering.status==='complete';
   const smithingReady=questState.roadsideMaterials.status==='complete';
   for(const recipe of RECIPES){
-    recipe.unlocked=(recipe.outputId==='crimson_draught'&&alchemyReady)
+    recipe.unlocked=((recipe.outputId==='crimson_draught'||recipe.outputId==='ash_draught')&&alchemyReady)
       ||(recipe.outputId==='warden_edge'&&smithingReady);
   }
 }
@@ -1326,7 +1328,7 @@ function getSmithingBonusChance(){
 }
 function getAlchemyRecipeCosts(recipe){
   // Alchemy efficiencies apply only to alchemical outputs, never Smithing gear.
-  const isAlchemyRecipe=recipe.outputId==='crimson_draught'||recipe.outputId==='waystone_scroll';
+  const isAlchemyRecipe=recipe.outputId==='crimson_draught'||recipe.outputId==='ash_draught'||recipe.outputId==='waystone_scroll';
   const rank=isAlchemyRecipe?getDisciplineProgress('alchemy').rankIndex:0;
   const materialRate=Math.min(0.20,rank*0.025);
   const ashRate=Math.min(0.30,rank*0.04);
@@ -2061,11 +2063,13 @@ function renderGearAndInventory(){
         addAction('USE',()=>{
           const current=bagSlots[i];if(!current||current.itemId!==it.id)return;
           if((it.healPercent||it.regenHp)&&p.hp>=p.maxHp){showToast('Health is already full');return;}
+          if(it.ashPercent&&p.ash>=p.maxAsh){showToast('Ash is already full');return;}
           if(it.healPercent)p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*it.healPercent));
           if(it.regenHp)startRegenerationPotion(it);
           if(it.ash)p.ash=Math.min(p.maxAsh,p.ash+it.ash);
+          if(it.ashPercent)p.ash=Math.min(p.maxAsh,p.ash+Math.ceil(p.maxAsh*it.ashPercent));
           if(--current.qty<=0)bagSlots[i]=null;
-          saveGameState();syncHudBars();sfx.ui('equip');showToast(it.regenHp?`Used ${it.name} · regeneration active`:it.healPercent?`Used ${it.name} · health restored`:`Used ${it.name}`);
+          saveGameState();syncHudBars();sfx.ui('equip');showToast(it.regenHp?`Used ${it.name} · regeneration active`:it.healPercent?`Used ${it.name} · health restored`:it.ashPercent?`Used ${it.name} · Ash restored`:`Used ${it.name}`);
           renderGearAndInventory();$('item-detail').textContent=`Used ${it.name}: ${it.desc}`;
         });
       }else if(it.slot&&!isEq){
@@ -2168,7 +2172,7 @@ function renderCrafting(station=activeCraftingStation){
   $('craft-relic').textContent=`RELIC ×${getItemCount('crypt_relic')} · GEM ×${getItemCount('ember_gem')} · GARNET ×${getItemCount('void_garnet')}`;
   const list=$('craft-list');list.innerHTML='';
   for(const r of RECIPES){
-    const isAlchemyRecipe=r.outputId==='crimson_draught'||r.outputId==='waystone_scroll';
+    const isAlchemyRecipe=r.outputId==='crimson_draught'||r.outputId==='ash_draught'||r.outputId==='waystone_scroll';
     if(isAlchemyRecipe!==isAlchemy||r.unlocked===false)continue;
     const ok=canCraft(r);
     const effective=getAlchemyRecipeCosts(r);
@@ -2188,7 +2192,7 @@ function renderCrafting(station=activeCraftingStation){
       if(costs.woodCost)consumeItem('ashwood',costs.woodCost);
       if(costs.oreCost)consumeItem('iron_ore',costs.oreCost);
       const tierPoints=getProgressionTierPoints(r.progressionTier);
-      if(r.outputId==='crimson_draught')recordProgressionActivity('craft_medicine',tierPoints);
+      if(r.outputId==='crimson_draught'||r.outputId==='ash_draught')recordProgressionActivity('craft_medicine',tierPoints);
       else if(r.outputId==='waystone_scroll')recordProgressionActivity('craft_waystone',tierPoints);
       else recordProgressionActivity('forge_equipment',tierPoints);
        syncRoadsideQuestProgress();
