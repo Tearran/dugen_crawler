@@ -1,0 +1,68 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: Check game source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Extract inline JavaScript
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class ScriptExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False)
+                  self.in_script = False
+                  self.parts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      attrs = dict(attrs)
+                      self.in_script = not any(
+                          key.lower() in ("src", "type") and
+                          (key.lower() == "src" or value not in (None, "", "text/javascript", "application/javascript", "module"))
+                          for key, value in attrs.items()
+                      )
+
+              def handle_data(self, data):
+                  if self.in_script:
+                      self.parts.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script":
+                      self.in_script = False
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          parser = ScriptExtractor()
+          parser.feed(source)
+          parser.close()
+          if not parser.parts:
+              raise SystemExit("No inline JavaScript found in index.html")
+          Path("/tmp/game-inline.js").write_text("\\n".join(parser.parts), encoding="utf-8")
+          print(f"Extracted {len(parser.parts)} inline JavaScript section(s).")
+          PY
+
+      - name: Check JavaScript syntax
+        run: node --check /tmp/game-inline.js
