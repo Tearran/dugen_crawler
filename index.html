@@ -1525,9 +1525,16 @@ function getCombatStats(){
 }
 function syncHudBars(){
   const {atk,def}=getCombatStats();
-  const healCount=getItemCount('crimson_draught');
+  const healPotion=getQuickHealPotion();
+  const healCount=healPotion?getItemCount(healPotion.id):0;
   const healButton=$('quick-heal');
-  if(healButton){healButton.disabled=healCount<=0||p.hp>=p.maxHp;healButton.title=healCount>0?'Use Partial Healing Potion (50% HP)':'No partial healing potions';$('quick-heal-count').textContent='×'+healCount;}
+  if(healButton){
+    healButton.disabled=!healPotion;
+    healButton.title=healPotion?'Use '+healPotion.name:'No healing potions';
+    healButton.setAttribute('aria-label',healPotion?'Use '+healPotion.name:'No healing potions');
+    healButton.firstChild.textContent=healPotion?healPotion.icon:'🧪';
+    $('quick-heal-count').textContent=healPotion?'×'+healCount:'×0';
+  }
   const hpPct=Math.max(0,Math.min(100,p.hp/p.maxHp*100));
   if($('hp-fill'))$('hp-fill').style.width=hpPct+'%';
   if($('hp-orb-fill'))$('hp-orb-fill').style.height=hpPct+'%';
@@ -1697,9 +1704,22 @@ function useWaypointStone(){
   sfx.ui();return false;
 }
 
+function getQuickHealPotion(){
+  // Regeneration is preferred, followed by full healing, then the lesser draught.
+  return ['regeneration_potion','full_healing_potion','crimson_draught']
+    .map(id=>ITEMS[id]).find(item=>item&&getItemCount(item.id)>0)||null;
+}
 function useQuickHeal(){
-  const potion=ITEMS.crimson_draught;
-  if(!getItemCount(potion.id)){showToast('No partial healing potions');sfx.ui();return;}
+  const potion=getQuickHealPotion();
+  if(!potion){showToast('No healing potions');sfx.ui();syncHudBars();return;}
+  if(potion.regenHp){
+    if(regenerationPotionTime>0){showToast('Regeneration is already active');sfx.ui();return;}
+    consumeItem(potion.id,1);
+    startRegenerationPotion(potion);
+    saveGameState();syncHudBars();renderGearAndInventory();
+    sfx.ui('equip');showToast(`Used ${potion.name} · regeneration active`);
+    return;
+  }
   if(p.hp>=p.maxHp){showToast('Health is already full');sfx.ui();return;}
   consumeItem(potion.id,1);
   const healed=Math.min(p.maxHp-p.hp,Math.ceil(p.maxHp*potion.healPercent));
