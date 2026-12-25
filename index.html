@@ -1081,7 +1081,7 @@ const ITEMS={
   scavenged_hood:{id:'scavenged_hood',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:10,sellPrice:5,name:'Scavenged Hood',slot:'helm',stackable:false,maxStack:1,icon:'🧢',def:2,trimCol:'#82796c',desc:'+2 DEF · A padded hood recovered from the crypt.'},
   patchwork_guard:{id:'patchwork_guard',combatUnlockXp:100,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:16,sellPrice:8,name:'Patchwork Guard',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:4,trimCol:'#88745d',overlay:'wraps',desc:'+4 DEF · Old leather and scrap plates stitched together.'},
   iron_ore:{id:'iron_ore',category:'material',sellable:true,sellPrice:3,name:'Iron Ore',type:'material',stackable:true,maxStack:50,icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
-  waystone_scroll:{id:'waystone_scroll',category:'consumable',usable:true,sellable:true,buyable:true,buyPrice:18,sellPrice:5,name:'Waypoint Stone',progressionTier:'normal',type:'consumable',stackable:true,maxStack:5,icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
+  waystone_scroll:{id:'waystone_scroll',category:'key_item',usable:true,sellable:false,buyable:false,name:'Guild Waystone',slot:null,stackable:false,maxStack:1,icon:'🪨',waystone:true,desc:'A reusable Guild waystone. Return to town and resume the crypt at the depth and position where you left off.'}
 };
 
 // Merchant inventory is declared here; add or remove stock without rewriting trade logic.
@@ -1308,7 +1308,6 @@ const RECIPES=[
   {id:'ash_draught',outputId:'ash_draught',progressionTier:'normal',outputQty:1,icon:'🔷',name:'Ash Restoration Draught',desc:'Restores 50% of maximum Ash.',ashCost:15,woodCost:1,unlocked:false},
   {id:'r2',outputId:'ember_flail',progressionTier:'normal',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1,unlocked:false},
     {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1,unlocked:false},
-  {id:'r_scroll',outputId:'waystone_scroll',progressionTier:'normal',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1,unlocked:false},
   {id:'warden_edge',outputId:'warden_edge',progressionTier:'normal',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A blade forged from 3 Ashwood and 3 Iron Ore.',ashCost:0,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
   // Further recipes remain locked until their own progression tasks are designed.
 ];
@@ -1674,29 +1673,27 @@ addEventListener('pagehide',saveGameState);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGameState();});
 
 function useWaypointStone(){
+  if(!getItemCount('waystone_scroll')){
+    showToast('The Guild Waystone is missing.');
+    sfx.ui();return false;
+  }
   if(currentFloor==='crypt'){
     waypointAnchorDepth=DungeonManager.depth;
-      DungeonManager.snapshot();DungeonManager.leave();velX=velY=0;currentFloor='town';
+    DungeonManager.snapshot();DungeonManager.leave();velX=velY=0;currentFloor='town';
     setWorldCoords(0.8,-7.35);nearTarget=null;syncHudBars();sfx.interact('crypt');
     saveGameState();
-    showToast('Waypoint bound · Returned to Ashen Crossing. Use the stone here to return to the crypt.');
+    showToast('Returned to Ashen Crossing · Your crypt position is saved.');
     return true;
   }
   if(currentFloor==='town'&&waypointAnchorDepth>0){
     if(!requireGuildExpeditionAccess())return false;
-    if(getItemCount('waystone_scroll')<1){
-      showToast('The Waypoint Stone is missing.');
-      sfx.ui();return false;
-    }
     const returnDepth=waypointAnchorDepth;
     loadCryptDepth(returnDepth,false);
-    consumeItem('waystone_scroll',1);
-    waypointAnchorDepth=0;
-    syncHudBars();renderGearAndInventory();saveGameState();
-    showToast('Returned to Cinder Crypt depth '+returnDepth+' · Waypoint Stone consumed');
+    syncHudBars();saveGameState();
+    showToast('Resumed Cinder Crypt · Depth '+returnDepth);
     return true;
   }
-  showToast(currentFloor==='town'?'No crypt waypoint is bound yet. Use the stone inside a crypt first.':'Waypoint stones can only be used in town or a crypt.');
+  showToast(currentFloor==='town'?'No saved crypt position yet. Enter the crypt and use the Waystone to return here.':'The Guild Waystone can only be used in town or a crypt.');
   sfx.ui();return false;
 }
 
@@ -1915,7 +1912,7 @@ function talkToGuildmaster(){
   }else if(q.status==='ready'){
     openQuestDialog('Trial Complete','You cleared the entire first floor. That is proof enough. Welcome to the Ashen Guild. I will record your Combat discipline, and the Guild supply counter is now open to you.',
       [{label:'CLAIM GUILD MEMBERSHIP',primary:true,run:()=>{
-        q.status='complete';discoverProgression('combat');saveGameState();renderQuests();closeQuestDialog();sfx.ui('equip');showToast('Guild membership granted · Combat unlocked');
+        q.status='complete';discoverProgression('combat');if(!getItemCount('waystone_scroll'))addItemToBag('waystone_scroll',1);saveGameState();renderQuests();renderGearAndInventory();closeQuestDialog();sfx.ui('equip');showToast('Guild membership granted · Combat unlocked · Guild Waystone received');
       }},{label:'LATER',run:closeQuestDialog}]);
   }else{
     openMerchantTrade('aldric');
@@ -3285,11 +3282,12 @@ function updateCryptCombatAndAi(dt){
       if(hit.length){const applied=hit[0].amount;p.hp=Math.max(0,p.hp-applied);saveGameState();DamageNumbers.add(wx,wy,applied,'enemy');syncHudBars();sfx.swing(false);showToast(`${e.name} -${applied} HP`);}
       if(p.hp<=0){
         p.hp=Math.round(p.maxHp*0.6);
+        waypointAnchorDepth=DungeonManager.depth;
         DungeonManager.leave();
         velX=velY=0;currentFloor='town';
         setWorldCoords(0,0);
         nearTarget=null;saveGameState();syncHudBars();sfx.interact();
-        showToast('Defeated · Returned to Ashen Crossing');
+        showToast('Defeated · Returned to Ashen Crossing · Use your Guild Waystone to resume');
         return;
       }
     }
