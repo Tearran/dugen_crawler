@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><title>Sanctum of Ash</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#17151b"><meta name="description" content="Explore the Cinder Crypt, gather resources, and build your place in the Ashen Guild."><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sanctum of Ash"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg"><link rel="apple-touch-icon" href="./assets/icons/icon.svg"><title>Sanctum of Ash</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17151b;touch-action:none;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none}
@@ -4285,4 +4285,12 @@ if(!restoredGame)beginOpening();
 else{try{localStorage.setItem('sanctum-opening-v1','seen');}catch(_){} }
 requestAnimationFrame(frame);
 })();
+
+// Register the PWA worker relative to this page so GitHub Pages project paths work.
+if('serviceWorker' in navigator){
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('./service-worker.js',{scope:'./'})
+      .catch(error=>console.warn('PWA service worker registration failed:',error));
+  });
+}
 </script></body></html>
