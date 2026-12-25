@@ -1062,9 +1062,9 @@ const ITEMS={
   sanctum_crown:{id:'sanctum_crown',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:40,sellPrice:20,name:'Cinder Sallet',slot:'helm',stackable:false,maxStack:1,icon:'👑',def:5,atk:1,trimCol:'#f0c869',desc:'+5 DEF, +1 ATK · Ember crest.'},
   ash_greatsword:{id:'ash_greatsword',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:24,name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
   ember_flail:{id:'ember_flail',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:30,name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
-  wraps:{id:'wraps',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:2,sellPrice:1,name:'Wraps',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:1,atk:1,hpBonus:1,overlay:'wraps',desc:'+1 ATK, +1 DEF, +1 MAX HP'},
-  warden_plate:{id:'warden_plate',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:44,sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:2,atk:12,hpBonus:20,trimCol:'#d4b46a',overlay:'monk',desc:'+12 ATK, +2 DEF, +20 MAX HP · Agile combat monk robes.'},
-  sanctum_plate:{id:'sanctum_plate',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:64,sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:12,atk:2,hpBonus:20,trimCol:'#315b3a',overlay:'plate',desc:'+12 DEF, +2 ATK, +20 MAX HP · Silver plate with forest-green accents.'},
+  wraps:{id:'wraps',combatUnlockXp:0,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:2,sellPrice:1,name:'Wraps',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:1,atk:1,hpBonus:1,overlay:'wraps',desc:'+1 ATK, +1 DEF, +1 MAX HP'},
+  warden_plate:{id:'warden_plate',combatUnlockXp:300,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:44,sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:2,atk:12,hpBonus:20,trimCol:'#d4b46a',overlay:'monk',desc:'+12 ATK, +2 DEF, +20 MAX HP · Agile combat monk robes.'},
+  sanctum_plate:{id:'sanctum_plate',combatUnlockXp:600,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:64,sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:12,atk:2,hpBonus:20,trimCol:'#315b3a',overlay:'plate',desc:'+12 DEF, +2 ATK, +20 MAX HP · Silver plate with forest-green accents.'},
   ember_lantern:{id:'ember_lantern',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',category:'consumable',usable:true,sellable:true,buyable:true,buyPrice:10,sellPrice:5,name:'Lesser Healing Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',healPercent:0.5,desc:'Instantly restores 50% of maximum HP.'},
   full_healing_potion:{id:'full_healing_potion',category:'consumable',usable:true,sellable:true,buyable:true,buyPrice:24,sellPrice:12,name:'Full Healing Potion',progressionTier:'elite',type:'consumable',stackable:true,maxStack:5,icon:'❤️‍🩹',healPercent:1,desc:'Instantly restores 100% of maximum HP.'},
@@ -1079,7 +1079,7 @@ const ITEMS={
   cracked_training_sword:{id:'cracked_training_sword',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:2,name:'Cracked Training Sword',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:1,bladeCol:'#8c8172',desc:'+1 ATK · A battered practice blade. Worth little, but can be sold or salvaged.'},
   dented_iron_dirk:{id:'dented_iron_dirk',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:12,sellPrice:4,name:'Dented Iron Dirk',slot:'weapon',stackable:false,maxStack:1,icon:'🗡️',atk:2,bladeCol:'#9b9b91',desc:'+2 ATK · A basic one-handed blade sold by Torin. Can be equipped, sold, or salvaged.'},
   scavenged_hood:{id:'scavenged_hood',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:10,sellPrice:5,name:'Scavenged Hood',slot:'helm',stackable:false,maxStack:1,icon:'🧢',def:2,trimCol:'#82796c',desc:'+2 DEF · A padded hood recovered from the crypt.'},
-  patchwork_guard:{id:'patchwork_guard',category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:16,sellPrice:8,name:'Patchwork Guard',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:4,trimCol:'#88745d',overlay:'wraps',desc:'+4 DEF · Old leather and scrap plates stitched together.'},
+  patchwork_guard:{id:'patchwork_guard',combatUnlockXp:100,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:16,sellPrice:8,name:'Patchwork Guard',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:4,trimCol:'#88745d',overlay:'wraps',desc:'+4 DEF · Old leather and scrap plates stitched together.'},
   iron_ore:{id:'iron_ore',category:'material',sellable:true,sellPrice:3,name:'Iron Ore',type:'material',stackable:true,maxStack:50,icon:'⛏️',desc:'Iron-bearing ore mined from meadow outcrops.'},
   waystone_scroll:{id:'waystone_scroll',category:'consumable',usable:true,sellable:true,buyable:true,buyPrice:18,sellPrice:5,name:'Waypoint Stone',progressionTier:'normal',type:'consumable',stackable:true,maxStack:5,icon:'🪨',waystone:true,desc:'A one-use round trip. Use in a crypt to return to town, then use it in town to return to the bound depth. Consumed on return.'}
 };
@@ -1136,6 +1136,11 @@ function getProgressionTierPoints(tier='normal'){
 }
 function getCombatProgressionTier(enemy){
   return enemy?.isBoss?'epic':enemy?.isElite?'elite':'normal';
+}
+function isCombatItemUnlocked(itemOrId){
+  const item=typeof itemOrId==='string'?ITEMS[itemOrId]:itemOrId;
+  if(!item||!Number.isFinite(item.combatUnlockXp))return true;
+  return hasProgressionDiscovery('combat')&&getDisciplineProgress('combat').xp>=item.combatUnlockXp;
 }
 // Cumulative discipline XP thresholds. Master is the long-run target;
 // later titles keep progression meaningful beyond the first 99 dungeon depths.
@@ -1302,8 +1307,7 @@ const RECIPES=[
   {id:'r1',outputId:'crimson_draught',progressionTier:'normal',outputQty:2,icon:'🧪',name:'Lesser Healing Potion ×2',desc:'Each potion instantly restores 50% maximum HP.',ashCost:15,shardCost:1,relicCost:0,unlocked:false},
   {id:'ash_draught',outputId:'ash_draught',progressionTier:'normal',outputQty:1,icon:'🔷',name:'Ash Restoration Draught',desc:'Restores 50% of maximum Ash.',ashCost:15,woodCost:1,unlocked:false},
   {id:'r2',outputId:'ember_flail',progressionTier:'normal',outputQty:1,icon:'🔨',name:'Cinder Mace',desc:'+11 ATK heavy weapon.',ashCost:25,shardCost:2,relicCost:1,unlocked:false},
-  {id:'r3',outputId:'sanctum_plate',progressionTier:'normal',outputQty:1,icon:'🛡️',name:'Sanctum Aegis',desc:'+12 DEF, +2 ATK plate.',ashCost:30,shardCost:2,relicCost:2,gemCost:1,unlocked:false},
-  {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1,unlocked:false},
+    {id:'r4',outputId:'sanctum_crown',progressionTier:'normal',outputQty:1,icon:'👑',name:'Cinder Sallet',desc:'+5 DEF, +1 ATK ember crest.',ashCost:20,shardCost:1,relicCost:0,gemCost:1,garnetCost:1,unlocked:false},
   {id:'r_scroll',outputId:'waystone_scroll',progressionTier:'normal',outputQty:1,icon:'🌀',name:'Waystone',desc:'One round trip: return from a crypt to town, then use again in town to return to that depth. Consumed on return.',ashCost:50,shardCost:0,relicCost:1,gemCost:1,draughtCost:1,unlocked:false},
   {id:'warden_edge',outputId:'warden_edge',progressionTier:'normal',outputQty:1,icon:'⚔️',name:'Warden’s Edge',desc:'A blade forged from 3 Ashwood and 3 Iron Ore.',ashCost:0,shardCost:0,relicCost:0,woodCost:3,oreCost:3,unlocked:false},
   // Further recipes remain locked until their own progression tasks are designed.
@@ -1393,14 +1397,15 @@ const ENEMY_LOOT={
   ]}
 };
 function rollEquipmentDrop(enemy,depth){
-  // Ordinary enemies can yield worn starter-grade gear; elites and bosses
-  // are the main source of meaningful equipment upgrades.
+  // Combat equipment enters the loot pool only after Combat is discovered;
+  // individual armor pieces become eligible at their progression thresholds.
+  if(!hasProgressionDiscovery('combat'))return null;
   if(!enemy.isElite&&!enemy.isBoss)return null;
-  const pool=depth<5
+  const pool=(depth<5
     ?['iron_bascinet','ash_greatsword','warden_plate']
     :depth<10
       ?['sanctum_crown','ember_flail','sanctum_plate']
-      :['sanctum_crown','ember_flail','sanctum_plate','warden_edge'];
+      :['sanctum_crown','ember_flail','sanctum_plate','warden_edge']).filter(isCombatItemUnlocked);
   if(!enemy.isBoss&&Math.random()>=0.40)return null;
   return pool[Math.floor(Math.random()*pool.length)];
 }
@@ -1858,7 +1863,7 @@ function openMerchantTrade(traderId='bram'){
     $('merchant-balance').textContent='PURSE · '+p.coins+' COINS';list.innerHTML='';
     if(activeTab==='buy'){
       trader.stock.forEach(stockEntry=>{
-        const stock=ITEMS[stockEntry.itemId];if(!stock||!Number.isFinite(stock.buyPrice))return;
+        const stock=ITEMS[stockEntry.itemId];if(!stock||!Number.isFinite(stock.buyPrice)||!isCombatItemUnlocked(stock))return;
         const row=document.createElement('div');row.className='merchant-row';
         const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
         name.className='merchant-item-name';name.textContent=stock.icon+' '+stock.name;
