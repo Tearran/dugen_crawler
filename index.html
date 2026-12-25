@@ -1413,7 +1413,7 @@ function rollEnemyLoot(enemy,depth=DungeonManager.depth){
   const table=enemy.isBoss?ENEMY_LOOT.boss:enemy.isElite?ENEMY_LOOT.elite:ENEMY_LOOT.normal;
   const drops=[];
   for(const entry of table.drops){
-    if(Math.random()<entry.chance)drops.push(entry.itemId);
+    if(isCombatItemUnlocked(entry.itemId)&&Math.random()<entry.chance)drops.push(entry.itemId);
   }
   const equipmentDrop=rollEquipmentDrop(enemy,depth);
   if(equipmentDrop)drops.push(equipmentDrop);
