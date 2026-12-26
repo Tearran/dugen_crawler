@@ -50,9 +50,33 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
  if(!info.path&&hash(x,y,42)>.965){ctx.fillStyle='#789052';ctx.beginPath();ctx.ellipse(cx+(n-.5)*20,cy-4,4,2,-.3,0,Math.PI*2);ctx.fill()}
 }
-function drawResource(x,y,type){const p=screen(x,y),n=hash(x,y,93);
- if(type==='tree'){ctx.fillStyle='#51412d';ctx.fillRect(p.x-2,p.y-12,4,13);ctx.fillStyle=n>.5?'#31563a':'#3d6843';ctx.beginPath();ctx.arc(p.x,p.y-19,10+n*4,0,Math.PI*2);ctx.arc(p.x-7,p.y-15,8,0,Math.PI*2);ctx.arc(p.x+7,p.y-15,8,0,Math.PI*2);ctx.fill()}
- else{ctx.fillStyle='#777b70';ctx.beginPath();ctx.moveTo(p.x-7,p.y);ctx.lineTo(p.x-4,p.y-8);ctx.lineTo(p.x+3,p.y-10);ctx.lineTo(p.x+8,p.y-2);ctx.lineTo(p.x+6,p.y);ctx.closePath();ctx.fill()}
+function drawResource(x,y,type){
+ const p=screen(x,y),n=hash(x,y,93),pixelsPerFoot=16;
+ if(type==='tree'){
+  // Procedural tree sizes: 8–12 ft tall, measured from the ground anchor.
+  const height=(8+Math.floor(hash(x,y,94)*5))*pixelsPerFoot;
+  const crownW=height*.62,trunkH=height*.30,trunkW=Math.max(5,height*.055);
+  ctx.fillStyle='#51412d';
+  ctx.fillRect(p.x-trunkW/2,p.y-trunkH,trunkW,trunkH);
+  ctx.fillStyle=n>.5?'#31563a':'#3d6843';
+  ctx.beginPath();
+  ctx.ellipse(p.x,p.y-height*.69,crownW*.43,height*.23,0,0,Math.PI*2);
+  ctx.ellipse(p.x-crownW*.22,p.y-height*.58,crownW*.31,height*.19,0,0,Math.PI*2);
+  ctx.ellipse(p.x+crownW*.22,p.y-height*.58,crownW*.31,height*.19,0,0,Math.PI*2);
+  ctx.fill();
+ }else{
+  // Procedural rocks: 1–2 ft high, resting on the ground anchor.
+  const height=(1+hash(x,y,95))*pixelsPerFoot,width=height*(1.35+hash(x,y,96)*.45);
+  ctx.fillStyle='#777b70';
+  ctx.beginPath();
+  ctx.moveTo(p.x-width*.5,p.y);
+  ctx.lineTo(p.x-width*.32,p.y-height*.72);
+  ctx.lineTo(p.x+width*.12,p.y-height);
+  ctx.lineTo(p.x+width*.48,p.y-height*.35);
+  ctx.lineTo(p.x+width*.42,p.y);
+  ctx.closePath();
+  ctx.fill();
+ }
 }
 function drawChunk(cx,cy){const pts=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]].map(([x,y])=>screen(x,y));
  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.strokeStyle='#ffd66e';ctx.lineWidth=4;ctx.stroke();
