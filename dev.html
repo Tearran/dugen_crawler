@@ -1,132 +1,77 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Dugen Crawler · Overworld Dev</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dugen Crawler · Chunk Generator Test</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1d241c;color:#eee2cf;font:14px system-ui}canvas#game{display:block;width:100%;height:100%;touch-action:none}
-#top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:118px;z-index:2;pointer-events:none;text-shadow:0 2px 5px #000;background:#17151bd9;border:1px solid #8f774988;border-radius:10px;padding:8px 11px;max-width:360px}
-#top strong{letter-spacing:1px;font-size:12px}#stats{font-size:11px;color:#d8c49b;margin-top:3px}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;pointer-events:auto}#tools button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6px;padding:5px 9px;font:11px system-ui}#tools button[aria-pressed=true]{background:#79613b;border-color:#e2c58d;color:white}
-#mapwrap{position:fixed;right:10px;top:calc(env(safe-area-inset-top,8px) + 8px);z-index:3;text-align:center}#map{width:104px;height:104px;border-radius:50%;border:2px solid #c4a76b;background:#141219e8;display:block}#loc{font-size:9px;font-weight:800;letter-spacing:1px;background:#17151be8;border-radius:10px;padding:2px 8px;margin-top:3px}
-#help{position:fixed;left:10px;bottom:10px;background:#17151bd9;border:1px solid #8f774966;border-radius:9px;padding:6px 9px;font-size:10px;color:#d8c49b;pointer-events:none}
-#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:134px;height:134px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
-#knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
-
-
-#joy{width:164px;height:164px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
-#knob{left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
-</style></head><body>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#202820;color:#eee2cf;font:14px system-ui}
+#game{display:block;width:100%;height:100%;touch-action:none}
+#top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:118px;z-index:2;background:#17151be8;border:1px solid #8f7749;border-radius:10px;padding:8px 10px;max-width:390px}
+#stats{font-size:11px;color:#e2c99a;margin-top:3px}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6px;padding:5px 9px;font:11px system-ui}button[aria-pressed=true]{background:#79613b;border-color:#e2c58d}
+#mapwrap{position:fixed;right:10px;top:10px;z-index:2;text-align:center}#map{width:100px;height:100px;border-radius:50%;border:2px solid #c4a76b;background:#141219}
+#loc{font-size:9px;background:#17151be8;border-radius:8px;padding:2px 7px}
+#help{position:fixed;left:10px;bottom:10px;background:#17151bd9;border:1px solid #8f774966;border-radius:8px;padding:6px 9px;font-size:10px;color:#e2c99a;pointer-events:none}
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);touch-action:none;z-index:5}
+#knob{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);pointer-events:none}
+</style></head>
+<body>
 <canvas id="game"></canvas>
-<div id="top"><strong>ASHEN MEADOW · OVERWORLD TEST</strong><div id="stats">Procedural terrain · 16×16 chunks · 2:1 isometric</div><div id="tools"><button id="gridBtn" aria-pressed="false">Grid: off</button><button id="anchorBtn" aria-pressed="true">Anchor: on</button><button id="spriteBtn" aria-pressed="false">Sprite: off</button></div></div>
-<div id="mapwrap"><canvas id="map" width="104" height="104"></canvas><div id="loc">ASHEN MEADOW</div></div>
-<div id="help">WASD / arrows to move · Touch controls on mobile · Seeded 16×16 chunks</div>
+<div id="top"><b>PROCEDURAL CHUNK TEST</b><div id="stats">16×16 tiles per chunk · 96×48 isometric tiles</div>
+<div id="tools"><button id="gridBtn" aria-pressed="true">Tile outlines: on</button><button id="chunkBtn" aria-pressed="true">Chunk outlines: on</button><button id="anchorBtn" aria-pressed="true">Player anchor: on</button></div></div>
+<div id="mapwrap"><canvas id="map" width="100" height="100"></canvas><div id="loc">CHUNK VIEW</div></div>
+<div id="help">WASD / arrows or joystick · Gold outline = chunk · Fine lines = 1×1 tiles</div>
 <div id="joy"><div id="knob"></div></div>
 <script>
 'use strict';
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),map=document.getElementById('map'),mctx=map.getContext('2d');
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const map=document.getElementById('map'),mctx=map.getContext('2d');
 let W=0,H=0,dpr=1,last=0;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-const CHUNK=16,OVERWORLD_ID='ashen_meadow',spawn={wx:0,wy:-12.8};
-function hashWorldSeed(value){let h=2166136261;for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function seededRandom(seed){let state=seed>>>0;return()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
-function hash2(x,y){let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295}
-let seed=hashWorldSeed('ashen-meadow:ashen_meadow:1'),tiles=new Map(),resources=[],chunks=new Set();
-function ensureOverworldArea(wx,wy){
- const cx0=Math.floor(wx/CHUNK),cy0=Math.floor(wy/CHUNK),active=new Set();
- for(let cx=cx0-1;cx<=cx0+1;cx++)for(let cy=cy0-1;cy<=cy0+1;cy++){
-  const key=cx+','+cy;active.add(key);if(chunks.has(key))continue;
-  const rand=seededRandom(hashWorldSeed(seed+':'+key));
-  for(let lx=0;lx<CHUNK;lx++)for(let ly=0;ly<CHUNK;ly++){const x=cx*CHUNK+lx,y=cy*CHUNK+ly;const path=Math.abs(x-y*.15)<1.35||Math.abs(y)<1.2||(Math.abs(y+14)<1.2&&Math.abs(x)<2.5);tiles.set(x+','+y,{path,ground:rand()})}
-  for(let i=0;i<5;i++){const rx=cx*CHUNK+1+rand()*(CHUNK-2),ry=cy*CHUNK+1+rand()*(CHUNK-2),kind=rand()<.56?'tree':'rock',id=(kind==='tree'?'wood:':'ore:')+cx+':'+cy+':'+i;if(Math.hypot(rx-spawn.wx,ry-spawn.wy)<2.6)continue;resources.push({wx:rx,wy:ry,kind,id,colRad:kind==='tree'?.38:.32,scale:.9+rand()*.35})}
-  chunks.add(key)
- }
- for(const key of tiles.keys()){const v=key.split(',').map(Number);if(!active.has(Math.floor(v[0]/CHUNK)+','+Math.floor(v[1]/CHUNK)))tiles.delete(key)}
- resources=resources.filter(n=>active.has(Math.floor(n.wx/CHUNK)+','+Math.floor(n.wy/CHUNK)));chunks=active;
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const TILE_W=96,TILE_H=48,CHUNK=16;
+const player={wx:0,wy:-12.8};
+let showTiles=true,showChunks=true,showAnchor=true;
+const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v]];
+for(const [id,label,get,set] of buttons){const b=document.getElementById(id);b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',String(get()));b.textContent=label+': '+(get()?'on':'off')}}
+function hash(x,y,s=0){let n=Math.imul((x|0)+s,374761393)+Math.imul((y|0)-s,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
+function screen(wx,wy){return{x:W/2+((wx-player.wx)-(wy-player.wy))*TILE_W/2,y:H*.43+((wx-player.wx)+(wy-player.wy))*TILE_H/2}}
+function tileInfo(x,y){const n=hash(x,y,17),path=Math.abs(x-y*.15)<1.35||Math.abs(y)<1.2||(Math.abs(y+14)<1.2&&Math.abs(x)<2.5);return{path,n}}
+function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
+ ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
+ const n=info.n;ctx.fillStyle=info.path?(n>.5?'#a99068':'#97805f'):(n>.5?'#526d43':'#465f3a');ctx.fill();
+ if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
+ if(!info.path&&hash(x,y,42)>.965){ctx.fillStyle='#789052';ctx.beginPath();ctx.ellipse(cx+(n-.5)*20,cy-4,4,2,-.3,0,Math.PI*2);ctx.fill()}
 }
-let player={wx:spawn.wx,wy:spawn.wy,dir:2,moving:false},keys=new Set(),stick={x:0,y:0,down:false};
-let showGrid=false,showAnchor=true,showSprite=false;
-const gridBtn=document.getElementById('gridBtn'),anchorBtn=document.getElementById('anchorBtn'),spriteBtn=document.getElementById('spriteBtn');
-function toggleButton(btn,on,label){btn.setAttribute('aria-pressed',String(on));btn.textContent=label+': '+(on?'on':'off')}
-gridBtn.onclick=()=>{showGrid=!showGrid;toggleButton(gridBtn,showGrid,'Grid')};
-anchorBtn.onclick=()=>{showAnchor=!showAnchor;toggleButton(anchorBtn,showAnchor,'Anchor')};
-spriteBtn.onclick=()=>{showSprite=!showSprite;toggleButton(spriteBtn,showSprite,'Sprite')};
-const actorSprite=new Image();actorSprite.src='assets/female_actor_mannequin.png';
-const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-
+function drawResource(x,y,type){const p=screen(x,y),n=hash(x,y,93);
+ if(type==='tree'){ctx.fillStyle='#51412d';ctx.fillRect(p.x-2,p.y-12,4,13);ctx.fillStyle=n>.5?'#31563a':'#3d6843';ctx.beginPath();ctx.arc(p.x,p.y-19,10+n*4,0,Math.PI*2);ctx.arc(p.x-7,p.y-15,8,0,Math.PI*2);ctx.arc(p.x+7,p.y-15,8,0,Math.PI*2);ctx.fill()}
+ else{ctx.fillStyle='#777b70';ctx.beginPath();ctx.moveTo(p.x-7,p.y);ctx.lineTo(p.x-4,p.y-8);ctx.lineTo(p.x+3,p.y-10);ctx.lineTo(p.x+8,p.y-2);ctx.lineTo(p.x+6,p.y);ctx.closePath();ctx.fill()}
+}
+function drawChunk(cx,cy){const pts=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]].map(([x,y])=>screen(x,y));
+ ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.strokeStyle='#ffd66e';ctx.lineWidth=4;ctx.stroke();
+ const c=screen(cx*CHUNK+CHUNK/2,cy*CHUNK+CHUNK/2);ctx.fillStyle='#ffe39a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('CHUNK '+cx+','+cy,c.x,c.y)
+}
+function drawMap(){mctx.fillStyle='#263323';mctx.fillRect(0,0,100,100);const cx=Math.floor(player.wx/CHUNK),cy=Math.floor(player.wy/CHUNK);mctx.strokeStyle='#f5d47e';mctx.lineWidth=2;mctx.strokeRect(50+(cx-Math.floor(player.wx/CHUNK))*5,50+(cy-Math.floor(player.wy/CHUNK))*5,5,5);mctx.fillStyle='#ffdf70';mctx.beginPath();mctx.arc(50,50,3,0,Math.PI*2);mctx.fill()}
+function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
+ const minX=Math.floor(player.wx)-22,maxX=Math.floor(player.wx)+22,minY=Math.floor(player.wy)-22,maxY=Math.floor(player.wy)+22;
+ // Draw all visible 1x1 tiles. The generator is deterministic: each world coordinate
+ // always produces the same ground and details, independent of render order.
+ const minSum=minX+minY,maxSum=maxX+maxY;
+ for(let sum=minSum;sum<=maxSum;sum++)for(let x=minX;x<=maxX;x++){const y=sum-x;if(y<minY||y>maxY)continue;const p=screen(x,y);if(p.x<-60||p.x>W+60||p.y<-60||p.y>H+60)continue;drawTile(x,y)}
+ // Sparse procedural resources, also generated from stable world coordinates.
+ for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const n=hash(x,y,71);if(n>.988)drawResource(x,y,n>.994?'tree':'rock')}
+ if(showChunks){const c0x=Math.floor(minX/CHUNK),c1x=Math.floor(maxX/CHUNK),c0y=Math.floor(minY/CHUNK),c1y=Math.floor(maxY/CHUNK);for(let cx=c0x;cx<=c1x;cx++)for(let cy=c0y;cy<=c1y;cy++)drawChunk(cx,cy)}
+ if(showAnchor){const p=screen(player.wx,player.wy);ctx.strokeStyle='#ffdf70';ctx.fillStyle='#ffdf70';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x-12,p.y);ctx.lineTo(p.x+12,p.y);ctx.moveTo(p.x,p.y-12);ctx.lineTo(p.x,p.y+12);ctx.stroke()}
+ drawMap();
+}
+const keys=new Set(),stick={x:0,y:0,down:false},joy=document.getElementById('joy'),knob=document.getElementById('knob');
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-
-function input(){let x=stick.x,y=stick.y;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;if(keys.has('w')||keys.has('arrowup'))y-=1;if(keys.has('s')||keys.has('arrowdown'))y+=1;const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}return{x,y,active:len>.08}}
-function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)'}
+function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+dx*k+'px)';knob.style.top='calc(50% + '+dy*k+'px)'}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});
 joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
-function releaseStick(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%'}
-joy.addEventListener('pointerup',releaseStick);joy.addEventListener('pointercancel',releaseStick);joy.addEventListener('lostpointercapture',releaseStick);
-function worldToScreen(wx,wy){return{x:W/2+(wx-player.wx-wy+player.wy)*48,y:H*.42+((wx-player.wx)+(wy-player.wy))*24}}
-// This page intentionally uses no sprite sheets or image assets. Terrain, paths,
- // plants, trees and rocks are drawn from seeded procedural parameters.
-function tileColor(x,y,path){
- const n=envHash(x,y,13);
- if(path)return n>.72?'#b49a70':n>.35?'#a88d65':'#9b815d';
- return n>.82?'#526d43':n>.55?'#49643c':n>.25?'#405a36':'#3a5332';
-}
-function drawGround(x,y,path){
- const q=worldToScreen(x,y),cx=Math.round(q.x),cy=Math.round(q.y);
- ctx.beginPath();ctx.moveTo(cx,cy-24);ctx.lineTo(cx+48,cy);ctx.lineTo(cx,cy+24);ctx.lineTo(cx-48,cy);ctx.closePath();
- ctx.fillStyle=tileColor(x,y,path);ctx.fill();
- ctx.strokeStyle=showGrid?'#e9dfbd88':(path?'#d1b48622':'#a9c18a18');ctx.lineWidth=showGrid?1:1;ctx.stroke();
- if(showGrid){ctx.fillStyle='#fff2c8aa';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText(x+','+y,cx,cy+3)}
- const detail=envHash(x,y,29);
- if(!path&&detail>.66){ctx.fillStyle='#82975a55';ctx.beginPath();ctx.ellipse(cx+(detail-.8)*30,cy-3,3,1.5,-.4,0,Math.PI*2);ctx.fill()}
- if(path&&detail>.72){ctx.fillStyle='#d8c39a55';ctx.beginPath();ctx.arc(cx+(detail-.8)*28,cy,1.5,0,Math.PI*2);ctx.fill()}
-}
-function drawChunkGrid(){
- const minX=Math.floor((player.wx-22)/CHUNK),maxX=Math.floor((player.wx+22)/CHUNK);
- const minY=Math.floor((player.wy-22)/CHUNK),maxY=Math.floor((player.wy+22)/CHUNK);
- ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#ffe08a';ctx.fillStyle='#ffe08a';ctx.font='bold 12px monospace';ctx.textAlign='center';
- for(let cx=minX;cx<=maxX;cx++)for(let cy=minY;cy<=maxY;cy++){
-  const corners=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]];
-  const pts=corners.map(([x,y])=>worldToScreen(x,y));
-  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.stroke();
-  const center=worldToScreen(cx*CHUNK+CHUNK/2,cy*CHUNK+CHUNK/2);
-  ctx.fillText('CHUNK '+cx+','+cy,center.x,center.y);
- }
- ctx.restore();
-}
-function drawPlant(x,y,variant=0){
- const q=worldToScreen(x,y),v=envHash(x,y,variant+131),h=5+v*7;
- ctx.strokeStyle=v>.5?'#a4b86a':'#829d55';ctx.lineWidth=1.5;ctx.lineCap='round';
- for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.65;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(a)*h,q.y+Math.sin(a)*h);ctx.stroke()}
-}
-function drawTree(x,y,scale=1){
- const q=worldToScreen(x,y),v=envHash(x,y,211),r=9+v*5;
- ctx.fillStyle='#302d25';ctx.fillRect(q.x-2*scale,q.y-13*scale,4*scale,14*scale);
- ctx.fillStyle=v>.5?'#35583a':'#416744';ctx.beginPath();ctx.arc(q.x,q.y-18*scale,r*scale,0,Math.PI*2);ctx.arc(q.x-r*.65*scale,q.y-14*scale,r*.72*scale,0,Math.PI*2);ctx.arc(q.x+r*.65*scale,q.y-14*scale,r*.72*scale,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#8da96a55';ctx.beginPath();ctx.arc(q.x-r*.25*scale,q.y-23*scale,r*.35*scale,0,Math.PI*2);ctx.fill();
-}
-function drawRock(x,y,scale=1){
- const q=worldToScreen(x,y),v=envHash(x,y,307),r=4+v*5;
- ctx.fillStyle=v>.5?'#77796e':'#656b66';ctx.beginPath();ctx.moveTo(q.x-r*scale,q.y);ctx.lineTo(q.x-r*.55*scale,q.y-r*.8*scale);ctx.lineTo(q.x+r*.25*scale,q.y-r*scale);ctx.lineTo(q.x+r*scale,q.y-r*.25*scale);ctx.lineTo(q.x+r*.75*scale,q.y);ctx.closePath();ctx.fill();
- ctx.strokeStyle='#b4b8a055';ctx.lineWidth=1;ctx.stroke();
-}
-function drawMinimap(){mctx.clearRect(0,0,104,104);mctx.fillStyle='#1a2019';mctx.fillRect(0,0,104,104);const sc=2.05;for(const n of resources){const x=52+((n.wx-player.wx)-(n.wy-player.wy))*sc,y=52+((n.wx-player.wx)+(n.wy-player.wy))*sc*.5;if(x>2&&x<102&&y>2&&y<102){mctx.fillStyle=n.kind==='tree'?'#56804a':'#a49a8b';mctx.fillRect(x-1.5,y-1.5,3,3)}}mctx.fillStyle='#ff594a';mctx.beginPath();mctx.arc(52,52,3,0,Math.PI*2);mctx.fill()}
-function render(){
- ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
- ensureOverworldArea(player.wx,player.wy);
- const tx=Math.floor(player.wx),ty=Math.floor(player.wy),decor=[];
- for(let sum=tx+ty-34;sum<=tx+ty+34;sum++)for(let a=tx-17;a<=tx+17;a++){
-  const b=sum-a;if(b<ty-17||b>ty+17)continue;
-  const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-100||q.y>H+100)continue;
-  const cell=tiles.get(a+','+b)||{path:false};drawGround(a,b,cell.path);
-  if(!cell.path&&envHash(a,b,41)>.94)decor.push({x:a,y:b,type:'plant'});
-  if(!cell.path&&envHash(a,b,97)>.988)decor.push({x:a,y:b,type:'tree'});
- }
- const list=[];
- for(const d of decor){const q=worldToScreen(d.x,d.y);list.push({y:q.y,fn:()=>d.type==='tree'?drawTree(d.x,d.y,.85):drawPlant(d.x,d.y)})}
- for(const n of resources){const q=worldToScreen(n.wx,n.wy);list.push({y:q.y,fn:()=>n.kind==='tree'?drawTree(n.wx,n.wy,n.scale):drawRock(n.wx,n.wy,n.scale)})}
- list.sort((a,b)=>a.y-b.y);list.forEach(o=>o.fn());
- if(showGrid)drawChunkGrid();
- // No player sprite: the camera follows the logical spawn/movement position,
- // leaving the generated landscape unobstructed for visual inspection.
- drawMinimap();
-}
-let velX=0,velY=0;const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14;function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;const v=input(),mag=Math.hypot(v.x,v.y),nx=mag>.001?v.x/mag:0,ny=mag>.001?v.y/mag:0,speed=mag>.14?Math.pow((mag-.14)/.86,.82)*.72+.28:0,blend=Math.min(1,(mag>.14?ACCEL_RATE:DECEL_RATE)*dt);velX+=(nx*speed*MAX_SPEED-velX)*blend;velY+=(ny*speed*MAX_SPEED-velY)*blend;const moving=Math.hypot(velX,velY)>14;player.moving=moving;if(moving){if(mag>.14)player.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;const dx=velX*dt,dy=velY*dt;player.wx+=(dx/96)+(dy/48);player.wy+=(dy/48)-(dx/96)}else{velX=velY=0}render();requestAnimationFrame(frame)}
+function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%'}
+joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
+let vx=0,vy=0;function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let x=stick.x,y=stick.y;if(keys.has('a')||keys.has('arrowleft'))x--;if(keys.has('d')||keys.has('arrowright'))x++;if(keys.has('w')||keys.has('arrowup'))y--;if(keys.has('s')||keys.has('arrowdown'))y++;const mag=Math.hypot(x,y),nx=mag>.001?x/mag:0,ny=mag>.001?y/mag:0,blend=Math.min(1,(mag>.1?11.5:14)*dt);vx+=(nx*(mag>.1?245:0)-vx)*blend;vy+=(ny*(mag>.1?245:0)-vy)*blend;player.wx+=(vx*dt/96)+(vy*dt/48);player.wy+=(vy*dt/48)-(vx*dt/96);render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
