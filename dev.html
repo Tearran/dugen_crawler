@@ -6,20 +6,18 @@
 #top strong{letter-spacing:1px;font-size:12px}#stats{font-size:11px;color:#d8c49b;margin-top:3px}
 #mapwrap{position:fixed;right:10px;top:calc(env(safe-area-inset-top,8px) + 8px);z-index:3;text-align:center}#map{width:104px;height:104px;border-radius:50%;border:2px solid #c4a76b;background:#141219e8;display:block}#loc{font-size:9px;font-weight:800;letter-spacing:1px;background:#17151be8;border-radius:10px;padding:2px 8px;margin-top:3px}
 #help{position:fixed;left:10px;bottom:10px;background:#17151bd9;border:1px solid #8f774966;border-radius:9px;padding:6px 9px;font-size:10px;color:#d8c49b;pointer-events:none}
-#pad{position:fixed;right:16px;bottom:16px;display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:42px 42px 42px;gap:3px;z-index:4}
-#pad button{border:1px solid #b99b62aa;border-radius:10px;background:#211d26d9;color:#f3e4c3;font-size:18px;touch-action:none}#pad button:active{background:#6a512e}
-@media(min-width:700px){#pad{opacity:.55}#help{font-size:11px}}
+#joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);width:134px;height:134px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);box-shadow:0 5px 20px #0009;touch-action:none;z-index:10}
+#knob{position:absolute;left:39px;top:39px;width:52px;height:52px;border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);box-shadow:0 3px 10px #000b;pointer-events:none}
+
+
+#joy{width:164px;height:164px;bottom:calc(env(safe-area-inset-bottom) + 18px)}
+#knob{left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
 </style></head><body>
 <canvas id="game"></canvas>
 <div id="top"><strong>ASHEN MEADOW · OVERWORLD TEST</strong><div id="stats">Loading atlas · 16×16 chunks · 2:1 isometric · 96×48 tiles</div></div>
 <div id="mapwrap"><canvas id="map" width="104" height="104"></canvas><div id="loc">ASHEN MEADOW</div></div>
 <div id="help">WASD / arrows to move · Touch controls on mobile · Seeded 16×16 chunks</div>
-<div id="pad">
-<button data-dir="up" style="grid-column:2;grid-row:1">▲</button>
-<button data-dir="left" style="grid-column:1;grid-row:2">◀</button>
-<button data-dir="down" style="grid-column:2;grid-row:2">▼</button>
-<button data-dir="right" style="grid-column:3;grid-row:2">▶</button>
-</div>
+<div id="joy"><div id="knob"></div></div>
 <script>
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),map=document.getElementById('map'),mctx=map.getContext('2d');
@@ -42,12 +40,18 @@ function ensureOverworldArea(wx,wy){
  for(const key of tiles.keys()){const v=key.split(',').map(Number);if(!active.has(Math.floor(v[0]/CHUNK)+','+Math.floor(v[1]/CHUNK)))tiles.delete(key)}
  resources=resources.filter(n=>active.has(Math.floor(n.wx/CHUNK)+','+Math.floor(n.wy/CHUNK)));chunks=active;
 }
-let player={wx:spawn.wx,wy:spawn.wy,dir:2,moving:false},keys=new Set(),touch=new Set();
+let player={wx:spawn.wx,wy:spawn.wy,dir:2,moving:false},keys=new Set(),stick={x:0,y:0,down:false};
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');
 const dirCols=[2,1,0,7,6,5,4,3];
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 document.querySelectorAll('#pad button').forEach(b=>{const d=b.dataset.dir,down=e=>{e.preventDefault();touch.add(d)},up=e=>{e.preventDefault();touch.delete(d)};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
-function input(){let x=0,y=0;if(keys.has('a')||keys.has('arrowleft')||touch.has('left'))x--;if(keys.has('d')||keys.has('arrowright')||touch.has('right'))x++;if(keys.has('w')||keys.has('arrowup')||touch.has('up'))y--;if(keys.has('s')||keys.has('arrowdown')||touch.has('down'))y++;const len=Math.hypot(x,y)||1;return{x:x/len,y:y/len,active:!!(x||y)}}
+function input(){let x=stick.x,y=stick.y;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;if(keys.has('w')||keys.has('arrowup'))y-=1;if(keys.has('s')||keys.has('arrowdown'))y+=1;const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}return{x,y,active:len>.08}}
+function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)'}
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});
+joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
+function releaseStick(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%'}
+joy.addEventListener('pointerup',releaseStick);joy.addEventListener('pointercancel',releaseStick);joy.addEventListener('lostpointercapture',releaseStick);
 function worldToScreen(wx,wy){return{x:W/2+(wx-player.wx-wy+player.wy)*48,y:H*.42+((wx-player.wx)+(wy-player.wy))*24}}
 const atlas=new Image();atlas.src='assets/overworld.webp';const actor=new Image();actor.src='assets/female_actor_mannequin.png';let atlasReady=false;
 atlas.onload=()=>{atlasReady=true;document.getElementById('stats').textContent='Atlas ready · 16×16 chunks · 2:1 isometric · 96×48 tiles'};atlas.onerror=()=>document.getElementById('stats').textContent='ERROR: assets/overworld.webp did not load';
