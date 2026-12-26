@@ -48,12 +48,12 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
  const n=info.n;ctx.fillStyle=info.path?(n>.5?'#a99068':'#97805f'):(n>.5?'#526d43':'#465f3a');ctx.fill();
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
- if(!info.path&&hash(x,y,42)>.965){ctx.fillStyle='#789052';ctx.beginPath();ctx.ellipse(cx+(n-.5)*20,cy-4,4,2,-.3,0,Math.PI*2);ctx.fill()}
+
 }
 function drawResource(x,y,type){
  const p=screen(x,y),n=hash(x,y,93),pixelsPerFoot=16;
  if(type==='tree'){
-  // Procedural tree sizes: 8–12 ft tall, measured from the ground anchor.
+  // Trees: 8–12 ft tall, measured from the ground anchor.
   const height=(8+Math.floor(hash(x,y,94)*5))*pixelsPerFoot;
   const crownW=height*.62,trunkH=height*.30,trunkW=Math.max(5,height*.055);
   ctx.fillStyle='#51412d';
@@ -64,8 +64,17 @@ function drawResource(x,y,type){
   ctx.ellipse(p.x-crownW*.22,p.y-height*.58,crownW*.31,height*.19,0,0,Math.PI*2);
   ctx.ellipse(p.x+crownW*.22,p.y-height*.58,crownW*.31,height*.19,0,0,Math.PI*2);
   ctx.fill();
+ }else if(type==='bush'){
+  // Bushes: low, broad shrubs, about 2–3 ft tall.
+  const height=(2+hash(x,y,97))*pixelsPerFoot,width=height*(1.5+hash(x,y,98)*.45);
+  ctx.fillStyle=n>.5?'#426b43':'#557849';
+  ctx.beginPath();
+  ctx.ellipse(p.x,p.y-height*.42,width*.48,height*.42,0,0,Math.PI*2);
+  ctx.ellipse(p.x-width*.24,p.y-height*.30,width*.30,height*.30,0,0,Math.PI*2);
+  ctx.ellipse(p.x+width*.24,p.y-height*.30,width*.30,height*.30,0,0,Math.PI*2);
+  ctx.fill();
  }else{
-  // Procedural rocks: 1–2 ft high, resting on the ground anchor.
+  // Rocks: 1–2 ft high, resting on the ground anchor.
   const height=(1+hash(x,y,95))*pixelsPerFoot,width=height*(1.35+hash(x,y,96)*.45);
   ctx.fillStyle='#777b70';
   ctx.beginPath();
@@ -90,7 +99,7 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
  const minSum=minX+minY,maxSum=maxX+maxY;
  for(let sum=minSum;sum<=maxSum;sum++)for(let x=minX;x<=maxX;x++){const y=sum-x;if(y<minY||y>maxY)continue;const p=screen(x,y);if(p.x<-60||p.x>W+60||p.y<-60||p.y>H+60)continue;drawTile(x,y)}
  // Sparse procedural resources, also generated from stable world coordinates.
- for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const n=hash(x,y,71);if(n>.988)drawResource(x,y,n>.994?'tree':'rock')}
+ for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const n=hash(x,y,71);if(n>.992)drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock')}
  if(showChunks){const c0x=Math.floor(minX/CHUNK),c1x=Math.floor(maxX/CHUNK),c0y=Math.floor(minY/CHUNK),c1y=Math.floor(maxY/CHUNK);for(let cx=c0x;cx<=c1x;cx++)for(let cy=c0y;cy<=c1y;cy++)drawChunk(cx,cy)}
  const playerPoint=screen(player.wx,player.wy);
  if(showSprite&&actorSheet.complete&&actorSheet.naturalWidth>0){const col=directionColumns[player.dir],row=player.moving?1+(Math.floor(performance.now()/150)%4):0;const rowName=['idle','walk_a','walk_b','walk_c','walk_d'][row];const frame=actorFrames[rowName+'_col_'+col];if(frame){ctx.imageSmoothingEnabled=true;const spriteW=112,spriteH=112;ctx.drawImage(actorSheet,frame.x,frame.y,frame.width,frame.height,playerPoint.x-spriteW/2,playerPoint.y-spriteH,spriteW,spriteH);ctx.imageSmoothingEnabled=true}}
