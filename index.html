@@ -192,8 +192,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .merchant-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid #67543c88;border-radius:7px;background:linear-gradient(90deg,#302a2b,#211e23);}
 .merchant-item-name{font-size:13px;font-weight:800;color:#f0e2c4;}
 .merchant-item-meta{font-size:10px;color:#aa9a7c;margin-top:3px;}
-.merchant-details{grid-column:1/-1;padding:8px 10px;border-top:1px solid #8b754755;color:#d7c6a2;font-size:11px;line-height:1.45;white-space:pre-line;}
-.merchant-actions button.details{background:#292632;border-color:#81728e;color:#e2d5ee;}
+.merchant-details{margin-top:5px;color:#d7c6a2;font-size:10px;line-height:1.4;white-space:pre-line;}
 .merchant-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 .merchant-actions button{min-height:36px;padding:0 10px;border-radius:6px;border:1px solid #a58a58;background:#2c2925;color:#f1dfb9;font-size:10px;font-weight:800;}
 .merchant-actions button.sell{background:linear-gradient(180deg,#66502d,#382a1b);border-color:#d0ad69;}
@@ -1881,11 +1880,6 @@ function merchantItemDetails(item){
   if(item.desc)lines.push(item.desc);
   return lines.length?lines.join('\\n'):'No additional stats.';
 }
-function toggleMerchantDetails(row,item){
-  const existing=row.querySelector('.merchant-details');
-  if(existing){existing.remove();return;}
-  const panel=document.createElement('div');panel.className='merchant-details';panel.textContent=merchantItemDetails(item);row.appendChild(panel);
-}
 function openMerchantTrade(traderId='bram'){
   const trader=MERCHANTS[traderId];if(!trader){showToast('Trader unavailable');return;}
   const dialog=$('quest-dialog'),list=$('merchant-list'),actions=$('quest-dialog-actions'),tabs=$('merchant-tabs');
@@ -1908,14 +1902,13 @@ function openMerchantTrade(traderId='bram'){
         const row=document.createElement('div');row.className='merchant-row';
         const info=document.createElement('div'),name=document.createElement('div'),meta=document.createElement('div');
         name.className='merchant-item-name';name.textContent=stock.icon+' '+stock.name;
-        meta.className='merchant-item-meta';meta.textContent=stockEntry.description||'FOR SALE';info.append(name,meta);
+        meta.className='merchant-item-meta';meta.textContent=stockEntry.description||'FOR SALE';
+        const details=document.createElement('div');details.className='merchant-details';details.textContent=merchantItemDetails(stock);
+        info.append(name,meta,details);
         const controls=document.createElement('div');controls.className='merchant-actions';
         const buy=document.createElement('button');buy.className='sell';buy.textContent='BUY · '+stock.buyPrice+' COINS';
         buy.addEventListener('click',()=>{if(p.coins<stock.buyPrice){showToast('Not enough Coins');sfx.ui();return;}if(!addItemToBag(stock.id,1)){showToast('Bag full · make room before buying');sfx.ui();return;}p.coins-=stock.buyPrice;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Bought '+stock.name);sfx.ui('equip');refresh();});
-        controls.appendChild(buy);
-        const details=document.createElement('button');details.className='details';details.textContent='DETAILS';
-        details.addEventListener('click',()=>toggleMerchantDetails(row,stock));
-        controls.appendChild(details);row.append(info,controls);list.appendChild(row);
+        controls.appendChild(buy);row.append(info,controls);list.appendChild(row);
       });
       if(!list.children.length){const empty=document.createElement('div');empty.className='merchant-item-meta';empty.textContent='Nothing available to buy.';list.appendChild(empty);}
     }else{
@@ -1930,12 +1923,11 @@ function openMerchantTrade(traderId='bram'){
         name.className='merchant-item-name';name.textContent=item.icon+' '+item.name+(entry.qty>1?' ×'+entry.qty:'');
         meta.className='merchant-item-meta';meta.textContent=item.category==='equipment'?'EQUIPMENT':item.category==='material'?'MATERIAL':item.category==='consumable'?'CONSUMABLE':'ITEM';info.append(name,meta);
         const price=merchantSellPrice(item);
+        const details=document.createElement('div');details.className='merchant-details';details.textContent=merchantItemDetails(item);
+        info.appendChild(details);
         if(price>0){const controls=document.createElement('div');controls.className='merchant-actions';const sell=document.createElement('button');sell.className='sell';sell.textContent='SELL · '+price+' COINS';
           sell.addEventListener('click',()=>{if(!bagSlots[index]||bagSlots[index].itemId!==item.id)return;bagSlots[index].qty--;if(bagSlots[index].qty<=0)bagSlots[index]=null;syncRoadsideQuestProgress();syncAlchemyQuestProgress();p.coins+=price;saveGameState();syncHudBars();renderGearAndInventory();renderCrafting();showToast('Sold '+item.name);sfx.ui('equip');refresh();});
-          controls.appendChild(sell);
-          const details=document.createElement('button');details.className='details';details.textContent='DETAILS';
-          details.addEventListener('click',()=>toggleMerchantDetails(row,item));
-          controls.appendChild(details);row.append(info,controls);
+          controls.appendChild(sell);row.append(info,controls);
         }else{const unavailable=document.createElement('div');unavailable.className='merchant-item-meta';unavailable.textContent='NOT ACCEPTED';row.append(info,unavailable);}
         list.appendChild(row);
       });
