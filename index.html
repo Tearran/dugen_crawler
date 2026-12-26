@@ -192,7 +192,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .merchant-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid #67543c88;border-radius:7px;background:linear-gradient(90deg,#302a2b,#211e23);}
 .merchant-item-name{font-size:13px;font-weight:800;color:#f0e2c4;}
 .merchant-item-meta{font-size:10px;color:#aa9a7c;margin-top:3px;}
-.merchant-details{margin-top:5px;color:#d7c6a2;font-size:10px;line-height:1.4;white-space:pre-line;}
+.merchant-details{margin-top:5px;color:#d7c6a2;font-size:10px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;}
 .merchant-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 .merchant-actions button{min-height:36px;padding:0 10px;border-radius:6px;border:1px solid #a58a58;background:#2c2925;color:#f1dfb9;font-size:10px;font-weight:800;}
 .merchant-actions button.sell{background:linear-gradient(180deg,#66502d,#382a1b);border-color:#d0ad69;}
@@ -1878,7 +1878,7 @@ function merchantItemDetails(item){
   if(Number.isFinite(item.sellPrice))lines.push('SELL VALUE · '+item.sellPrice+' coins');
   if(Number.isFinite(item.buyPrice))lines.push('BUY PRICE · '+item.buyPrice+' coins');
   if(item.desc)lines.push(item.desc);
-  return lines.length?lines.join('\\n'):'No additional stats.';
+  return lines.length?lines.join(' · '):'No additional stats.';
 }
 function openMerchantTrade(traderId='bram'){
   const trader=MERCHANTS[traderId];if(!trader){showToast('Trader unavailable');return;}
