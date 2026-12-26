@@ -14,7 +14,7 @@
 #knob{left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
 </style></head><body>
 <canvas id="game"></canvas>
-<div id="top"><strong>ASHEN MEADOW · OVERWORLD TEST</strong><div id="stats">Loading atlas · 16×16 chunks · 2:1 isometric · 96×48 tiles</div></div>
+<div id="top"><strong>ASHEN MEADOW · OVERWORLD TEST</strong><div id="stats">Procedural terrain · no sprites · 16×16 chunks · 2:1 isometric</div></div>
 <div id="mapwrap"><canvas id="map" width="104" height="104"></canvas><div id="loc">ASHEN MEADOW</div></div>
 <div id="help">WASD / arrows to move · Touch controls on mobile · Seeded 16×16 chunks</div>
 <div id="joy"><div id="knob"></div></div>
@@ -42,10 +42,10 @@ function ensureOverworldArea(wx,wy){
 }
 let player={wx:spawn.wx,wy:spawn.wy,dir:2,moving:false},keys=new Set(),stick={x:0,y:0,down:false};
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
-const dirCols=[6,7,0,1,2,3,4,5];
+
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-document.querySelectorAll('#pad button').forEach(b=>{const d=b.dataset.dir,down=e=>{e.preventDefault();touch.add(d)},up=e=>{e.preventDefault();touch.delete(d)};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
+
 function input(){let x=stick.x,y=stick.y;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;if(keys.has('w')||keys.has('arrowup'))y-=1;if(keys.has('s')||keys.has('arrowdown'))y+=1;const len=Math.hypot(x,y);if(len>1){x/=len;y/=len}return{x,y,active:len>.08}}
 function updateStick(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=(r.width-64)/2,l=Math.hypot(dx,dy),k=l>m?m/l:1;stick.x=dx*k/m;stick.y=dy*k/m;knob.style.left='calc(50% + '+(dx*k)+'px)';knob.style.top='calc(50% + '+(dy*k)+'px)'}
 joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(e.pointerId);stick.down=true;updateStick(e)});
@@ -53,20 +53,58 @@ joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
 function releaseStick(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%'}
 joy.addEventListener('pointerup',releaseStick);joy.addEventListener('pointercancel',releaseStick);joy.addEventListener('lostpointercapture',releaseStick);
 function worldToScreen(wx,wy){return{x:W/2+(wx-player.wx-wy+player.wy)*48,y:H*.42+((wx-player.wx)+(wy-player.wy))*24}}
-const atlas=new Image();atlas.src='assets/overworld.webp';const actor=new Image();actor.src='assets/female_actor_mannequin.png';let atlasReady=false;
-atlas.onload=()=>{atlasReady=true;document.getElementById('stats').textContent='Atlas ready · 16×16 chunks · 2:1 isometric · 96×48 tiles'};atlas.onerror=()=>document.getElementById('stats').textContent='ERROR: assets/overworld.webp did not load';
-const tileBounds=new Map();
-function bounds(index){if(tileBounds.has(index))return tileBounds.get(index);if(!atlasReady)return{x:0,y:0,w:128,h:128};const sx=(index%8)*128,sy=Math.floor(index/8)*128,c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(atlas,sx,sy,128,128,0,0,128,128);const d=g.getImageData(0,0,128,128).data;let x0=128,y0=128,x1=-1,y1=-1;for(let y=0;y<128;y++)for(let x=0;x<128;x++)if(d[(y*128+x)*4+3]>8){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}const b=x1<0?{x:0,y:0,w:128,h:128}:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};tileBounds.set(index,b);return b}
-function drawCell(name,x,y,w=96,h=48){if(!atlasReady)return;const m=/r(\d+)_c(\d+)/.exec(name);if(!m)return;const row=+m[1]-1,col=+m[2]-1,index=row*8+col,b=bounds(index);ctx.drawImage(atlas,col*128+b.x,row*128+b.y,b.w,b.h,x,y,w,h)}
-function envHash(x,y,s){return hash2(x*31+s,y*11+s*3)}
-let groups={open_area:'overworld_r1_c1',path_area:'overworld_r2_c6',overlays:['overworld_r3_c6','overworld_r3_c7']};
-try{const saved=JSON.parse(localStorage.getItem('sanctum-shared-ground-tile-groups-v2')||'null');if(saved){groups.open_area=Array.isArray(saved.open_area)?saved.open_area[0]:saved.open_area||groups.open_area;groups.path_area=Array.isArray(saved.path_area)?saved.path_area[0]:saved.path_area||groups.path_area;groups.overlays=Array.isArray(saved.overlays)?saved.overlays:groups.overlays}}catch(e){}
-function drawDecoration(name,x,y,height){const m=/r(\d+)_c(\d+)/.exec(name);if(!m||!atlasReady)return;const index=(+m[1]-1)*8+(+m[2]-1),b=bounds(index),w=height*b.w/b.h;ctx.drawImage(atlas,(+m[2]-1)*128+b.x,(+m[1]-1)*128+b.y,b.w,b.h,x-w/2,y+24-height,w,height)}
-function drawPlayer(){if(!actor.complete||!actor.naturalWidth){const q=worldToScreen(player.wx,player.wy);ctx.fillStyle='#e6c67c';ctx.beginPath();ctx.arc(q.x,q.y-20,9,0,Math.PI*2);ctx.fill();return}const col=dirCols[player.dir],row=player.moving?1+Math.floor(performance.now()/150)%4:0,q=worldToScreen(player.wx,player.wy);ctx.drawImage(actor,col*128,row*128,128,128,q.x-40,q.y-78,80,80)}
+// This page intentionally uses no sprite sheets or image assets. Terrain, paths,
+ // plants, trees and rocks are drawn from seeded procedural parameters.
+function tileColor(x,y,path){
+ const n=envHash(x,y,13);
+ if(path)return n>.72?'#b49a70':n>.35?'#a88d65':'#9b815d';
+ return n>.82?'#526d43':n>.55?'#49643c':n>.25?'#405a36':'#3a5332';
+}
+function drawGround(x,y,path){
+ const q=worldToScreen(x,y),cx=Math.round(q.x),cy=Math.round(q.y);
+ ctx.beginPath();ctx.moveTo(cx,cy-24);ctx.lineTo(cx+48,cy);ctx.lineTo(cx,cy+24);ctx.lineTo(cx-48,cy);ctx.closePath();
+ ctx.fillStyle=tileColor(x,y,path);ctx.fill();
+ ctx.strokeStyle=path?'#d1b48622':'#a9c18a18';ctx.lineWidth=1;ctx.stroke();
+ const detail=envHash(x,y,29);
+ if(!path&&detail>.66){ctx.fillStyle='#82975a55';ctx.beginPath();ctx.ellipse(cx+(detail-.8)*30,cy-3,3,1.5,-.4,0,Math.PI*2);ctx.fill()}
+ if(path&&detail>.72){ctx.fillStyle='#d8c39a55';ctx.beginPath();ctx.arc(cx+(detail-.8)*28,cy,1.5,0,Math.PI*2);ctx.fill()}
+}
+function drawPlant(x,y,variant=0){
+ const q=worldToScreen(x,y),v=envHash(x,y,variant+131),h=5+v*7;
+ ctx.strokeStyle=v>.5?'#a4b86a':'#829d55';ctx.lineWidth=1.5;ctx.lineCap='round';
+ for(let i=0;i<3;i++){const a=-Math.PI/2+(i-1)*.65;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(a)*h,q.y+Math.sin(a)*h);ctx.stroke()}
+}
+function drawTree(x,y,scale=1){
+ const q=worldToScreen(x,y),v=envHash(x,y,211),r=9+v*5;
+ ctx.fillStyle='#302d25';ctx.fillRect(q.x-2*scale,q.y-13*scale,4*scale,14*scale);
+ ctx.fillStyle=v>.5?'#35583a':'#416744';ctx.beginPath();ctx.arc(q.x,q.y-18*scale,r*scale,0,Math.PI*2);ctx.arc(q.x-r*.65*scale,q.y-14*scale,r*.72*scale,0,Math.PI*2);ctx.arc(q.x+r*.65*scale,q.y-14*scale,r*.72*scale,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#8da96a55';ctx.beginPath();ctx.arc(q.x-r*.25*scale,q.y-23*scale,r*.35*scale,0,Math.PI*2);ctx.fill();
+}
+function drawRock(x,y,scale=1){
+ const q=worldToScreen(x,y),v=envHash(x,y,307),r=4+v*5;
+ ctx.fillStyle=v>.5?'#77796e':'#656b66';ctx.beginPath();ctx.moveTo(q.x-r*scale,q.y);ctx.lineTo(q.x-r*.55*scale,q.y-r*.8*scale);ctx.lineTo(q.x+r*.25*scale,q.y-r*scale);ctx.lineTo(q.x+r*scale,q.y-r*.25*scale);ctx.lineTo(q.x+r*.75*scale,q.y);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#b4b8a055';ctx.lineWidth=1;ctx.stroke();
+}
 function drawMinimap(){mctx.clearRect(0,0,104,104);mctx.fillStyle='#1a2019';mctx.fillRect(0,0,104,104);const sc=2.05;for(const n of resources){const x=52+((n.wx-player.wx)-(n.wy-player.wy))*sc,y=52+((n.wx-player.wx)+(n.wy-player.wy))*sc*.5;if(x>2&&x<102&&y>2&&y<102){mctx.fillStyle=n.kind==='tree'?'#56804a':'#a49a8b';mctx.fillRect(x-1.5,y-1.5,3,3)}}mctx.fillStyle='#ff594a';mctx.beginPath();mctx.arc(52,52,3,0,Math.PI*2);mctx.fill()}
-function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#1d241c';ctx.fillRect(0,0,W,H);ensureOverworldArea(player.wx,player.wy);const tx=Math.floor(player.wx),ty=Math.floor(player.wy),decor=[];
- for(let sum=tx+ty-34;sum<=tx+ty+34;sum++)for(let a=tx-17;a<=tx+17;a++){const b=sum-a;if(b<ty-17||b>ty+17)continue;const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-100||q.y>H+100)continue;const cell=tiles.get(a+','+b)||{path:false};drawCell(cell.path?groups.path_area:groups.open_area,Math.round(q.x-48),Math.round(q.y-24));if(groups.overlays.length&&envHash(a,b,67)>.62){const oi=Math.min(groups.overlays.length-1,Math.floor(envHash(a,b,71)*groups.overlays.length));drawCell(groups.overlays[oi],Math.round(q.x-48),Math.round(q.y-24))}if(!cell.path&&envHash(a,b,41)>.94){const name=envHash(a,b,43)>.5?'overworld_r6_c1':'overworld_r6_c4';decor.push({x:q.x,y:q.y,name,height:38})}if(!cell.path&&envHash(a,b,97)>.988){const pick=Math.floor(envHash(a,b,101)*8)+1;decor.push({x:q.x,y:q.y,name:'overworld_r5_c'+pick,height:72})}}
- const list=decor.map(d=>({y:d.y,fn:()=>drawDecoration(d.name,d.x,d.y,d.height)}));for(const n of resources){const q=worldToScreen(n.wx,n.wy),name=n.kind==='tree'?'overworld_r5_c'+(1+Math.floor(envHash(n.wx|0,n.wy|0,5)*8)):'overworld_r6_c'+(1+Math.floor(envHash(n.wx|0,n.wy|0,7)*8));list.push({y:q.y,fn:()=>drawDecoration(name,q.x,q.y,n.kind==='tree'?78:42)})}const pq=worldToScreen(player.wx,player.wy);list.push({y:pq.y,fn:drawPlayer});list.sort((a,b)=>a.y-b.y);list.forEach(o=>o.fn());drawMinimap()}
+function render(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
+ ensureOverworldArea(player.wx,player.wy);
+ const tx=Math.floor(player.wx),ty=Math.floor(player.wy),decor=[];
+ for(let sum=tx+ty-34;sum<=tx+ty+34;sum++)for(let a=tx-17;a<=tx+17;a++){
+  const b=sum-a;if(b<ty-17||b>ty+17)continue;
+  const q=worldToScreen(a,b);if(q.x<-80||q.x>W+80||q.y<-100||q.y>H+100)continue;
+  const cell=tiles.get(a+','+b)||{path:false};drawGround(a,b,cell.path);
+  if(!cell.path&&envHash(a,b,41)>.94)decor.push({x:a,y:b,type:'plant'});
+  if(!cell.path&&envHash(a,b,97)>.988)decor.push({x:a,y:b,type:'tree'});
+ }
+ const list=[];
+ for(const d of decor){const q=worldToScreen(d.x,d.y);list.push({y:q.y,fn:()=>d.type==='tree'?drawTree(d.x,d.y,.85):drawPlant(d.x,d.y)})}
+ for(const n of resources){const q=worldToScreen(n.wx,n.wy);list.push({y:q.y,fn:()=>n.kind==='tree'?drawTree(n.wx,n.wy,n.scale):drawRock(n.wx,n.wy,n.scale)})}
+ list.sort((a,b)=>a.y-b.y);list.forEach(o=>o.fn());
+ // No player sprite: the camera follows the logical spawn/movement position,
+ // leaving the generated landscape unobstructed for visual inspection.
+ drawMinimap();
+}
 let velX=0,velY=0;const MAX_SPEED=245,ACCEL_RATE=11.5,DECEL_RATE=14;function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;const v=input(),mag=Math.hypot(v.x,v.y),nx=mag>.001?v.x/mag:0,ny=mag>.001?v.y/mag:0,speed=mag>.14?Math.pow((mag-.14)/.86,.82)*.72+.28:0,blend=Math.min(1,(mag>.14?ACCEL_RATE:DECEL_RATE)*dt);velX+=(nx*speed*MAX_SPEED-velX)*blend;velY+=(ny*speed*MAX_SPEED-velY)*blend;const moving=Math.hypot(velX,velY)>14;player.moving=moving;if(moving){if(mag>.14)player.dir=(Math.round(Math.atan2(ny,nx)/(Math.PI/4))+8)%8;const dx=velX*dt,dy=velY*dt;player.wx+=(dx/96)+(dy/48);player.wy+=(dy/48)-(dx/96)}else{velX=velY=0}render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
