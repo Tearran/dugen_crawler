@@ -40,7 +40,14 @@ function ensureOverworldArea(wx,wy){
  for(const key of tiles.keys()){const v=key.split(',').map(Number);if(!active.has(Math.floor(v[0]/CHUNK)+','+Math.floor(v[1]/CHUNK)))tiles.delete(key)}
  resources=resources.filter(n=>active.has(Math.floor(n.wx/CHUNK)+','+Math.floor(n.wy/CHUNK)));chunks=active;
 }
-let player={wx:spawn.wx,wy:spawn.wy,dir:2,moving:false},keys=new Set(),stick={x:0,y:0,down:false};\nlet showGrid=false,showAnchor=true,showSprite=false;\nconst gridBtn=document.getElementById('gridBtn'),anchorBtn=document.getElementById('anchorBtn'),spriteBtn=document.getElementById('spriteBtn');\nfunction toggleButton(btn,on,label){btn.setAttribute('aria-pressed',String(on));btn.textContent=label+': '+(on?'on':'off')}\ngridBtn.onclick=()=>{showGrid=!showGrid;toggleButton(gridBtn,showGrid,'Grid')};\nanchorBtn.onclick=()=>{showAnchor=!showAnchor;toggleButton(anchorBtn,showAnchor,'Anchor')};\nspriteBtn.onclick=()=>{showSprite=!showSprite;toggleButton(spriteBtn,showSprite,'Sprite')};\nconst actorSprite=new Image();actorSprite.src='assets/female_actor_mannequin.png';
+let player={wx:spawn.wx,wy:spawn.wy,dir:2,moving:false},keys=new Set(),stick={x:0,y:0,down:false};
+let showGrid=false,showAnchor=true,showSprite=false;
+const gridBtn=document.getElementById('gridBtn'),anchorBtn=document.getElementById('anchorBtn'),spriteBtn=document.getElementById('spriteBtn');
+function toggleButton(btn,on,label){btn.setAttribute('aria-pressed',String(on));btn.textContent=label+': '+(on?'on':'off')}
+gridBtn.onclick=()=>{showGrid=!showGrid;toggleButton(gridBtn,showGrid,'Grid')};
+anchorBtn.onclick=()=>{showAnchor=!showAnchor;toggleButton(anchorBtn,showAnchor,'Anchor')};
+spriteBtn.onclick=()=>{showSprite=!showSprite;toggleButton(spriteBtn,showSprite,'Sprite')};
+const actorSprite=new Image();actorSprite.src='assets/female_actor_mannequin.png';
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');
 
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);e.preventDefault()}});
@@ -64,10 +71,24 @@ function drawGround(x,y,path){
  const q=worldToScreen(x,y),cx=Math.round(q.x),cy=Math.round(q.y);
  ctx.beginPath();ctx.moveTo(cx,cy-24);ctx.lineTo(cx+48,cy);ctx.lineTo(cx,cy+24);ctx.lineTo(cx-48,cy);ctx.closePath();
  ctx.fillStyle=tileColor(x,y,path);ctx.fill();
- ctx.strokeStyle=showGrid?'#e9dfbd99':(path?'#d1b48622':'#a9c18a18');ctx.lineWidth=showGrid?1.25:1;ctx.stroke();\n if(showGrid){ctx.fillStyle='#fff2c8aa';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText(x+','+y,cx,cy+3)}
+ ctx.strokeStyle=showGrid?'#e9dfbd88':(path?'#d1b48622':'#a9c18a18');ctx.lineWidth=showGrid?1:1;ctx.stroke();
+ if(showGrid){ctx.fillStyle='#fff2c8aa';ctx.font='8px monospace';ctx.textAlign='center';ctx.fillText(x+','+y,cx,cy+3)}
  const detail=envHash(x,y,29);
  if(!path&&detail>.66){ctx.fillStyle='#82975a55';ctx.beginPath();ctx.ellipse(cx+(detail-.8)*30,cy-3,3,1.5,-.4,0,Math.PI*2);ctx.fill()}
  if(path&&detail>.72){ctx.fillStyle='#d8c39a55';ctx.beginPath();ctx.arc(cx+(detail-.8)*28,cy,1.5,0,Math.PI*2);ctx.fill()}
+}
+function drawChunkGrid(){
+ const minX=Math.floor((player.wx-22)/CHUNK),maxX=Math.floor((player.wx+22)/CHUNK);
+ const minY=Math.floor((player.wy-22)/CHUNK),maxY=Math.floor((player.wy+22)/CHUNK);
+ ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#ffe08a';ctx.fillStyle='#ffe08a';ctx.font='bold 12px monospace';ctx.textAlign='center';
+ for(let cx=minX;cx<=maxX;cx++)for(let cy=minY;cy<=maxY;cy++){
+  const corners=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]];
+  const pts=corners.map(([x,y])=>worldToScreen(x,y));
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.stroke();
+  const center=worldToScreen(cx*CHUNK+CHUNK/2,cy*CHUNK+CHUNK/2);
+  ctx.fillText('CHUNK '+cx+','+cy,center.x,center.y);
+ }
+ ctx.restore();
 }
 function drawPlant(x,y,variant=0){
  const q=worldToScreen(x,y),v=envHash(x,y,variant+131),h=5+v*7;
@@ -101,6 +122,7 @@ function render(){
  for(const d of decor){const q=worldToScreen(d.x,d.y);list.push({y:q.y,fn:()=>d.type==='tree'?drawTree(d.x,d.y,.85):drawPlant(d.x,d.y)})}
  for(const n of resources){const q=worldToScreen(n.wx,n.wy);list.push({y:q.y,fn:()=>n.kind==='tree'?drawTree(n.wx,n.wy,n.scale):drawRock(n.wx,n.wy,n.scale)})}
  list.sort((a,b)=>a.y-b.y);list.forEach(o=>o.fn());
+ if(showGrid)drawChunkGrid();
  // No player sprite: the camera follows the logical spawn/movement position,
  // leaving the generated landscape unobstructed for visual inspection.
  drawMinimap();
