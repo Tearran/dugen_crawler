@@ -17,7 +17,7 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
 </style></head>
 <body>
 <canvas id="game"></canvas>
-<div id="top"><b>PROCEDURAL CHUNK TEST</b><div id="stats">16×16 tiles per chunk · 96×48 isometric tiles</div>
+<div id="top"><b>PROCEDURAL CHUNK TEST</b><div id="stats">16×16 tiles per chunk · 64×32 isometric tiles</div>
 <div id="tools"><button id="gridBtn" aria-pressed="true">Tile outlines: on</button><button id="chunkBtn" aria-pressed="true">Chunk outlines: on</button><button id="anchorBtn" aria-pressed="true">Player anchor: on</button><button id="spriteBtn" aria-pressed="true">Player sprite: on</button></div></div>
 <div id="mapwrap"><canvas id="map" width="100" height="100"></canvas><div id="loc">CHUNK VIEW</div></div>
 <div id="help">WASD / arrows or joystick · Gold outline = chunk · Fine lines = 1×1 tiles</div>
@@ -29,7 +29,7 @@ const map=document.getElementById('map'),mctx=map.getContext('2d');
 let W=0,H=0,dpr=1,last=0;
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
-const TILE_W=96,TILE_H=48,CHUNK=16;
+const TILE_W=64,TILE_H=32,CHUNK=16;
 const player={wx:0,wy:-12.8,dir:0,moving:false};
 let showTiles=true,showChunks=true,showAnchor=true,showSprite=true;
 const directionColumns=[6,7,0,1,2,3,4,5];
@@ -60,7 +60,7 @@ function drawChunk(cx,cy){const pts=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK]
 }
 function drawMap(){mctx.fillStyle='#263323';mctx.fillRect(0,0,100,100);const cx=Math.floor(player.wx/CHUNK),cy=Math.floor(player.wy/CHUNK);mctx.strokeStyle='#f5d47e';mctx.lineWidth=2;mctx.strokeRect(50+(cx-Math.floor(player.wx/CHUNK))*5,50+(cy-Math.floor(player.wy/CHUNK))*5,5,5);mctx.fillStyle='#ffdf70';mctx.beginPath();mctx.arc(50,50,3,0,Math.PI*2);mctx.fill()}
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
- const minX=Math.floor(player.wx)-22,maxX=Math.floor(player.wx)+22,minY=Math.floor(player.wy)-22,maxY=Math.floor(player.wy)+22;
+ const minX=Math.floor(player.wx)-44,maxX=Math.floor(player.wx)+44,minY=Math.floor(player.wy)-44,maxY=Math.floor(player.wy)+44;
  // Draw all visible 1x1 tiles. The generator is deterministic: each world coordinate
  // always produces the same ground and details, independent of render order.
  const minSum=minX+minY,maxSum=maxX+maxY;
@@ -81,6 +81,6 @@ joy.addEventListener('pointerdown',e=>{e.preventDefault();joy.setPointerCapture(
 joy.addEventListener('pointermove',e=>{if(stick.down)updateStick(e)});
 function release(){stick.down=false;stick.x=stick.y=0;knob.style.left='50%';knob.style.top='50%'}
 joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release);joy.addEventListener('lostpointercapture',release);
-let vx=0,vy=0;function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let x=stick.x,y=stick.y;if(keys.has('a')||keys.has('arrowleft'))x--;if(keys.has('d')||keys.has('arrowright'))x++;if(keys.has('w')||keys.has('arrowup'))y--;if(keys.has('s')||keys.has('arrowdown'))y++;const mag=Math.hypot(x,y),nx=mag>.001?x/mag:0,ny=mag>.001?y/mag:0,blend=Math.min(1,(mag>.1?11.5:14)*dt);vx+=(nx*(mag>.1?245:0)-vx)*blend;vy+=(ny*(mag>.1?245:0)-vy)*blend;player.moving=Math.hypot(vx,vy)>14;if(player.moving){const sx=vx-vy,sy=(vx+vy)*.5;player.dir=(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8}player.wx+=(vx*dt/96)+(vy*dt/48);player.wy+=(vy*dt/48)-(vx*dt/96);render();requestAnimationFrame(frame)}
+let vx=0,vy=0;function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;let x=stick.x,y=stick.y;if(keys.has('a')||keys.has('arrowleft'))x--;if(keys.has('d')||keys.has('arrowright'))x++;if(keys.has('w')||keys.has('arrowup'))y--;if(keys.has('s')||keys.has('arrowdown'))y++;const mag=Math.hypot(x,y),nx=mag>.001?x/mag:0,ny=mag>.001?y/mag:0,blend=Math.min(1,(mag>.1?11.5:14)*dt);vx+=(nx*(mag>.1?245:0)-vx)*blend;vy+=(ny*(mag>.1?245:0)-vy)*blend;player.moving=Math.hypot(vx,vy)>14;if(player.moving){const sx=vx-vy,sy=(vx+vy)*.5;player.dir=(Math.round(Math.atan2(sy,sx)/(Math.PI/4))+8)%8}player.wx+=(vx*dt/TILE_W)+(vy*dt/TILE_H);player.wy+=(vy*dt/TILE_H)-(vx*dt/TILE_W);render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 </script></body></html>
