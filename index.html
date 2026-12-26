@@ -1063,7 +1063,7 @@ const ITEMS={
   ash_greatsword:{id:'ash_greatsword',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:24,name:'Ash Greatsword',slot:'weapon',stackable:false,maxStack:1,icon:'⚔️',atk:8,bladeCol:'#cbd5e1',desc:'+8 ATK · Crusader steel.'},
   ember_flail:{id:'ember_flail',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:30,name:'Cinder Mace',slot:'weapon',stackable:false,maxStack:1,icon:'🔨',atk:11,bladeCol:'#e38b47',desc:'+11 ATK · Forge mace.'},
   wraps:{id:'wraps',combatUnlockXp:0,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:2,sellPrice:1,name:'Wraps',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:1,atk:1,hpBonus:1,overlay:'wraps',desc:'+1 ATK, +1 DEF, +1 MAX HP'},
-  warden_plate:{id:'warden_plate',combatUnlockXp:300,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:44,sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:2,atk:12,hpBonus:20,trimCol:'#d4b46a',overlay:'monk',desc:'+12 ATK, +2 DEF, +20 MAX HP · Agile combat monk robes.'},
+  warden_plate:{id:'warden_plate',combatUnlockXp:0,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:false,sellPrice:22,name:'Monk Robes',slot:'armor',stackable:false,maxStack:1,icon:'🥋',def:2,atk:12,hpBonus:20,trimCol:'#d4b46a',overlay:'monk',desc:'+12 ATK, +2 DEF, +20 MAX HP · Agile combat monk robes.'},
   sanctum_plate:{id:'sanctum_plate',combatUnlockXp:600,category:'equipment',equippable:true,salvageable:true,sellable:true,buyable:true,buyPrice:64,sellPrice:32,name:'Sanctum Aegis',slot:'armor',stackable:false,maxStack:1,icon:'🛡️',def:12,atk:2,hpBonus:20,trimCol:'#315b3a',overlay:'plate',desc:'+12 DEF, +2 ATK, +20 MAX HP · Silver plate with forest-green accents.'},
   ember_lantern:{id:'ember_lantern',category:'equipment',equippable:true,salvageable:true,sellable:true,sellPrice:16,name:'Ash Lantern',slot:'relic',stackable:false,maxStack:1,icon:'🏮',atk:2,def:2,bladeCol:'#ffb347',desc:'+2 ATK, +2 DEF · Guiding flame.'},
   crimson_draught:{id:'crimson_draught',category:'consumable',usable:true,sellable:true,buyable:true,buyPrice:10,sellPrice:5,name:'Lesser Healing Potion',progressionTier:'normal',type:'consumable',stackable:true,maxStack:10,icon:'🧪',healPercent:0.5,desc:'Instantly restores 50% of maximum HP.'},
@@ -1396,17 +1396,18 @@ const ENEMY_LOOT={
   ]}
 };
 function rollEquipmentDrop(enemy,depth){
-  // Combat equipment enters the loot pool only after Combat is discovered;
-  // individual armor pieces become eligible at their progression thresholds.
+  // Combat equipment enters the loot pool only after Combat is discovered.
   if(!hasProgressionDiscovery('combat'))return null;
   if(!enemy.isElite&&!enemy.isBoss)return null;
+  // The first Crypt Warden guarantees the Monk Robes as a milestone reward.
+  if(enemy.isBoss&&depth===5)return 'warden_plate';
   const pool=(depth<5
-    ?['iron_bascinet','ash_greatsword','warden_plate']
+    ?['iron_bascinet','ash_greatsword']
     :depth<10
       ?['sanctum_crown','ember_flail','sanctum_plate']
       :['sanctum_crown','ember_flail','sanctum_plate','warden_edge']).filter(isCombatItemUnlocked);
   if(!enemy.isBoss&&Math.random()>=0.40)return null;
-  return pool[Math.floor(Math.random()*pool.length)];
+  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
 }
 function rollEnemyLoot(enemy,depth=DungeonManager.depth){
   const table=enemy.isBoss?ENEMY_LOOT.boss:enemy.isElite?ENEMY_LOOT.elite:ENEMY_LOOT.normal;
