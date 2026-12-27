@@ -70,6 +70,43 @@ function drawForestSprite(row,index,dx,dy,dw,dh){
  return drawAtlasSprite(forestSheet,rect,dx,dy,dw,dh,1344,768);
 }
 
+// Forest atlas uses its own manifest because each row has a different cell layout.
+const forestSheet=new Image();
+let forestSprites={};
+forestSheet.src='assets/forest.png';
+fetch('assets/forest/manifest.json').then(r=>{
+ if(!r.ok)throw new Error('Forest manifest HTTP '+r.status);
+ return r.json();
+}).then(m=>{
+ for(const sprite of m.sprites||[])forestSprites[sprite.name]=sprite;
+}).catch(e=>console.warn('Forest manifest unavailable:',e));
+function drawForestSprite(name,dx,dy,dw,dh){
+ const s=forestSprites[name];
+ if(!s||!forestSheet.complete||!forestSheet.naturalWidth)return false;
+ const sx=forestSheet.naturalWidth/1344,sy=forestSheet.naturalHeight/756;
+ ctx.drawImage(forestSheet,s.x*sx,s.y*sy,s.width*sx,s.height*sy,dx,dy,dw,dh);
+ return true;
+}
+const forestGroundNames=[
+ 'ordinary_woodland_soil','dark_forest_soil','light_dry_woodland_soil',
+ 'grass_covered_woodland_floor','moss_covered_earth','leaf_covered_forest_floor',
+ 'dense_fallen_autumn_leaves','scattered_stones_on_soil','pebble_covered_woodland_earth',
+ 'exposed_tree_roots_ground','damp_dark_earth','wild_grass_patches'
+];
+const forestTreeNames=[
+ 'small_leafy_woodland_tree','medium_leafy_tree','broad_canopy_forest_tree',
+ 'tall_narrow_woodland_tree','small_evergreen','medium_evergreen','pine_tree',
+ 'dead_woodland_tree','twisted_old_tree','ancient_broad_rooted_tree'
+];
+const forestUnderstoryNames=[
+ 'small_fern','low_bush','berry_bush','young_sapling',
+ 'small_flowering_plant','woodland_grass_clump','small_mossy_plant','low_evergreen_shrub'
+];
+const forestRockNames=[
+ 'small_rock_cluster','moss_covered_boulder','medium_rock_formation',
+ 'fallen_tree_trunk','large_fallen_log','exposed_tree_stump',
+ 'large_tree_stump_with_roots','moss_covered_rock_outcrop'
+];
 const desertSheet=new Image();
 desertSheet.src='assets/desert_set.png';
 // Coordinates are measured against the 1152x864 atlas preview and scaled to
@@ -99,8 +136,7 @@ function groundSpriteFor(biome,x,y){
   return desertGround[pick];
  }
  if(biome.id==='forest'){
-  const pick=Math.floor(n*forestGround.length);
-  return forestGround[pick];
+  return forestGroundNames[Math.floor(n*forestGroundNames.length)];
  }
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
@@ -154,7 +190,7 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const groundDrawn=info.biome.id==='desert'
   ?drawAtlasSprite(desertSheet,groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
   :info.biome.id==='forest'
-   ?drawAtlasSprite(forestSheet,groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H,1344,768)
+   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
    :drawAtlasSprite(overworldSheet,overworldSprites[groundName],cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
@@ -175,10 +211,10 @@ function drawResource(x,y,type){
   const dw=sprite[2]*.78,dh=sprite[3]*.78;
   drawn=drawAtlasSprite(desertSheet,sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
  }else if(!isDesert&&tileInfo(x,y).biome.id==='forest'){
-  const idx=Math.floor(hash(x,y,94)*forestTrees.length);
-  const scale=.9+hash(x,y,96)*.16;
+  const name=forestTreeNames[Math.floor(hash(x,y,94)*forestTreeNames.length)];
+  const s=forestSprites[name],scale=.9+hash(x,y,96)*.16;
   const dw=128*scale,dh=160*scale;
-  drawn=drawForestSprite('trees',idx,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+  drawn=drawForestSprite(name,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
  }else if(!isDesert){ 
   const spriteName=type==='tree'?'overworld_r5_c1':type==='bush'?'overworld_r6_c1':'overworld_r4_c3';
   const s=overworldSprites[spriteName],scale=type==='tree'?1.18:type==='bush'?.78:.66;
