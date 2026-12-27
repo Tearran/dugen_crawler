@@ -126,9 +126,13 @@ function drawResource(x,y,type){
   ctx.fill();
  }
 }
-function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);const pts=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]].map(([x,y])=>screen(x,y));
+function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);
+ // World coordinates are tile centres. Expand half a tile on every side
+ // so the outline follows the outside edges of the 16x16 diamond tiles.
+ const x0=cx*CHUNK-.5,y0=cy*CHUNK-.5,x1=(cx+1)*CHUNK-.5,y1=(cy+1)*CHUNK-.5;
+ const pts=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>screen(x,y));
  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.strokeStyle='#ffd66e';ctx.lineWidth=4;ctx.stroke();
- const c=screen(cx*CHUNK+CHUNK/2,cy*CHUNK+CHUNK/2);ctx.fillStyle='#ffe39a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('CHUNK '+cx+','+cy+' · '+biome.id.toUpperCase(),c.x,c.y)
+ const c=screen(cx*CHUNK+CHUNK/2-.5,cy*CHUNK+CHUNK/2-.5);ctx.fillStyle='#ffe39a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('CHUNK '+cx+','+cy+' · '+biome.id.toUpperCase(),c.x,c.y)
 }
 function drawMap(){
  const cx=Math.floor(player.wx/CHUNK),
