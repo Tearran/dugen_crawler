@@ -233,8 +233,10 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
  // always produces the same ground and details, independent of render order.
  const minSum=minX+minY,maxSum=maxX+maxY;
  for(let sum=minSum;sum<=maxSum;sum++)for(let x=minX;x<=maxX;x++){const y=sum-x;if(y<minY||y>maxY)continue;const p=screen(x,y);if(p.x<-60||p.x>W+60||p.y<-60||p.y>H+60)continue;drawTile(x,y)}
- // Sparse procedural resources, also generated from stable world coordinates.
- for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){
+ // Draw resources in the same diagonal order as the ground tiles,
+ // so nearer sprites naturally overlap farther sprites.
+ for(let sum=minX+minY;sum<=maxX+maxY;sum++)for(let x=minX;x<=maxX;x++){
+   const y=sum-x;if(y<minY||y>maxY)continue;
    const biome=biomeForChunk(Math.floor(x/CHUNK),Math.floor(y/CHUNK));
    const n=hash(x,y,71);
    if(biome.id==='forest'){
