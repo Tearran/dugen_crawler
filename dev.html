@@ -34,7 +34,8 @@ const player={wx:0,wy:-12.8,dir:0,moving:false};
 let showTiles=true,showChunks=true,showAnchor=true,showSprite=true;
 // Sprite sheet columns clockwise: S, SE, E, NE, N, NW, W, SW.
 // Player dir is screen-angle order: E, SE, S, SW, W, NW, N, NE.
-const directionColumns=[2,1,0,7,6,5,4,3];\nlet actionTimer=0;
+const directionColumns=[2,1,0,7,6,5,4,3];
+let actionTimer=0;
 const actorSheet=new Image();
 let actorFrames={};
 let playerGender='female';
@@ -104,7 +105,18 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
  for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const n=hash(x,y,71);if(n>.992)drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock')}
  if(showChunks){const c0x=Math.floor(minX/CHUNK),c1x=Math.floor(maxX/CHUNK),c0y=Math.floor(minY/CHUNK),c1y=Math.floor(maxY/CHUNK);for(let cx=c0x;cx<=c1x;cx++)for(let cy=c0y;cy<=c1y;cy++)drawChunk(cx,cy)}
  const playerPoint=screen(player.wx,player.wy);
- if(showSprite&&actorSheet.complete&&actorSheet.naturalWidth>0){\n  const col=directionColumns[player.dir];\n  let rowName='idle';\n  if(actionTimer>0){\n    const progress=1-actionTimer/0.78;\n    rowName=progress<0.28?'action_windup':progress<0.58?'action':'action_recover';\n  }else if(player.moving){\n    rowName=['walk_a','walk_b','walk_c','walk_d'][Math.floor(performance.now()/150)%4];\n  }\n  const frame=actorFrames[rowName+'_col_'+col];\n  if(frame){ctx.imageSmoothingEnabled=true;const spriteW=112,spriteH=112;ctx.drawImage(actorSheet,frame.x,frame.y,frame.width,frame.height,playerPoint.x-spriteW/2,playerPoint.y-spriteH,spriteW,spriteH)}\n}
+ if(showSprite&&actorSheet.complete&&actorSheet.naturalWidth>0){
+  const col=directionColumns[player.dir];
+  let rowName='idle';
+  if(actionTimer>0){
+    const progress=1-actionTimer/0.78;
+    rowName=progress<0.28?'action_windup':progress<0.58?'action':'action_recover';
+  }else if(player.moving){
+    rowName=['walk_a','walk_b','walk_c','walk_d'][Math.floor(performance.now()/150)%4];
+  }
+  const frame=actorFrames[rowName+'_col_'+col];
+  if(frame){ctx.imageSmoothingEnabled=true;const spriteW=112,spriteH=112;ctx.drawImage(actorSheet,frame.x,frame.y,frame.width,frame.height,playerPoint.x-spriteW/2,playerPoint.y-spriteH,spriteW,spriteH)}
+}
  if(showAnchor){const p=playerPoint;ctx.strokeStyle='#ffdf70';ctx.fillStyle='#ffdf70';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x-12,p.y);ctx.lineTo(p.x+12,p.y);ctx.moveTo(p.x,p.y-12);ctx.lineTo(p.x,p.y+12);ctx.stroke()}
  drawMap();
 }
