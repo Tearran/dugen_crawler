@@ -18,7 +18,7 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
 <body>
 <canvas id="game"></canvas>
 <div id="top"><b>PROCEDURAL CHUNK TEST</b><div id="stats">16×16 tiles per chunk · 96×48 isometric tiles</div>
-<div id="tools"><button id="gridBtn" aria-pressed="true">Tile outlines: on</button><button id="chunkBtn" aria-pressed="true">Chunk outlines: on</button><button id="anchorBtn" aria-pressed="true">Player anchor: on</button><button id="spriteBtn" aria-pressed="true">Player sprite: on</button></div></div>
+<div id="tools"><button id="gridBtn" aria-pressed="true">Tile outlines: on</button><button id="chunkBtn" aria-pressed="true">Chunk outlines: on</button><button id="anchorBtn" aria-pressed="true">Player anchor: on</button><button id="spriteBtn" aria-pressed="true">Player sprite: on</button><button id="resourceLabelBtn" aria-pressed="true">Resource labels: on</button></div></div>
 <div id="mapwrap"><canvas id="map" width="100" height="100"></canvas><div id="loc">CHUNK VIEW</div></div>
 <div id="help">WASD / arrows or joystick · SPACE = action test · Gold outline = chunk</div>
 <div id="joy"><div id="knob"></div></div>
@@ -31,7 +31,7 @@ function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=inne
 addEventListener('resize',resize);resize();
 const TILE_W=96,TILE_H=48,CHUNK=16;
 const player={wx:0,wy:-12.8,dir:0,moving:false};
-let showTiles=true,showChunks=true,showAnchor=true,showSprite=true;
+let showTiles=true,showChunks=true,showAnchor=true,showSprite=true,showResourceLabels=true;
 // Sprite sheet columns clockwise: S, SE, E, NE, N, NW, W, SW.
 // Player dir is screen-angle order: E, SE, S, SW, W, NW, N, NE.
 const directionColumns=[6,7,0,1,2,3,4,5];
@@ -42,7 +42,7 @@ let playerGender='female';
 try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'female'}catch(e){}
 actorSheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor manifest HTTP '+r.status);return r.json()}).then(m=>{for(const f of m.frames||[])actorFrames[f.name]=f}).catch(e=>console.warn('Actor manifest unavailable:',e));
-const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v]];
+const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v]];
 for(const [id,label,get,set] of buttons){const b=document.getElementById(id);b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',String(get()));b.textContent=label+': '+(get()?'on':'off')}}
 function hash(x,y,s=0){let n=Math.imul((x|0)+s,374761393)+Math.imul((y|0)-s,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
 function screen(wx,wy){return{x:W/2+((wx-player.wx)-(wy-player.wy))*TILE_W/2,y:H*.43+((wx-player.wx)+(wy-player.wy))*TILE_H/2}}
@@ -124,6 +124,14 @@ function drawResource(x,y,type){
   ctx.lineTo(p.x+width*.42,p.y);
   ctx.closePath();
   ctx.fill();
+ }
+ if(showResourceLabels){
+  const label=type.toUpperCase();ctx.font='bold 10px system-ui';
+  const w=ctx.measureText(label).width+10,h=16,x=p.x-w/2,y=p.y+4;
+  ctx.fillStyle='#17151be8';ctx.fillRect(x,y,w,h);
+  ctx.strokeStyle='#e2c58d';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='#fff0cf';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(label,p.x,y+h/2);ctx.textBaseline='alphabetic';
  }
 }
 function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);
