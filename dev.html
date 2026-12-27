@@ -43,6 +43,30 @@ let playerGender='female';
 try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'female'}catch(e){}
 actorSheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor manifest HTTP '+r.status);return r.json()}).then(m=>{for(const f of m.frames||[])actorFrames[f.name]=f}).catch(e=>console.warn('Actor manifest unavailable:',e));
+
+// Overworld environment atlas: source rectangles come from its repository manifest.
+const overworldSheet=new Image();
+let overworldSprites={};
+overworldSheet.src='assets/overworld.webp';
+fetch('assets/overworld/manifest.json').then(r=>{
+ if(!r.ok)throw new Error('Overworld manifest HTTP '+r.status);
+ return r.json();
+}).then(m=>{
+ for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
+}).catch(e=>console.warn('Overworld manifest unavailable:',e));
+function drawAtlasSprite(name,dx,dy,dw,dh){
+ const s=overworldSprites[name];
+ if(!s||!overworldSheet.complete||!overworldSheet.naturalWidth)return false;
+ ctx.drawImage(overworldSheet,s.x,s.y,s.width,s.height,dx,dy,dw,dh);
+ return true;
+}
+function groundSpriteFor(biome,x,y){
+ const n=hash(x,y,31);
+ if(biome.id==='forest')return n<.55?'overworld_r1_c5':n<.82?'overworld_r3_c1':'overworld_r3_c5';
+ if(biome.id==='desert')return n<.72?'overworld_r1_c6':'overworld_r3_c3';
+ if(biome.id==='water')return 'overworld_r2_c8';
+ return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
+}
 const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v]];
 for(const [id,label,get,set] of buttons){const b=document.getElementById(id);b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',String(get()));b.textContent=label+': '+(get()?'on':'off')}}
 function hash(x,y,s=0){let n=Math.imul((x|0)+s,374761393)+Math.imul((y|0)-s,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
@@ -87,53 +111,50 @@ function tileInfo(x,y){
 }
 function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
- const n=info.n,colors=info.biome.colors;ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
+ const n=info.n,colors=info.biome.colors;
+ const groundName=groundSpriteFor(info.biome,x,y);
+ if(!drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)){
+  ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
+ }
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
 
 }
 function drawResource(x,y,type){
- const p=screen(x,y),n=hash(x,y,93),pixelsPerFoot=16;
+ const p=screen(x,y),n=hash(x,y,93);
+ // Select atlas variants deterministically so the same world always looks the same.
+ let spriteName;
  if(type==='tree'){
-  // Trees: 4–6 ft tall, scaled for the compact game world.
-  const height=(4+Math.floor(hash(x,y,94)*3))*pixelsPerFoot;
-  const crownW=height*.62,trunkH=height*.30,trunkW=Math.max(5,height*.055);
-  ctx.fillStyle='#51412d';
-  ctx.fillRect(p.x-trunkW/2,p.y-trunkH,trunkW,trunkH);
-  ctx.fillStyle=n>.5?'#31563a':'#3d6843';
-  ctx.beginPath();
-  ctx.ellipse(p.x,p.y-height*.69,crownW*.43,height*.23,0,0,Math.PI*2);
-  ctx.ellipse(p.x-crownW*.22,p.y-height*.58,crownW*.31,height*.19,0,0,Math.PI*2);
-  ctx.ellipse(p.x+crownW*.22,p.y-height*.58,crownW*.31,height*.19,0,0,Math.PI*2);
-  ctx.fill();
+  const variants=['overworld_r5_c1','overworld_r5_c3','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7'];
+  spriteName=variants[Math.floor(hash(x,y,94)*variants.length)];
  }else if(type==='bush'){
-  // Bushes: low, broad shrubs, about 2–3 ft tall.
-  const height=(2+hash(x,y,97))*pixelsPerFoot,width=height*(1.5+hash(x,y,98)*.45);
-  ctx.fillStyle=n>.5?'#426b43':'#557849';
-  ctx.beginPath();
-  ctx.ellipse(p.x,p.y-height*.42,width*.48,height*.42,0,0,Math.PI*2);
-  ctx.ellipse(p.x-width*.24,p.y-height*.30,width*.30,height*.30,0,0,Math.PI*2);
-  ctx.ellipse(p.x+width*.24,p.y-height*.30,width*.30,height*.30,0,0,Math.PI*2);
-  ctx.fill();
+  const variants=['overworld_r6_c1','overworld_r6_c2','overworld_r6_c3','overworld_r6_c4','overworld_r6_c5','overworld_r6_c8'];
+  spriteName=variants[Math.floor(hash(x,y,95)*variants.length)];
  }else{
-  // Rocks: 1–2 ft high, resting on the ground anchor.
-  const height=(1+hash(x,y,95))*pixelsPerFoot,width=height*(1.35+hash(x,y,96)*.45);
-  ctx.fillStyle='#777b70';
-  ctx.beginPath();
-  ctx.moveTo(p.x-width*.5,p.y);
-  ctx.lineTo(p.x-width*.32,p.y-height*.72);
-  ctx.lineTo(p.x+width*.12,p.y-height);
-  ctx.lineTo(p.x+width*.48,p.y-height*.35);
-  ctx.lineTo(p.x+width*.42,p.y);
-  ctx.closePath();
-  ctx.fill();
+  spriteName='overworld_r4_c3';
+ }
+ // Environmental sprites are drawn above the ground and anchored at the tile foot.
+ const scale=type==='tree'?1.18:type==='bush'?.78:.66;
+ const dw=96*scale,dh=96*scale;
+ const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+ if(!drawn){
+  // Keep a visible fallback if the atlas or manifest fails to load.
+  if(type==='tree'){
+   const height=(4+Math.floor(hash(x,y,94)*3))*16;
+   ctx.fillStyle='#51412d';ctx.fillRect(p.x-3,p.y-height*.3,6,height*.3);
+   ctx.fillStyle=n>.5?'#31563a':'#3d6843';ctx.beginPath();
+   ctx.ellipse(p.x,p.y-height*.69,height*.27,height*.23,0,0,Math.PI*2);ctx.fill();
+  }else{
+   ctx.fillStyle=type==='bush'?'#557849':'#777b70';
+   ctx.beginPath();ctx.ellipse(p.x,p.y-8,type==='bush'?15:9,8,0,0,Math.PI*2);ctx.fill();
+  }
  }
  if(showResourceLabels){
   const label=type.toUpperCase();ctx.font='bold 10px system-ui';
-  const w=ctx.measureText(label).width+10,h=16,x=p.x-w/2,y=p.y+4;
-  ctx.fillStyle='#17151be8';ctx.fillRect(x,y,w,h);
-  ctx.strokeStyle='#e2c58d';ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);
+  const w=ctx.measureText(label).width+10,h=16,lx=p.x-w/2,ly=p.y+4;
+  ctx.fillStyle='#17151be8';ctx.fillRect(lx,ly,w,h);
+  ctx.strokeStyle='#e2c58d';ctx.lineWidth=1;ctx.strokeRect(lx,ly,w,h);
   ctx.fillStyle='#fff0cf';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(label,p.x,y+h/2);ctx.textBaseline='alphabetic';
+  ctx.fillText(label,p.x,ly+h/2);ctx.textBaseline='alphabetic';
  }
 }
 function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);
