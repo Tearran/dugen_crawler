@@ -72,8 +72,15 @@ const desertRocks=[
 ];
 function drawAtlasSprite(sheet,s,dx,dy,dw,dh,baseW=1152,baseH=864){
  if(!s||!sheet.complete||!sheet.naturalWidth)return false;
- const sx=sheet.naturalWidth/baseW,sy=sheet.naturalHeight/baseH;
- ctx.drawImage(sheet,s[0]*sx,s[1]*sy,s[2]*sx,s[3]*sy,dx,dy,dw,dh);
+ // Desert sprites use coordinate arrays; the overworld manifest uses
+ // objects with source coordinates in the atlas's native pixel space.
+ if(Array.isArray(s)){
+  const sx=sheet.naturalWidth/baseW,sy=sheet.naturalHeight/baseH;
+  ctx.drawImage(sheet,s[0]*sx,s[1]*sy,s[2]*sx,s[3]*sy,dx,dy,dw,dh);
+ }else{
+  const sx=sheet.naturalWidth/1024,sy=sheet.naturalHeight/1024;
+  ctx.drawImage(sheet,s.x*sx,s.y*sy,s.width*sx,s.height*sy,dx,dy,dw,dh);
+ }
  return true;
 }
 function groundSpriteFor(biome,x,y){
