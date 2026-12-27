@@ -51,6 +51,7 @@ function screen(wx,wy){return{x:W/2+((wx-player.wx)-(wy-player.wy))*TILE_W/2,y:H
 // reads this list instead of knowing individual biome names.
 const BIOMES=[
  {id:'grassland',weight:5,colors:['#526d43','#465f3a'],resource:'land'},
+ {id:'forest',weight:2,colors:['#355b3b','#2d5034'],resource:'forest'},
  {id:'desert',weight:3,colors:['#c9ad72','#b99a60'],resource:'dry'},
  {id:'water',weight:2,colors:['#397f9b','#306f8b'],resource:'none'}
 ];
@@ -185,8 +186,8 @@ function drawMap(now){
    mctx.fillStyle=biome.colors[hash(x,y,17)>.5?0:1];mctx.fill();
 
    const n=hash(x,y,71);
-   if(n>.992){
-    const type=n>.997?'tree':n>.994?'bush':'rock';
+   if((biome.id==='forest'&&n<.8)||(biome.id!=='forest'&&biome.resource!=='none'&&n>.992)){
+    const type=biome.id==='forest'?'tree':n>.997?'tree':n>.994?'bush':'rock';
     if(type==='tree'){
      mctx.fillStyle='#294b30';mctx.beginPath();mctx.arc(p.x,p.y-1.5,2,0,Math.PI*2);mctx.fill();
      mctx.strokeStyle='#72563a';mctx.lineWidth=.7;mctx.beginPath();mctx.moveTo(p.x,p.y);mctx.lineTo(p.x,p.y+1.3);mctx.stroke();
@@ -212,7 +213,15 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
  const minSum=minX+minY,maxSum=maxX+maxY;
  for(let sum=minSum;sum<=maxSum;sum++)for(let x=minX;x<=maxX;x++){const y=sum-x;if(y<minY||y>maxY)continue;const p=screen(x,y);if(p.x<-60||p.x>W+60||p.y<-60||p.y>H+60)continue;drawTile(x,y)}
  // Sparse procedural resources, also generated from stable world coordinates.
- for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){const n=hash(x,y,71);if(n>.992)drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock')}
+ for(let x=minX;x<=maxX;x++)for(let y=minY;y<=maxY;y++){
+   const biome=biomeForChunk(Math.floor(x/CHUNK),Math.floor(y/CHUNK));
+   const n=hash(x,y,71);
+   if(biome.id==='forest'){
+    if(n<.8)drawResource(x,y,'tree');
+   }else if(n>.992&&biome.resource!=='none'){
+    drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock');
+   }
+  }
  if(showChunks){const c0x=Math.floor(minX/CHUNK),c1x=Math.floor(maxX/CHUNK),c0y=Math.floor(minY/CHUNK),c1y=Math.floor(maxY/CHUNK);for(let cx=c0x;cx<=c1x;cx++)for(let cy=c0y;cy<=c1y;cy++)drawChunk(cx,cy)}
  const playerPoint=screen(player.wx,player.wy);
  if(showSprite&&actorSheet.complete&&actorSheet.naturalWidth>0){
