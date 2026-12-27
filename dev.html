@@ -32,7 +32,9 @@ addEventListener('resize',resize);resize();
 const TILE_W=96,TILE_H=48,CHUNK=16;
 const player={wx:0,wy:-12.8,dir:0,moving:false};
 let showTiles=true,showChunks=true,showAnchor=true,showSprite=true;
-const directionColumns=[6,7,0,1,2,3,4,5];\nlet actionTimer=0;
+// Sprite sheet columns clockwise: S, SE, E, NE, N, NW, W, SW.
+// Player dir is screen-angle order: E, SE, S, SW, W, NW, N, NE.
+const directionColumns=[2,1,0,7,6,5,4,3];\nlet actionTimer=0;
 const actorSheet=new Image();
 let actorFrames={};
 let playerGender='female';
