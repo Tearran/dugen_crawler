@@ -44,7 +44,7 @@ try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'fema
 actorSheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor manifest HTTP '+r.status);return r.json()}).then(m=>{for(const f of m.frames||[])actorFrames[f.name]=f}).catch(e=>console.warn('Actor manifest unavailable:',e));
 
-// Overworld environment atlas: source rectangles come from its repository manifest.
+// Biome atlases. Desert sprites use measured transparent bounds from desert_set.png.
 const overworldSheet=new Image();
 let overworldSprites={};
 overworldSheet.src='assets/overworld.webp';
@@ -54,16 +54,35 @@ fetch('assets/overworld/manifest.json').then(r=>{
 }).then(m=>{
  for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
 }).catch(e=>console.warn('Overworld manifest unavailable:',e));
-function drawAtlasSprite(name,dx,dy,dw,dh){
- const s=overworldSprites[name];
- if(!s||!overworldSheet.complete||!overworldSheet.naturalWidth)return false;
- ctx.drawImage(overworldSheet,s.x,s.y,s.width,s.height,dx,dy,dw,dh);
+const desertSheet=new Image();
+desertSheet.src='assets/desert_set.png';
+// Coordinates are measured against the 1152x864 atlas preview and scaled to
+// the source image's natural dimensions, so a higher-resolution PNG also works.
+const desertGround=[
+ [36,87,138,79],[193,87,138,79],[350,87,138,79],[507,87,138,79],
+ [664,87,138,79],[821,87,138,79],[978,87,138,79]
+];
+const desertTrees=[
+ [54,578,72,66],[158,568,80,77],[266,557,78,87],[381,577,67,68],
+ [492,537,60,108],[597,537,63,108],[683,555,109,89],[806,541,85,103],[911,535,85,110]
+];
+const desertRocks=[
+ [44,717,110,78],[189,703,93,95],[726,717,109,79],[863,716,107,78],[999,721,112,66]
+];
+function drawAtlasSprite(sheet,s,dx,dy,dw,dh,baseW=1152,baseH=864){
+ if(!s||!sheet.complete||!sheet.naturalWidth)return false;
+ const sx=sheet.naturalWidth/baseW,sy=sheet.naturalHeight/baseH;
+ ctx.drawImage(sheet,s[0]*sx,s[1]*sy,s[2]*sx,s[3]*sy,dx,dy,dw,dh);
  return true;
 }
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
- if(biome.id==='forest')return n<.55?'overworld_r1_c5':n<.82?'overworld_r3_c1':'overworld_r3_c5';
- if(biome.id==='desert')return n<.72?'overworld_r1_c6':'overworld_r3_c3';
+ if(biome.id==='desert'){
+  const choices=[0,1,2,3,4,5,6];
+  const pick=choices[Math.floor(n*choices.length)];
+  return desertGround[pick];
+ }
+ if(biome.id==='forest')return 'overworld_r1_c5';
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
@@ -113,31 +132,33 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
  const n=info.n,colors=info.biome.colors;
  const groundName=groundSpriteFor(info.biome,x,y);
- if(!drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)){
+ const groundDrawn=info.biome.id==='desert'
+  ?drawAtlasSprite(desertSheet,groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
+  :drawAtlasSprite(overworldSheet,overworldSprites[groundName],cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H);
+ if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
 
 }
 function drawResource(x,y,type){
- const p=screen(x,y),n=hash(x,y,93);
- // Select atlas variants deterministically so the same world always looks the same.
- let spriteName;
- if(type==='tree'){
-  const variants=['overworld_r5_c1','overworld_r5_c3','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7'];
-  spriteName=variants[Math.floor(hash(x,y,94)*variants.length)];
- }else if(type==='bush'){
-  const variants=['overworld_r6_c1','overworld_r6_c2','overworld_r6_c3','overworld_r6_c4','overworld_r6_c5','overworld_r6_c8'];
-  spriteName=variants[Math.floor(hash(x,y,95)*variants.length)];
- }else{
-  spriteName='overworld_r4_c3';
+ const p=screen(x,y),n=hash(x,y,93),isDesert=tileInfo(x,y).biome.id==='desert';
+ let drawn=false;
+ if(isDesert&&type==='tree'){
+  const sprite=desertTrees[Math.floor(hash(x,y,94)*desertTrees.length)];
+  const scale=sprite[3]>95?.88:1.02;
+  const dw=sprite[2]*scale,dh=sprite[3]*scale;
+  drawn=drawAtlasSprite(desertSheet,sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+ }else if(isDesert&&type==='rock'){
+  const sprite=desertRocks[Math.floor(hash(x,y,95)*desertRocks.length)];
+  const dw=sprite[2]*.78,dh=sprite[3]*.78;
+  drawn=drawAtlasSprite(desertSheet,sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+ }else if(!isDesert){
+  const spriteName=type==='tree'?'overworld_r5_c1':type==='bush'?'overworld_r6_c1':'overworld_r4_c3';
+  const s=overworldSprites[spriteName],scale=type==='tree'?1.18:type==='bush'?.78:.66;
+  if(s)drawn=drawAtlasSprite(overworldSheet,s,p.x-48*scale,p.y-96*scale+TILE_H*.42,96*scale,96*scale);
  }
- // Environmental sprites are drawn above the ground and anchored at the tile foot.
- const scale=type==='tree'?1.18:type==='bush'?.78:.66;
- const dw=96*scale,dh=96*scale;
- const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
  if(!drawn){
-  // Keep a visible fallback if the atlas or manifest fails to load.
   if(type==='tree'){
    const height=(4+Math.floor(hash(x,y,94)*3))*16;
    ctx.fillStyle='#51412d';ctx.fillRect(p.x-3,p.y-height*.3,6,height*.3);
@@ -241,6 +262,8 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
    const n=hash(x,y,71);
    if(biome.id==='forest'){
     if(n<.45)drawResource(x,y,'tree');
+   }else if(biome.id==='desert'&&n>.978){
+    drawResource(x,y,n>.991?'rock':'tree');
    }else if(n>.992&&biome.resource!=='none'){
     drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock');
    }
