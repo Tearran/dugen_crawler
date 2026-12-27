@@ -9,8 +9,9 @@
 #top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:118px;z-index:2;background:#17151be8;border:1px solid #8f7749;border-radius:10px;padding:8px 10px;max-width:390px}
 #stats{font-size:11px;color:#e2c99a;margin-top:3px}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6px;padding:5px 9px;font:11px system-ui}button[aria-pressed=true]{background:#79613b;border-color:#e2c58d}
-#mapwrap{position:fixed;right:10px;top:10px;z-index:2;text-align:center}#map{display:block;width:100px;height:100px;border-radius:50%;clip-path:circle(50%);-webkit-clip-path:circle(50%);border:2px solid #c4a76b;background:#141219;overflow:hidden}
-#loc{font-size:9px;background:#17151be8;border-radius:8px;padding:2px 7px}
+#hud-minimap-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 66px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:11;cursor:pointer;pointer-events:auto}
+#hud-minimap{display:block;width:96px;height:96px;border-radius:50%;border:2px solid #c4a76bcc;background:#141219e8;box-shadow:0 6px 18px #000c,inset 0 0 10px #000a}
+#hud-loc-pill{background:linear-gradient(180deg,#241f2ae8,#141217f0);border:1px solid #8f774999;border-radius:999px;padding:2px 8px;font-size:8.5px;font-weight:800;letter-spacing:.7px;color:#f3e4c3;text-transform:uppercase;white-space:nowrap;box-shadow:0 3px 8px #000a}
 #help{position:fixed;left:10px;bottom:10px;background:#17151bd9;border:1px solid #8f774966;border-radius:8px;padding:6px 9px;font-size:10px;color:#e2c99a;pointer-events:none}
 #joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);touch-action:none;z-index:5}
 #knob{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #f0d18a;background:radial-gradient(circle at 35% 30%,#e2c78e,#75603e);pointer-events:none}
@@ -19,13 +20,13 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
 <canvas id="game"></canvas>
 <div id="top"><b>PROCEDURAL CHUNK TEST</b><div id="stats">16×16 tiles per chunk · 96×48 isometric tiles</div>
 <div id="tools"><button id="gridBtn" aria-pressed="true">Tile outlines: on</button><button id="chunkBtn" aria-pressed="true">Chunk outlines: on</button><button id="anchorBtn" aria-pressed="true">Player anchor: on</button><button id="spriteBtn" aria-pressed="true">Player sprite: on</button><button id="resourceLabelBtn" aria-pressed="true">Resource labels: on</button></div></div>
-<div id="mapwrap"><canvas id="map" width="100" height="100"></canvas><div id="loc">CHUNK VIEW</div></div>
+<div id="hud-minimap-wrap"><canvas id="hud-minimap" width="104" height="104"></canvas><div id="hud-loc-pill">MEADOW</div></div>
 <div id="help">WASD / arrows or joystick · SPACE = action test · Gold outline = chunk</div>
 <div id="joy"><div id="knob"></div></div>
 <script>
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const map=document.getElementById('map'),mctx=map.getContext('2d');
+const map=document.getElementById('hud-minimap'),mctx=map.getContext('2d');
 let W=0,H=0,dpr=1,last=0;
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 addEventListener('resize',resize);resize();
@@ -144,46 +145,51 @@ function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);
 }
 let lastMapDraw=0,lastMapX=NaN,lastMapY=NaN,lastMapChunk='';
 function drawMap(now){
- const currentCx=Math.floor(player.wx/CHUNK);
- const currentCy=Math.floor(player.wy/CHUNK);
+ const currentCx=Math.floor(player.wx/CHUNK),currentCy=Math.floor(player.wy/CHUNK);
  const chunkKey=currentCx+','+currentCy;
  const moved=Math.hypot(player.wx-lastMapX,player.wy-lastMapY);
  if(lastMapDraw&&now-lastMapDraw<125)return;
- if(lastMapDraw&&moved<.18&&chunkKey===lastMapChunk)return;
+ if(lastMapDraw&&moved<.12&&chunkKey===lastMapChunk)return;
  lastMapDraw=now;lastMapX=player.wx;lastMapY=player.wy;lastMapChunk=chunkKey;
 
- if(chunkKey!==drawMap.lastLabelChunk){
+ const label=document.getElementById('hud-loc-pill');
+ if(label&&chunkKey!==drawMap.lastLabelChunk){
   const biome=biomeForChunk(currentCx,currentCy);
-  document.getElementById('loc').textContent='CHUNK '+currentCx+','+currentCy+' · '+biome.id.toUpperCase();
+  label.textContent=biome.id.toUpperCase();
   drawMap.lastLabelChunk=chunkKey;
  }
 
- // Small circular 2:1 isometric view; cache biome lookups per chunk.
- const center=50,scaleX=1.9,scaleY=.95,radius=48,reach=24;
- const mapPoint=(wx,wy)=>({x:center+((wx-player.wx)-(wy-player.wy))*scaleX,y:center+((wx-player.wx)+(wy-player.wy))*scaleY});
- const biomeCache=new Map();
- const getBiome=(cx,cy)=>{const key=cx+','+cy;let v=biomeCache.get(key);if(!v){v=biomeForChunk(cx,cy);biomeCache.set(key,v)}return v};
+ // Match index.html's live radar projection: the canvas stays fixed on screen,
+ // world features are projected around the player, and the player stays centred.
+ const mw=map.width,mh=map.height,scale=2.05,centerX=mw/2,centerY=mh/2;
+ const mapPoint=(wx,wy)=>({
+  x:centerX+((wx-player.wx)-(wy-player.wy))*scale,
+  y:centerY+((wx-player.wx)+(wy-player.wy))*scale*.5
+ });
+ mctx.clearRect(0,0,mw,mh);
+ mctx.fillStyle='#1a2019';mctx.fillRect(0,0,mw,mh);
 
- mctx.clearRect(0,0,100,100);mctx.save();mctx.beginPath();mctx.arc(center,center,radius,0,Math.PI*2);mctx.clip();
- mctx.fillStyle='#182019';mctx.fillRect(0,0,100,100);
- const minX=Math.floor(player.wx)-reach,maxX=Math.ceil(player.wx)+reach;
+ // Draw the same deterministic terrain used by the main world renderer.
+ const reach=25,minX=Math.floor(player.wx)-reach,maxX=Math.ceil(player.wx)+reach;
  const minY=Math.floor(player.wy)-reach,maxY=Math.ceil(player.wy)+reach;
-
- // One coordinate pass draws terrain and any resource at that location.
  for(let sum=minX+minY;sum<=maxX+maxY;sum++){
   for(let x=minX;x<=maxX;x++){
    const y=sum-x;if(y<minY||y>maxY)continue;
-   const p=mapPoint(x,y);if(p.x<-2||p.x>102||p.y<-2||p.y>102)continue;
-   const biome=getBiome(Math.floor(x/CHUNK),Math.floor(y/CHUNK));
-   mctx.beginPath();mctx.moveTo(p.x,p.y-scaleY);mctx.lineTo(p.x+scaleX,p.y);mctx.lineTo(p.x,p.y+scaleY);mctx.lineTo(p.x-scaleX,p.y);mctx.closePath();
+   const p=mapPoint(x,y);
+   if(p.x<-2||p.x>mw+2||p.y<-2||p.y>mh+2)continue;
+   const biome=biomeForChunk(Math.floor(x/CHUNK),Math.floor(y/CHUNK));
+   mctx.beginPath();
+   mctx.moveTo(p.x,p.y-1.05);mctx.lineTo(p.x+2.05,p.y);
+   mctx.lineTo(p.x,p.y+1.05);mctx.lineTo(p.x-2.05,p.y);
+   mctx.closePath();
    mctx.fillStyle=biome.colors[hash(x,y,17)>.5?0:1];mctx.fill();
 
    const n=hash(x,y,71);
    if(n>.992){
     const type=n>.997?'tree':n>.994?'bush':'rock';
     if(type==='tree'){
-     mctx.fillStyle='#294b30';mctx.beginPath();mctx.arc(p.x,p.y-1.5,2.1,0,Math.PI*2);mctx.fill();
-     mctx.strokeStyle='#72563a';mctx.lineWidth=.8;mctx.beginPath();mctx.moveTo(p.x,p.y);mctx.lineTo(p.x,p.y+1.5);mctx.stroke();
+     mctx.fillStyle='#294b30';mctx.beginPath();mctx.arc(p.x,p.y-1.5,2,0,Math.PI*2);mctx.fill();
+     mctx.strokeStyle='#72563a';mctx.lineWidth=.7;mctx.beginPath();mctx.moveTo(p.x,p.y);mctx.lineTo(p.x,p.y+1.3);mctx.stroke();
     }else if(type==='bush'){
      mctx.fillStyle='#78a35b';mctx.beginPath();mctx.arc(p.x,p.y,1.7,0,Math.PI*2);mctx.fill();
     }else{
@@ -192,8 +198,12 @@ function drawMap(now){
    }
   }
  }
- mctx.beginPath();mctx.arc(center,center,3,0,Math.PI*2);mctx.fillStyle='#fff3c8';mctx.fill();
- mctx.strokeStyle='#392b18';mctx.lineWidth=1.2;mctx.stroke();mctx.restore();
+ // Player marker and facing indicator, matching the production radar.
+ mctx.save();mctx.translate(centerX,centerY);mctx.rotate(player.dir*Math.PI/4);
+ mctx.fillStyle='#ff695c66';mctx.beginPath();mctx.moveTo(0,0);mctx.arc(0,0,7.5,-.55,.55);mctx.closePath();mctx.fill();
+ mctx.restore();
+ mctx.beginPath();mctx.arc(centerX,centerY,2.8,0,Math.PI*2);
+ mctx.fillStyle='#ff594a';mctx.fill();mctx.strokeStyle='#fff3d1';mctx.lineWidth=.9;mctx.stroke();
 }
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
  const minX=Math.floor(player.wx)-22,maxX=Math.floor(player.wx)+22,minY=Math.floor(player.wy)-22,maxY=Math.floor(player.wy)+22;
