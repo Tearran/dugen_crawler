@@ -126,11 +126,11 @@ function drawResource(x,y,type){
   ctx.fill();
  }
 }
-function drawChunk(cx,cy){const pts=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]].map(([x,y])=>screen(x,y));
+function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);const pts=[[cx*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,cy*CHUNK],[(cx+1)*CHUNK,(cy+1)*CHUNK],[cx*CHUNK,(cy+1)*CHUNK]].map(([x,y])=>screen(x,y));
  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<4;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.strokeStyle='#ffd66e';ctx.lineWidth=4;ctx.stroke();
- const c=screen(cx*CHUNK+CHUNK/2,cy*CHUNK+CHUNK/2);ctx.fillStyle='#ffe39a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('CHUNK '+cx+','+cy,c.x,c.y)
+ const c=screen(cx*CHUNK+CHUNK/2,cy*CHUNK+CHUNK/2);ctx.fillStyle='#ffe39a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('CHUNK '+cx+','+cy+' · '+biome.id.toUpperCase(),c.x,c.y)
 }
-function drawMap(){mctx.fillStyle='#263323';mctx.fillRect(0,0,100,100);const cx=Math.floor(player.wx/CHUNK),cy=Math.floor(player.wy/CHUNK);mctx.strokeStyle='#f5d47e';mctx.lineWidth=2;mctx.strokeRect(50+(cx-Math.floor(player.wx/CHUNK))*5,50+(cy-Math.floor(player.wy/CHUNK))*5,5,5);mctx.fillStyle='#ffdf70';mctx.beginPath();mctx.arc(50,50,3,0,Math.PI*2);mctx.fill()}
+function drawMap(){const cx=Math.floor(player.wx/CHUNK),cy=Math.floor(player.wy/CHUNK),biome=biomeForChunk(cx,cy);document.getElementById('loc').textContent='CHUNK '+cx+','+cy+' · '+biome.id.toUpperCase();mctx.fillStyle='#263323';mctx.fillRect(0,0,100,100);const cx=Math.floor(player.wx/CHUNK),cy=Math.floor(player.wy/CHUNK);mctx.strokeStyle='#f5d47e';mctx.lineWidth=2;mctx.strokeRect(50+(cx-Math.floor(player.wx/CHUNK))*5,50+(cy-Math.floor(player.wy/CHUNK))*5,5,5);mctx.fillStyle='#ffdf70';mctx.beginPath();mctx.arc(50,50,3,0,Math.PI*2);mctx.fill()}
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
  const minX=Math.floor(player.wx)-22,maxX=Math.floor(player.wx)+22,minY=Math.floor(player.wy)-22,maxY=Math.floor(player.wy)+22;
  // Draw all visible 1x1 tiles. The generator is deterministic: each world coordinate
