@@ -186,7 +186,7 @@ function drawMap(now){
    mctx.fillStyle=biome.colors[hash(x,y,17)>.5?0:1];mctx.fill();
 
    const n=hash(x,y,71);
-   if((biome.id==='forest'&&n<.8)||(biome.id!=='forest'&&biome.resource!=='none'&&n>.992)){
+   if((biome.id==='forest'&&n<.45)||(biome.id!=='forest'&&biome.resource!=='none'&&n>.992)){
     const type=biome.id==='forest'?'tree':n>.997?'tree':n>.994?'bush':'rock';
     if(type==='tree'){
      mctx.fillStyle='#294b30';mctx.beginPath();mctx.arc(p.x,p.y-1.5,2,0,Math.PI*2);mctx.fill();
@@ -217,7 +217,7 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
    const biome=biomeForChunk(Math.floor(x/CHUNK),Math.floor(y/CHUNK));
    const n=hash(x,y,71);
    if(biome.id==='forest'){
-    if(n<.8)drawResource(x,y,'tree');
+    if(n<.45)drawResource(x,y,'tree');
    }else if(n>.992&&biome.resource!=='none'){
     drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock');
    }
