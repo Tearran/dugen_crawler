@@ -94,8 +94,8 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
 function drawResource(x,y,type){
  const p=screen(x,y),n=hash(x,y,93),pixelsPerFoot=16;
  if(type==='tree'){
-  // Trees: 8–12 ft tall, measured from the ground anchor.
-  const height=(8+Math.floor(hash(x,y,94)*5))*pixelsPerFoot;
+  // Trees: 4–6 ft tall, scaled for the compact game world.
+  const height=(4+Math.floor(hash(x,y,94)*3))*pixelsPerFoot;
   const crownW=height*.62,trunkH=height*.30,trunkW=Math.max(5,height*.055);
   ctx.fillStyle='#51412d';
   ctx.fillRect(p.x-trunkW/2,p.y-trunkH,trunkW,trunkH);
