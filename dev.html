@@ -55,21 +55,6 @@ fetch('assets/overworld/manifest.json').then(r=>{
  for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
 }).catch(e=>console.warn('Overworld manifest unavailable:',e));
 
-// Forest atlas: assets/forest.png, 1344x768. Source rectangles follow
-// the five authored rows; transparent padding is retained around each sprite.
-const forestSheet=new Image();
-forestSheet.src='assets/forest.png';
-const forestGround=Array.from({length:12},(_,i)=>[i*112,48,112,96]);
-const forestDetails=Array.from({length:14},(_,i)=>[i*96,164,96,112]);
-const forestUnderstory=Array.from({length:8},(_,i)=>[i*168,274,168,128]);
-const forestTrees=Array.from({length:10},(_,i)=>[i*134,394,134,210]);
-const forestRocks=Array.from({length:8},(_,i)=>[i*168,600,168,160]);
-function drawForestSprite(row,index,dx,dy,dw,dh){
- const rows={ground:forestGround,details:forestDetails,understory:forestUnderstory,trees:forestTrees,rocks:forestRocks};
- const rect=rows[row]?.[index];
- return drawAtlasSprite(forestSheet,rect,dx,dy,dw,dh,1344,768);
-}
-
 // Forest atlas uses its own manifest because each row has a different cell layout.
 const forestSheet=new Image();
 let forestSprites={};
@@ -84,7 +69,7 @@ function drawForestSprite(name,dx,dy,dw,dh){
  const s=forestSprites[name];
  if(!s||!forestSheet.complete||!forestSheet.naturalWidth)return false;
  const sx=forestSheet.naturalWidth/1344,sy=forestSheet.naturalHeight/756;
- ctx.drawImage(forestSheet,s.x*sx,s.y*sy,s.width*sx,s.height*sy,dx,dy,dw,dh);
+ ctx.drawImage(forestSheet,s.source.x*sx,s.source.y*sy,s.source.width*sx,s.source.height*sy,dx,dy,dw,dh);
  return true;
 }
 const forestGroundNames=[
@@ -211,10 +196,18 @@ function drawResource(x,y,type){
   const dw=sprite[2]*.78,dh=sprite[3]*.78;
   drawn=drawAtlasSprite(desertSheet,sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
  }else if(!isDesert&&tileInfo(x,y).biome.id==='forest'){
-  const name=forestTreeNames[Math.floor(hash(x,y,94)*forestTreeNames.length)];
-  const s=forestSprites[name],scale=.9+hash(x,y,96)*.16;
-  const dw=128*scale,dh=160*scale;
-  drawn=drawForestSprite(name,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+  const name=type==='tree'
+   ?forestTreeNames[Math.floor(hash(x,y,94)*forestTreeNames.length)]
+   :type==='bush'
+    ?forestUnderstoryNames[Math.floor(hash(x,y,95)*forestUnderstoryNames.length)]
+    :forestRockNames[Math.floor(hash(x,y,97)*forestRockNames.length)];
+  const sprite=forestSprites[name];
+  if(sprite){
+   const baseW=type==='tree'?112:type==='bush'?88:88;
+   const baseH=type==='tree'?150:type==='bush'?76:76;
+   const scale=.9+hash(x,y,96)*.16,dw=baseW*scale,dh=baseH*scale;
+   drawn=drawForestSprite(name,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+  }
  }else if(!isDesert){ 
   const spriteName=type==='tree'?'overworld_r5_c1':type==='bush'?'overworld_r6_c1':'overworld_r4_c3';
   const s=overworldSprites[spriteName],scale=type==='tree'?1.18:type==='bush'?.78:.66;
