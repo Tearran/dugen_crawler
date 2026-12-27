@@ -54,6 +54,22 @@ fetch('assets/overworld/manifest.json').then(r=>{
 }).then(m=>{
  for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
 }).catch(e=>console.warn('Overworld manifest unavailable:',e));
+
+// Forest atlas: assets/forest.png, 1344x768. Source rectangles follow
+// the five authored rows; transparent padding is retained around each sprite.
+const forestSheet=new Image();
+forestSheet.src='assets/forest.png';
+const forestGround=Array.from({length:12},(_,i)=>[i*112,48,112,96]);
+const forestDetails=Array.from({length:14},(_,i)=>[i*96,164,96,112]);
+const forestUnderstory=Array.from({length:8},(_,i)=>[i*168,274,168,128]);
+const forestTrees=Array.from({length:10},(_,i)=>[i*134,394,134,210]);
+const forestRocks=Array.from({length:8},(_,i)=>[i*168,600,168,160]);
+function drawForestSprite(row,index,dx,dy,dw,dh){
+ const rows={ground:forestGround,details:forestDetails,understory:forestUnderstory,trees:forestTrees,rocks:forestRocks};
+ const rect=rows[row]?.[index];
+ return drawAtlasSprite(forestSheet,rect,dx,dy,dw,dh,1344,768);
+}
+
 const desertSheet=new Image();
 desertSheet.src='assets/desert_set.png';
 // Coordinates are measured against the 1152x864 atlas preview and scaled to
@@ -82,7 +98,10 @@ function groundSpriteFor(biome,x,y){
   const pick=choices[Math.floor(n*choices.length)];
   return desertGround[pick];
  }
- if(biome.id==='forest')return 'overworld_r1_c5';
+ if(biome.id==='forest'){
+  const pick=Math.floor(n*forestGround.length);
+  return forestGround[pick];
+ }
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
@@ -134,7 +153,9 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const groundName=groundSpriteFor(info.biome,x,y);
  const groundDrawn=info.biome.id==='desert'
   ?drawAtlasSprite(desertSheet,groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
-  :drawAtlasSprite(overworldSheet,overworldSprites[groundName],cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H);
+  :info.biome.id==='forest'
+   ?drawAtlasSprite(forestSheet,groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H,1344,768)
+   :drawAtlasSprite(overworldSheet,overworldSprites[groundName],cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
@@ -153,7 +174,12 @@ function drawResource(x,y,type){
   const sprite=desertRocks[Math.floor(hash(x,y,95)*desertRocks.length)];
   const dw=sprite[2]*.78,dh=sprite[3]*.78;
   drawn=drawAtlasSprite(desertSheet,sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
- }else if(!isDesert){
+ }else if(!isDesert&&tileInfo(x,y).biome.id==='forest'){
+  const idx=Math.floor(hash(x,y,94)*forestTrees.length);
+  const scale=.9+hash(x,y,96)*.16;
+  const dw=128*scale,dh=160*scale;
+  drawn=drawForestSprite('trees',idx,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+ }else if(!isDesert){ 
   const spriteName=type==='tree'?'overworld_r5_c1':type==='bush'?'overworld_r6_c1':'overworld_r4_c3';
   const s=overworldSprites[spriteName],scale=type==='tree'?1.18:type==='bush'?.78:.66;
   if(s)drawn=drawAtlasSprite(overworldSheet,s,p.x-48*scale,p.y-96*scale+TILE_H*.42,96*scale,96*scale);
@@ -228,8 +254,8 @@ function drawMap(now){
    mctx.fillStyle=biome.colors[hash(x,y,17)>.5?0:1];mctx.fill();
 
    const n=hash(x,y,71);
-   if((biome.id==='forest'&&n<.45)||(biome.id!=='forest'&&biome.resource!=='none'&&n>.992)){
-    const type=biome.id==='forest'?'tree':n>.997?'tree':n>.994?'bush':'rock';
+   if((biome.id==='forest'&&n<.405)||(biome.id!=='forest'&&biome.resource!=='none'&&n>.992)){
+    const type=biome.id==='forest'?(n<.32?'tree':n<.37?'bush':'rock'):n>.997?'tree':n>.994?'bush':'rock';
     if(type==='tree'){
      mctx.fillStyle='#294b30';mctx.beginPath();mctx.arc(p.x,p.y-1.5,2,0,Math.PI*2);mctx.fill();
      mctx.strokeStyle='#72563a';mctx.lineWidth=.7;mctx.beginPath();mctx.moveTo(p.x,p.y);mctx.lineTo(p.x,p.y+1.3);mctx.stroke();
@@ -261,7 +287,9 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
    const biome=biomeForChunk(Math.floor(x/CHUNK),Math.floor(y/CHUNK));
    const n=hash(x,y,71);
    if(biome.id==='forest'){
-    if(n<.45)drawResource(x,y,'tree');
+    if(n<.32)drawResource(x,y,'tree');
+    else if(n<.37)drawResource(x,y,'bush');
+    else if(n<.405)drawResource(x,y,'rock');
    }else if(biome.id==='desert'&&n>.978){
     drawResource(x,y,n>.991?'rock':'tree');
    }else if(n>.992&&biome.resource!=='none'){
