@@ -1,0 +1,1157 @@
+{
+  "version": 2,
+  "name": "forest",
+  "source": "../forest.png",
+  "source_size": {
+    "width": 1344,
+    "height": 756
+  },
+  "coordinate_units": "pixels",
+  "layout": "Independent row strips with per-row cell dimensions.",
+  "sprites": [
+    {
+      "name": "ordinary_woodland_soil",
+      "category": "ground",
+      "row": 1,
+      "column": 1,
+      "cell": {
+        "x": 0,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 0,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "dark_forest_soil",
+      "category": "ground",
+      "row": 1,
+      "column": 2,
+      "cell": {
+        "x": 112,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 112,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "light_dry_woodland_soil",
+      "category": "ground",
+      "row": 1,
+      "column": 3,
+      "cell": {
+        "x": 224,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 224,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "grass_covered_woodland_floor",
+      "category": "ground",
+      "row": 1,
+      "column": 4,
+      "cell": {
+        "x": 336,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 336,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "moss_covered_earth",
+      "category": "ground",
+      "row": 1,
+      "column": 5,
+      "cell": {
+        "x": 448,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 448,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "leaf_covered_forest_floor",
+      "category": "ground",
+      "row": 1,
+      "column": 6,
+      "cell": {
+        "x": 560,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 560,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "dense_fallen_autumn_leaves",
+      "category": "ground",
+      "row": 1,
+      "column": 7,
+      "cell": {
+        "x": 672,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 672,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "scattered_stones_on_soil",
+      "category": "ground",
+      "row": 1,
+      "column": 8,
+      "cell": {
+        "x": 784,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 784,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "pebble_covered_woodland_earth",
+      "category": "ground",
+      "row": 1,
+      "column": 9,
+      "cell": {
+        "x": 896,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 896,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "exposed_tree_roots_ground",
+      "category": "ground",
+      "row": 1,
+      "column": 10,
+      "cell": {
+        "x": 1008,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 1008,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "damp_dark_earth",
+      "category": "ground",
+      "row": 1,
+      "column": 11,
+      "cell": {
+        "x": 1120,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 1120,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "wild_grass_patches",
+      "category": "ground",
+      "row": 1,
+      "column": 12,
+      "cell": {
+        "x": 1232,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "source": {
+        "x": 1232,
+        "y": 48,
+        "width": 112,
+        "height": 96
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "small_stones_pebbles",
+      "category": "small_details",
+      "row": 2,
+      "column": 1,
+      "cell": {
+        "x": 0,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 0,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "fallen_leaves",
+      "category": "small_details",
+      "row": 2,
+      "column": 2,
+      "cell": {
+        "x": 96,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 96,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_twigs",
+      "category": "small_details",
+      "row": 2,
+      "column": 3,
+      "cell": {
+        "x": 192,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 192,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "fallen_branches",
+      "category": "small_details",
+      "row": 2,
+      "column": 4,
+      "cell": {
+        "x": 288,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 288,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "pine_cones",
+      "category": "small_details",
+      "row": 2,
+      "column": 5,
+      "cell": {
+        "x": 384,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 384,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "acorns",
+      "category": "small_details",
+      "row": 2,
+      "column": 6,
+      "cell": {
+        "x": 480,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 480,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "mushrooms",
+      "category": "small_details",
+      "row": 2,
+      "column": 7,
+      "cell": {
+        "x": 576,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 576,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_wildflowers",
+      "category": "small_details",
+      "row": 2,
+      "column": 8,
+      "cell": {
+        "x": 672,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 672,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "fern_tips",
+      "category": "small_details",
+      "row": 2,
+      "column": 9,
+      "cell": {
+        "x": 768,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 768,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_grass_tufts",
+      "category": "small_details",
+      "row": 2,
+      "column": 10,
+      "cell": {
+        "x": 864,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 864,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "moss_patches",
+      "category": "small_details",
+      "row": 2,
+      "column": 11,
+      "cell": {
+        "x": 960,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 960,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_tree_root_details",
+      "category": "small_details",
+      "row": 2,
+      "column": 12,
+      "cell": {
+        "x": 1056,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 1056,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "fallen_bark",
+      "category": "small_details",
+      "row": 2,
+      "column": 13,
+      "cell": {
+        "x": 1152,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 1152,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "woodland_litter",
+      "category": "small_details",
+      "row": 2,
+      "column": 14,
+      "cell": {
+        "x": 1248,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "source": {
+        "x": 1248,
+        "y": 164,
+        "width": 96,
+        "height": 112
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_fern",
+      "category": "understory",
+      "row": 3,
+      "column": 1,
+      "cell": {
+        "x": 0,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 0,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "low_bush",
+      "category": "understory",
+      "row": 3,
+      "column": 2,
+      "cell": {
+        "x": 168,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 168,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "berry_bush",
+      "category": "understory",
+      "row": 3,
+      "column": 3,
+      "cell": {
+        "x": 336,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 336,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "young_sapling",
+      "category": "understory",
+      "row": 3,
+      "column": 4,
+      "cell": {
+        "x": 504,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 504,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_flowering_plant",
+      "category": "understory",
+      "row": 3,
+      "column": 5,
+      "cell": {
+        "x": 672,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 672,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "woodland_grass_clump",
+      "category": "understory",
+      "row": 3,
+      "column": 6,
+      "cell": {
+        "x": 840,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 840,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_mossy_plant",
+      "category": "understory",
+      "row": 3,
+      "column": 7,
+      "cell": {
+        "x": 1008,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 1008,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "low_evergreen_shrub",
+      "category": "understory",
+      "row": 3,
+      "column": 8,
+      "cell": {
+        "x": 1176,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "source": {
+        "x": 1176,
+        "y": 274,
+        "width": 168,
+        "height": 128
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_leafy_woodland_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 1,
+      "cell": {
+        "x": 0,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 0,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "medium_leafy_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 2,
+      "cell": {
+        "x": 134.4,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 134,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "broad_canopy_forest_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 3,
+      "cell": {
+        "x": 268.8,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 269,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "tall_narrow_woodland_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 4,
+      "cell": {
+        "x": 403.20000000000005,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 403,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_evergreen",
+      "category": "trees",
+      "row": 4,
+      "column": 5,
+      "cell": {
+        "x": 537.6,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 538,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "medium_evergreen",
+      "category": "trees",
+      "row": 4,
+      "column": 6,
+      "cell": {
+        "x": 672,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 672,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "pine_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 7,
+      "cell": {
+        "x": 806.4000000000001,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 806,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "dead_woodland_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 8,
+      "cell": {
+        "x": 940.8000000000001,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 941,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "twisted_old_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 9,
+      "cell": {
+        "x": 1075.2,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 1075,
+        "y": 394,
+        "width": 135,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "ancient_broad_rooted_tree",
+      "category": "trees",
+      "row": 4,
+      "column": 10,
+      "cell": {
+        "x": 1209.6000000000001,
+        "y": 394,
+        "width": 134.4,
+        "height": 210
+      },
+      "source": {
+        "x": 1210,
+        "y": 394,
+        "width": 134,
+        "height": 210
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "small_rock_cluster",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 1,
+      "cell": {
+        "x": 0,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 0,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "moss_covered_boulder",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 2,
+      "cell": {
+        "x": 168,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 168,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "medium_rock_formation",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 3,
+      "cell": {
+        "x": 336,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 336,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "fallen_tree_trunk",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 4,
+      "cell": {
+        "x": 504,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 504,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "large_fallen_log",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 5,
+      "cell": {
+        "x": 672,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 672,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "exposed_tree_stump",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 6,
+      "cell": {
+        "x": 840,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 840,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "large_tree_stump_with_roots",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 7,
+      "cell": {
+        "x": 1008,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 1008,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    },
+    {
+      "name": "moss_covered_rock_outcrop",
+      "category": "rocks_and_large_objects",
+      "row": 5,
+      "column": 8,
+      "cell": {
+        "x": 1176,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "source": {
+        "x": 1176,
+        "y": 600,
+        "width": 168,
+        "height": 156
+      },
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      }
+    }
+  ]
+}
