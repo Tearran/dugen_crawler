@@ -9,7 +9,7 @@
 #top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:118px;z-index:2;background:#17151be8;border:1px solid #8f7749;border-radius:10px;padding:8px 10px;max-width:390px}
 #stats{font-size:11px;color:#e2c99a;margin-top:3px}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6px;padding:5px 9px;font:11px system-ui}button[aria-pressed=true]{background:#79613b;border-color:#e2c58d}
-#mapwrap{position:fixed;right:10px;top:10px;z-index:2;text-align:center}#map{width:100px;height:100px;border-radius:50%;border:2px solid #c4a76b;background:#141219}
+#mapwrap{position:fixed;right:10px;top:10px;z-index:2;text-align:center}#map{width:100px;height:100px;border-radius:10px;border:2px solid #c4a76b;background:#141219}
 #loc{font-size:9px;background:#17151be8;border-radius:8px;padding:2px 7px}
 #help{position:fixed;left:10px;bottom:10px;background:#17151bd9;border:1px solid #8f774966;border-radius:8px;padding:6px 9px;font-size:10px;color:#e2c99a;pointer-events:none}
 #joy{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);width:164px;height:164px;border:2px solid #c4a76b99;border-radius:50%;background:radial-gradient(circle,#3d3541d9,#15131bdc);touch-action:none;z-index:5}
@@ -143,24 +143,59 @@ function drawChunk(cx,cy){const biome=biomeForChunk(cx,cy);
  const c=screen(cx*CHUNK+CHUNK/2-.5,cy*CHUNK+CHUNK/2-.5);ctx.fillStyle='#ffe39a';ctx.font='bold 13px monospace';ctx.textAlign='center';ctx.fillText('CHUNK '+cx+','+cy+' · '+biome.id.toUpperCase(),c.x,c.y)
 }
 function drawMap(){
- const cx=Math.floor(player.wx/CHUNK),
-       cy=Math.floor(player.wy/CHUNK),
-       biome=biomeForChunk(cx,cy);
+ const currentCx=Math.floor(player.wx/CHUNK);
+ const currentCy=Math.floor(player.wy/CHUNK);
+ const biome=biomeForChunk(currentCx,currentCy);
 
  document.getElementById('loc').textContent=
-  'CHUNK '+cx+','+cy+' · '+biome.id.toUpperCase();
+  'CHUNK '+currentCx+','+currentCy+' · '+biome.id.toUpperCase();
 
- mctx.fillStyle='#263323';
+ // This is a simplified overhead chunk map, not a scaled copy of the
+ // isometric play view. It uses the same deterministic biome generator.
+ const cells=5,cellSize=18,margin=5;
+ const colors={
+  grassland:'#526d43',
+  desert:'#c9ad72',
+  water:'#397f9b'
+ };
+ mctx.clearRect(0,0,100,100);
+ mctx.fillStyle='#17191a';
  mctx.fillRect(0,0,100,100);
 
- mctx.strokeStyle='#f5d47e';
- mctx.lineWidth=2;
- mctx.strokeRect(50,50,5,5);
+ for(let row=0;row<cells;row++){
+  for(let col=0;col<cells;col++){
+   const chunkX=currentCx+col-2;
+   const chunkY=currentCy+row-2;
+   const chunkBiome=biomeForChunk(chunkX,chunkY);
+   const x=margin+col*cellSize;
+   const y=margin+row*cellSize;
 
- mctx.fillStyle='#ffdf70';
+   mctx.fillStyle=colors[chunkBiome.id]||'#59605a';
+   mctx.fillRect(x,y,cellSize,cellSize);
+   mctx.strokeStyle='#202321';
+   mctx.lineWidth=1;
+   mctx.strokeRect(x+.5,y+.5,cellSize-1,cellSize-1);
+
+   if(chunkX===currentCx&&chunkY===currentCy){
+    mctx.strokeStyle='#ffe08a';
+    mctx.lineWidth=2;
+    mctx.strokeRect(x+1,y+1,cellSize-2,cellSize-2);
+   }
+  }
+ }
+
+ // Show the player's actual position within the centre chunk.
+ const localX=(player.wx/CHUNK-currentCx);
+ const localY=(player.wy/CHUNK-currentCy);
+ const px=margin+2*cellSize+localX*cellSize;
+ const py=margin+2*cellSize+localY*cellSize;
  mctx.beginPath();
- mctx.arc(50,50,3,0,Math.PI*2);
+ mctx.arc(px,py,3.5,0,Math.PI*2);
+ mctx.fillStyle='#fff7d6';
  mctx.fill();
+ mctx.strokeStyle='#302719';
+ mctx.lineWidth=1.5;
+ mctx.stroke();
 }
 function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.fillRect(0,0,W,H);
  const minX=Math.floor(player.wx)-22,maxX=Math.floor(player.wx)+22,minY=Math.floor(player.wy)-22,maxY=Math.floor(player.wy)+22;
