@@ -50,7 +50,7 @@ fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor ma
 // Overworld environment atlas: source rectangles come from its repository manifest.
 const overworldSheet=new Image();
 let overworldSprites={};
-overworldSheet.src='assets/overworld.webp';
+overworldSheet.src='assets/overworld.png';
 fetch('assets/overworld/manifest.json').then(r=>{
  if(!r.ok)throw new Error('Overworld manifest HTTP '+r.status);
  return r.json();
