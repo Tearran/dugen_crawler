@@ -58,7 +58,7 @@ fetch('assets/overworld/manifest.json').then(r=>{
  for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
 }).catch(e=>console.warn('Overworld manifest unavailable:',e));
 function drawAtlasSprite(name,dx,dy,dw,dh,sheet=overworldSheet){
- if(!showOverworldSprites)return false;
+ if(sheet===overworldSheet&&!showOverworldSprites)return false;
  const s=overworldSprites[name];
  if(!s||!sheet.complete||!sheet.naturalWidth)return false;
  ctx.drawImage(sheet,s.x,s.y,s.width,s.height,dx,dy,dw,dh);
