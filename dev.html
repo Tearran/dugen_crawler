@@ -44,15 +44,8 @@ try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'fema
 actorSheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor manifest HTTP '+r.status);return r.json()}).then(m=>{for(const f of m.frames||[])actorFrames[f.name]=f}).catch(e=>console.warn('Actor manifest unavailable:',e));
 
-// Forest ground uses the same 8x8, 128px-cell layout and draw placement as overworld.
-const forestSheet=new Image();
-forestSheet.src='assets/desert_set.png';
-function drawForestSprite(index,dx,dy,dw,dh){
- if(!forestSheet.complete||!forestSheet.naturalWidth)return false;
- const sx=(index%8)*128,sy=Math.floor(index/8)*128;
- ctx.drawImage(forestSheet,sx,sy,128,128,dx,dy,dw,dh);
- return true;
-}
+// All biome ground uses the overworld atlas and the same 96x96 destination
+// footprint. This is the baseline alignment for grassland, forest and desert.
 
 // Overworld environment atlas: source rectangles come from its repository manifest.
 const overworldSheet=new Image();
@@ -71,13 +64,9 @@ function drawAtlasSprite(name,dx,dy,dw,dh){
  return true;
 }
 
-/* Desert atlas is deliberately separate from the overworld manifest renderer. */
+/* Desert resource sprites remain on their dedicated atlas; ground is shared. */
 const desertSheet=new Image();
 desertSheet.src='assets/desert_set.png';
-const desertGround=[
- [36,87,138,79],[193,87,138,79],[350,87,138,79],[507,87,138,79],
- [664,87,138,79],[821,87,138,79],[978,87,138,79]
-];
 const desertTrees=[
  [54,578,72,66],[158,568,80,77],[266,557,78,87],[381,577,67,68],
  [492,537,60,108],[597,537,63,108],[683,555,109,89],[806,541,85,103],[911,535,85,110]
@@ -94,8 +83,12 @@ function drawDesertSprite(rect,dx,dy,dw,dh){
 
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
- if(biome.id==='desert')return desertGround[Math.floor(n*desertGround.length)];
- if(biome.id==='forest')return Math.floor(n*16);
+ // Forest and desert now use the same overworld ground atlas as grassland.
+ // The first 16 atlas cells are the ground set (rows 1 and 2).
+ if(biome.id==='forest'||biome.id==='desert'){
+  const cell=Math.floor(n*16);
+  return 'overworld_r'+(Math.floor(cell/8)+1)+'_c'+((cell%8)+1);
+ }
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
@@ -145,11 +138,9 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
  const n=info.n,colors=info.biome.colors;
  const groundName=groundSpriteFor(info.biome,x,y);
- const groundDrawn=info.biome.id==='desert'
-  ?drawDesertSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
-  :info.biome.id==='forest'
-   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)
-   :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
+ // Shared baseline: every ground tile uses the overworld manifest renderer,
+ // with identical source-cell sizing and 96x96 destination placement.
+ const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
