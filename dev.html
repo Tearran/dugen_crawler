@@ -61,6 +61,17 @@ function drawAtlasSprite(name,dx,dy,dw,dh){
  return true;
 }
 
+/* Forest ground atlas: 8x8 cells, 128px per cell. */
+const forestSheet=new Image();
+forestSheet.src='assets/forest.png';
+const forestGround=Array.from({length:16},(_,i)=>i); // first two rows: forest-floor variations
+function drawForestSprite(index,dx,dy,dw,dh){
+ if(index==null||!forestSheet.complete||!forestSheet.naturalWidth)return false;
+ const col=index%8,row=Math.floor(index/8),cell=128;
+ ctx.drawImage(forestSheet,col*cell,row*cell,cell,cell,dx,dy,dw,dh);
+ return true;
+}
+
 /* Desert atlas is deliberately separate from the overworld manifest renderer. */
 const desertSheet=new Image();
 desertSheet.src='assets/desert_set.png';
@@ -85,7 +96,7 @@ function drawDesertSprite(rect,dx,dy,dw,dh){
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
  if(biome.id==='desert')return desertGround[Math.floor(n*desertGround.length)];
- if(biome.id==='forest')return n<.55?'overworld_r1_c5':n<.82?'overworld_r3_c1':'overworld_r3_c5';
+ if(biome.id==='forest')return forestGround[Math.floor(n*forestGround.length)];
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
@@ -137,7 +148,9 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const groundName=groundSpriteFor(info.biome,x,y);
  const groundDrawn=info.biome.id==='desert'
   ?drawDesertSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
-  :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
+  :info.biome.id==='forest'
+   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)
+   :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
