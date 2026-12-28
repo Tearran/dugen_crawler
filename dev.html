@@ -44,6 +44,23 @@ try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'fema
 actorSheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor manifest HTTP '+r.status);return r.json()}).then(m=>{for(const f of m.frames||[])actorFrames[f.name]=f}).catch(e=>console.warn('Actor manifest unavailable:',e));
 
+// Forest ground atlas: source rectangles come from assets/forest/manifest.json.
+const forestSheet=new Image();
+let forestSprites={};
+forestSheet.src='assets/forest.png';
+fetch('assets/forest/manifest.json').then(r=>{
+ if(!r.ok)throw new Error('Forest manifest HTTP '+r.status);
+ return r.json();
+}).then(m=>{
+ for(const sprite of m.sprites||[])forestSprites[sprite.name]=sprite;
+}).catch(e=>console.warn('Forest manifest unavailable:',e));
+function drawForestSprite(name,dx,dy,dw,dh){
+ const s=forestSprites[name],src=s&&(s.source||s.cell);
+ if(!src||!forestSheet.complete||!forestSheet.naturalWidth)return false;
+ ctx.drawImage(forestSheet,src.x,src.y,src.width,src.height,dx,dy,dw,dh);
+ return true;
+}
+
 // Overworld environment atlas: source rectangles come from its repository manifest.
 const overworldSheet=new Image();
 let overworldSprites={};
@@ -85,7 +102,10 @@ function drawDesertSprite(rect,dx,dy,dw,dh){
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
  if(biome.id==='desert')return desertGround[Math.floor(n*desertGround.length)];
- if(biome.id==='forest')return n<.55?'overworld_r1_c5':n<.82?'overworld_r3_c1':'overworld_r3_c5';
+ if(biome.id==='forest'){
+  const variants=Object.keys(forestSprites).filter(name=>forestSprites[name].category==='ground');
+  return variants.length?variants[Math.floor(n*variants.length)]:'forest_floor_r1_c1';
+ }
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
@@ -137,7 +157,9 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const groundName=groundSpriteFor(info.biome,x,y);
  const groundDrawn=info.biome.id==='desert'
   ?drawDesertSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
-  :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
+  :info.biome.id==='forest'
+   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_H*.75,TILE_W,TILE_H*1.5)
+   :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
