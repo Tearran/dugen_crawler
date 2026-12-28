@@ -44,23 +44,23 @@ try{playerGender=localStorage.getItem('dugenPlayerGender')==='male'?'male':'fema
 actorSheet.src=playerGender==='male'?'assets/male_actor_mannequin.png':'assets/female_actor_mannequin.png';
 fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor manifest HTTP '+r.status);return r.json()}).then(m=>{for(const f of m.frames||[])actorFrames[f.name]=f}).catch(e=>console.warn('Actor manifest unavailable:',e));
 
-// All biome ground uses the overworld atlas and the same 96x96 destination
-// footprint. This is the baseline alignment for grassland, forest and desert.
-
-// Overworld environment atlas: source rectangles come from its repository manifest.
+// Shared atlas baseline: both sheets use the same manifest coordinates and
+// the same 96x96 destination footprint. Only the source image changes by biome.
 const overworldSheet=new Image();
+const forestSheet=new Image();
 let overworldSprites={};
-overworldSheet.src='assets/overworld.png';
+overworldSheet.src='assets/overworld.webp';
+forestSheet.src='assets/overworld.png';
 fetch('assets/overworld/manifest.json').then(r=>{
  if(!r.ok)throw new Error('Overworld manifest HTTP '+r.status);
  return r.json();
 }).then(m=>{
  for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
 }).catch(e=>console.warn('Overworld manifest unavailable:',e));
-function drawAtlasSprite(name,dx,dy,dw,dh){
+function drawAtlasSprite(name,dx,dy,dw,dh,sheet=overworldSheet){
  const s=overworldSprites[name];
- if(!s||!overworldSheet.complete||!overworldSheet.naturalWidth)return false;
- ctx.drawImage(overworldSheet,s.x,s.y,s.width,s.height,dx,dy,dw,dh);
+ if(!s||!sheet.complete||!sheet.naturalWidth)return false;
+ ctx.drawImage(sheet,s.x,s.y,s.width,s.height,dx,dy,dw,dh);
  return true;
 }
 
@@ -83,7 +83,8 @@ function drawDesertSprite(rect,dx,dy,dw,dh){
 
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
- // Forest and desert now use the same overworld ground atlas as grassland.
+ // Forest and desert use the same ground-cell selection; the forest chooses
+ // its own image sheet while retaining the shared manifest coordinates.
  // The first 16 atlas cells are the ground set (rows 1 and 2).
  if(biome.id==='forest'||biome.id==='desert'){
   const cell=Math.floor(n*16);
@@ -138,9 +139,9 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
  const n=info.n,colors=info.biome.colors;
  const groundName=groundSpriteFor(info.biome,x,y);
- // Shared baseline: every ground tile uses the overworld manifest renderer,
- // with identical source-cell sizing and 96x96 destination placement.
- const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
+ // Shared baseline renderer; forest swaps only the source image.
+ const groundSheet=info.biome.id==='forest'?forestSheet:overworldSheet;
+ const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W,groundSheet);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
@@ -172,7 +173,8 @@ function drawResource(x,y,type){
  // Environmental sprites are drawn above the ground and anchored at the tile foot.
  const scale=type==='tree'?1.18:type==='bush'?.78:.66;
  const dw=96*scale,dh=96*scale;
- const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
+ const resourceSheet=tileInfo(x,y).biome.id==='forest'?forestSheet:overworldSheet;
+ const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh,resourceSheet);
  if(!drawn){
   // Keep a visible fallback if the atlas or manifest fails to load.
   if(type==='tree'){
