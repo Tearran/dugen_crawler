@@ -96,7 +96,7 @@ function drawDesertSprite(rect,dx,dy,dw,dh){
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
  if(biome.id==='desert')return desertGround[Math.floor(n*desertGround.length)];
- if(biome.id==='forest')return forestGround[Math.floor(n*forestGround.length)];
+ if(biome.id==='forest'||biome.id==='grassland')return forestGround[Math.floor(n*forestGround.length)];
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
@@ -150,7 +150,9 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
   ?drawDesertSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
   :info.biome.id==='forest'
    ?drawForestSprite(groundName,cx-TILE_W*0.533333,cy-TILE_H,TILE_W*1.066667,TILE_H*2)
-   :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
+   :info.biome.id==='grassland'
+    ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)
+    :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
