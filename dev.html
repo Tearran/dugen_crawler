@@ -149,7 +149,7 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const groundDrawn=info.biome.id==='desert'
   ?drawDesertSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
   :info.biome.id==='forest'
-   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)
+   ?drawForestSprite(groundName,cx-TILE_W*0.533333,cy-TILE_H,TILE_W*1.066667,TILE_H*2)
    :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
