@@ -57,10 +57,7 @@ fetch('assets/forest/manifest.json').then(r=>{
 function drawForestSprite(name,dx,dy,dw,dh){
  const s=forestSprites[name],cell=s&&(s.source||s.cell);
  if(!cell||!forestSheet.complete||!forestSheet.naturalWidth)return false;
- // Atlas cells are 128x128, but the shared ground artwork occupies a
- // consistent horizontal band. Crop that band uniformly for every tile.
- const crop={x:cell.x,y:cell.y+24,width:128,height:80};
- ctx.drawImage(forestSheet,crop.x,crop.y,crop.width,crop.height,dx,dy,dw,dh);
+ ctx.drawImage(forestSheet,cell.x,cell.y,cell.width,cell.height,dx,dy,dw,dh);
  return true;
 }
 
@@ -160,7 +157,7 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const groundDrawn=info.biome.id==='desert'
   ?drawDesertSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
   :info.biome.id==='forest'
-   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_H/2,TILE_W,TILE_H)
+   ?drawForestSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W)
    :drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
