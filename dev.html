@@ -32,7 +32,7 @@ function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=inne
 addEventListener('resize',resize);resize();
 const TILE_W=96,TILE_H=48,CHUNK=16;
 const player={wx:0,wy:-12.8,dir:0,moving:false};
-let showTiles=true,showChunks=true,showAnchor=true,showSprite=true,showResourceLabels=true;
+let showTiles=true,showChunks=true,showAnchor=true,showSprite=true,showResourceLabels=true,showOverworldSprites=true;
 // Sprite sheet columns clockwise: S, SE, E, NE, N, NW, W, SW.
 // Player dir is screen-angle order: E, SE, S, SW, W, NW, N, NE.
 const directionColumns=[6,7,0,1,2,3,4,5];
@@ -58,6 +58,7 @@ fetch('assets/overworld/manifest.json').then(r=>{
  for(const sprite of m.sprites||[])overworldSprites[sprite.name]=sprite;
 }).catch(e=>console.warn('Overworld manifest unavailable:',e));
 function drawAtlasSprite(name,dx,dy,dw,dh,sheet=overworldSheet){
+ if(!showOverworldSprites)return false;
  const s=overworldSprites[name];
  if(!s||!sheet.complete||!sheet.naturalWidth)return false;
  ctx.drawImage(sheet,s.x,s.y,s.width,s.height,dx,dy,dw,dh);
@@ -93,7 +94,7 @@ function groundSpriteFor(biome,x,y){
  if(biome.id==='water')return 'overworld_r2_c8';
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
-const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v]];
+const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v],['overworldSpriteBtn','Overworld sprites',()=>showOverworldSprites,v=>showOverworldSprites=v]];
 for(const [id,label,get,set] of buttons){const b=document.getElementById(id);b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',String(get()));b.textContent=label+': '+(get()?'on':'off')}}
 function hash(x,y,s=0){let n=Math.imul((x|0)+s,374761393)+Math.imul((y|0)-s,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
 function screen(wx,wy){return{x:W/2+((wx-player.wx)-(wy-player.wy))*TILE_W/2,y:H*.43+((wx-player.wx)+(wy-player.wy))*TILE_H/2}}
