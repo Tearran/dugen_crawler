@@ -46,7 +46,7 @@ fetch('assets/actors/manifest.json').then(r=>{if(!r.ok)throw new Error('Actor ma
 
 // Forest ground uses the same 8x8, 128px-cell layout and draw placement as overworld.
 const forestSheet=new Image();
-forestSheet.src='assets/overworld.webp';
+forestSheet.src='assets/forest.png';
 function drawForestSprite(index,dx,dy,dw,dh){
  if(!forestSheet.complete||!forestSheet.naturalWidth)return false;
  const sx=(index%8)*128,sy=Math.floor(index/8)*128;
