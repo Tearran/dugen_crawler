@@ -88,6 +88,16 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #guild-standing .qlog-desc{color:#e0d1b3}
 
 
+/* Full-screen Gear & Inventory drawer */
+#bag-drawer{left:0;right:0;top:0;width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#bag-drawer .drawer-body{flex:1;min-height:0;overflow:hidden;padding:9px;display:flex;flex-direction:column}
+#bag-view{min-height:0!important;overflow:hidden}
+#bag-view .doll-section{flex-shrink:0}
+#bag-view .bag-section{flex:1;min-height:0;max-height:none;overflow:hidden}
+#bag-view #inv-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#bag-view #item-detail{flex-shrink:0}
+#forge-view{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+
 /* Paper Doll + Gear + Bag */
 .doll-section,.bag-section{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:8px}
 .doll-section{flex-shrink:0}
@@ -362,10 +372,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
           </div>
         </div>
       </div>
-      <div id="item-detail">Select an inventory item to inspect it. Actions will appear here.</div>
       <div class="bag-section">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="section-label">Inventory (24 Slots)</div><button id="sort-bag" class="item-action" type="button">SORT</button></div>
         <div id="inv-grid" class="inv-grid"></div>
+        <div id="item-detail">Select an inventory item to inspect it. Actions will appear here.</div>
       </div>
     </div>
     <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
