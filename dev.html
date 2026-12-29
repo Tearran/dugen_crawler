@@ -71,23 +71,6 @@ function drawAtlasSprite(name,dx,dy,dw,dh,sheet=overworldSheet){
  return true;
 }
 
-/* Desert resource sprites remain on their dedicated atlas; ground is shared. */
-const desertSheet=new Image();
-desertSheet.src='assets/desert_set.png';
-const desertTrees=[
- [54,578,72,66],[158,568,80,77],[266,557,78,87],[381,577,67,68],
- [492,537,60,108],[597,537,63,108],[683,555,109,89],[806,541,85,103],[911,535,85,110]
-];
-const desertRocks=[
- [44,717,110,78],[189,703,93,95],[726,717,110,79],[863,716,107,78],[999,721,112,66]
-];
-function drawDesertSprite(rect,dx,dy,dw,dh){
- if(!rect||!desertSheet.complete||!desertSheet.naturalWidth)return false;
- const sx=desertSheet.naturalWidth/1152,sy=desertSheet.naturalHeight/864;
- ctx.drawImage(desertSheet,rect[0]*sx,rect[1]*sy,rect[2]*sx,rect[3]*sy,dx,dy,dw,dh);
- return true;
-}
-
 function groundSpriteFor(biome,x,y){
  const n=hash(x,y,31);
  // Forest and desert use the same ground-cell selection; the forest chooses
@@ -95,8 +78,8 @@ function groundSpriteFor(biome,x,y){
  // The first 16 atlas cells are the ground set (rows 1 and 2).
  if(biome.id==='forest')return hash(x,y,71)<.45?'overworld_r1_c5':'overworld_r1_c'+(1+Math.floor(n*3));
  if(biome.id==='desert'){
-  const cell=Math.floor(n*16);
-  return 'overworld_r'+(Math.floor(cell/8)+1)+'_c'+((cell%8)+1);
+  const columns=[1,3,4];
+  return 'overworld_r1_c'+columns[Math.floor(n*columns.length)];
  }
  if(biome.id==='water')return 'overworld_r1_c'+(3+Math.floor(n*3));
  if(biome.id==='grassland')return 'overworld_r1_c'+(1+Math.floor(n*3));
@@ -187,19 +170,11 @@ function drawWaterLayer(minX,maxX,minY,maxY){
 }
 function drawResource(x,y,type){
  const p=screen(x,y),n=hash(x,y,93),isDesert=tileInfo(x,y).biome.id==='desert';
- if(isDesert&&type==='tree'){
-  const sprite=desertTrees[Math.floor(hash(x,y,94)*desertTrees.length)];
-  const scale=sprite[3]>95?.88:1.02,dw=sprite[2]*scale,dh=sprite[3]*scale;
-  drawDesertSprite(sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
- }else if(isDesert&&type==='rock'){
-  const sprite=desertRocks[Math.floor(hash(x,y,95)*desertRocks.length)];
-  const dw=sprite[2]*.78,dh=sprite[3]*.78;
-  drawDesertSprite(sprite,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh);
- }else{
+ {
  // Select atlas variants deterministically so the same world always looks the same.
  let spriteName;
  if(type==='tree'){
-  const variants=['overworld_r5_c1','overworld_r5_c3','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7'];
+  const variants=isDesert?['overworld_r5_c1','overworld_r5_c2','overworld_r5_c3','overworld_r5_c4','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7','overworld_r5_c8']:['overworld_r5_c1','overworld_r5_c3','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7'];
   spriteName=variants[Math.floor(hash(x,y,94)*variants.length)];
  }else if(type==='bush'){
   const variants=['overworld_r6_c1','overworld_r6_c2','overworld_r6_c3','overworld_r6_c4','overworld_r6_c5','overworld_r6_c8'];
