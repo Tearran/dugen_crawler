@@ -79,6 +79,31 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
  .paper-slot{min-height:58px}
  #bagGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 }
+
+/* Paper doll stays visible above an independently scrolling bag. */
+#inventoryPanel{overflow:hidden}
+.inventory-content{display:flex;flex-direction:column;gap:10px;padding:10px;flex:1;min-height:0;overflow:hidden}
+.inventory-card{min-width:0;padding:9px}
+.paper-doll-card{flex:0 0 auto}
+.paper-doll-layout{display:grid;grid-template-columns:minmax(70px,1fr) 116px minmax(70px,1fr);gap:7px;align-items:center;min-height:0}
+.paper-doll-column{display:flex;flex-direction:column;gap:6px}
+.paper-slot{min-height:49px;padding:4px 3px;gap:2px;border-radius:7px}
+.paper-slot .slot-icon{font-size:17px;line-height:1}
+.paper-slot small{font-size:8px;letter-spacing:.6px}
+.paper-slot span:last-child{font-size:9px}
+#paperDollPreview{display:block;width:116px;height:112px;object-fit:contain;justify-self:center;filter:drop-shadow(0 4px 7px #000b)}
+.paper-doll-note{margin-top:5px;font-size:9px}
+.inventory-items{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.inventory-toolbar{position:sticky;top:0;z-index:1;padding:2px 0 8px;background:#211d25}
+#bagGrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.bag-cell{min-height:0}
+#inventoryDetail{flex-shrink:0}
+@media(min-width:700px){
+ .inventory-content{max-width:900px;width:100%;margin:0 auto}
+ .paper-doll-layout{grid-template-columns:minmax(100px,1fr) 132px minmax(100px,1fr)}
+ #paperDollPreview{width:132px;height:120px}
+ .paper-slot{min-height:52px}
+}
 </style></head>
 <body>
 <canvas id="game"></canvas>
@@ -93,14 +118,14 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
  <div id="inventoryPanel" role="dialog" aria-modal="true" aria-label="Character and inventory">
  <div class="inventory-head"><strong>CHARACTER &amp; INVENTORY</strong><button id="closeInventory" aria-label="Close inventory">✕</button></div>
  <div class="inventory-content">
-  <section class="inventory-card">
+  <section class="inventory-card paper-doll-card">
    <h2 class="inventory-section-title">Equipped Gear</h2>
    <div class="paper-doll-layout">
     <div class="paper-doll-column">
      <button class="paper-slot" data-paper-slot="helm"><span class="slot-icon">🪖</span><small>HEAD</small><span>Empty</span></button>
      <button class="paper-slot" data-paper-slot="weapon"><span class="slot-icon">⚔️</span><small>WEAPON</small><span>Empty</span></button>
     </div>
-    <img id="paperDollPreview" src="assets/female_actor_mannequin.png" alt="Character paper doll">
+    <canvas id="paperDollPreview" width="128" height="128" aria-label="Character paper doll"></canvas>
     <div class="paper-doll-column">
      <button class="paper-slot" data-paper-slot="armor"><span class="slot-icon">🛡️</span><small>ARMOR</small><span>Empty</span></button>
      <button class="paper-slot" data-paper-slot="relic"><span class="slot-icon">💠</span><small>RELIC</small><span>Empty</span></button>
@@ -186,6 +211,13 @@ function groundSpriteFor(biome,x,y){
 const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v],['overworldSpriteBtn','Overworld sprites',()=>showOverworldSprites,v=>showOverworldSprites=v]];
 for(const [id,label,get,set] of buttons){const b=document.getElementById(id);b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',String(get()));b.textContent=label+': '+(get()?'on':'off')}}
 document.getElementById('soundBtn').onclick=()=>document.getElementById('top').classList.toggle('open');
+// Draw one south-facing idle frame from the 8x8 player mannequin atlas.
+const paperDollCanvas=document.getElementById('paperDollPreview');
+const paperDollCtx=paperDollCanvas.getContext('2d');
+const paperDollSprite=new Image();
+paperDollSprite.onload=()=>{paperDollCtx.clearRect(0,0,128,128);paperDollCtx.drawImage(paperDollSprite,0,0,128,128,0,0,128,128)};
+paperDollSprite.onerror=()=>{paperDollCtx.clearRect(0,0,128,128);paperDollCtx.fillStyle='#d7c7a8';paperDollCtx.font='12px sans-serif';paperDollCtx.textAlign='center';paperDollCtx.fillText('Character',64,66)};
+paperDollSprite.src='assets/female_actor_mannequin.png';
 const inventoryPanel=document.getElementById('inventoryPanel');
 function setInventoryOpen(open){inventoryPanel.classList.toggle('open',open);document.getElementById('inventoryBtn').setAttribute('aria-expanded',String(open));}
 document.getElementById('inventoryBtn').onclick=()=>setInventoryOpen(!inventoryPanel.classList.contains('open'));
