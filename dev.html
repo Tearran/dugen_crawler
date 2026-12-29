@@ -29,12 +29,13 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
 .skillbtn{width:82px;height:82px;border-radius:50%;font-size:38px;border-width:4px}
 #attack{background:radial-gradient(circle at 35% 25%,#ffcf72,#8b3d08 45%,#20120c 78%);color:#fff0c3}
 #guard{background:radial-gradient(circle at 35% 25%,#ffe1a0,#96551b 45%,#20120c 78%)}
-#fire{background:radial-gradient(circle at 35% 25%,#ffe28a,#d22b08 45%,#260707 78%);color:#fff0bd}
-#ice{background:radial-gradient(circle at 35% 25%,#d9f6ff,#0875df 45%,#071a44 78%);color:#e7faff}
+
+
 #regen{width:62px;height:62px;font-size:29px;background:radial-gradient(circle at 35% 25%,#c9ffc1,#36a447 45%,#123b1a 78%);color:#efffe9}
 #healItem{width:62px;height:62px;font-size:29px;background:radial-gradient(circle at 35% 25%,#ffc4c4,#d32626 45%,#4a0808 78%);color:#fff0f0}
+#action{width:82px;height:82px;font-size:38px;background:radial-gradient(circle at 35% 25%,#d9f6ff,#0875df 45%,#071a44 78%);color:#e7faff}
 /* Inner action buttons sit closer to the joystick. */
-#guard,#fire{width:62px;height:62px;font-size:29px}
+#guard,
 #joy{width:148px;height:148px;bottom:calc(env(safe-area-inset-bottom) + 15px);background:radial-gradient(circle,#514653dd,#17131ddd);border:3px solid #c4a76b;box-shadow:0 4px 12px #000b}
 #knob{width:58px;height:58px;border:3px solid #d7dce5;background:radial-gradient(circle at 35% 30%,#aeb4c0,#424653 70%);box-shadow:0 2px 8px #000}
 #debugToggle{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:21;pointer-events:auto;background:#17151be8;border:1px solid #b99a62;border-radius:8px;padding:7px 10px}
@@ -60,7 +61,7 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
  <div id="identity">TOWN OF ASH<small>Guild standing · 50 <span style="float:right">◆</span></small></div>
  <div id="utility"><button class="hudbtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="hudbtn" id="fullscreenBtn" aria-label="Toggle fullscreen">⛶</button><button class="hudbtn" id="inventoryBtn" aria-label="Open inventory">▣</button></div>
  <div id="inventoryPanel"><b>INVENTORY</b><div style="font-size:12px;margin-top:8px">Equipment · Items · Materials</div><button id="closeInventory">Close</button></div>
- <div id="bottomhud"><div id="leftskills"><button class="skillbtn" id="attack" aria-label="Attack">⚔</button><button class="skillbtn" id="guard" aria-label="Defend">⬟</button></div><div id="rightskills"><button class="skillbtn" id="healItem" aria-label="Healing item hotbar">♥</button><button class="skillbtn" id="regen" aria-label="Regeneration">✚</button><button class="skillbtn" id="fire" aria-label="Fire ability">✹</button><button class="skillbtn" id="ice" aria-label="Ice ability">❄</button></div></div>
+ <div id="bottomhud"><div id="leftskills"><button class="skillbtn" id="attack" aria-label="Attack">⚔</button><button class="skillbtn" id="guard" aria-label="Defend">⬟</button></div><div id="rightskills"><button class="skillbtn" id="regen" aria-label="Regeneration">✚</button><button class="skillbtn" id="healItem" aria-label="Healing item hotbar">♥</button><button class="skillbtn" id="action" aria-label="Action">●</button></div></div>
 </div>
 <div id="help">WASD / arrows or joystick · SPACE = action test · Gold outline = chunk</div>
 <div id="joy"><div id="knob"></div></div>
