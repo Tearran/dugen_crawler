@@ -50,11 +50,13 @@ const overworldSheet=new Image();
 const forestSheet=new Image();
 const grasslandSheet=new Image();
 const desertOverworldSheet=new Image();
+const waterOverworldSheet=new Image();
 let overworldSprites={};
 overworldSheet.src='assets/overworld.webp';
 forestSheet.src='assets/overworld/overworld_forest.png';
 grasslandSheet.src='assets/overworld/overworld_grassland.png';
 desertOverworldSheet.src='assets/overworld/overworld_desert.png';
+waterOverworldSheet.src='assets/overworld/overworld_water.png';
 fetch('assets/overworld/manifest.json').then(r=>{
  if(!r.ok)throw new Error('Overworld manifest HTTP '+r.status);
  return r.json();
@@ -145,7 +147,7 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  const n=info.n,colors=info.biome.colors;
  const groundName=groundSpriteFor(info.biome,x,y);
  // Shared baseline renderer; forest swaps only the source image.
- const groundSheet=info.biome.id==='forest'?forestSheet:info.biome.id==='grassland'?grasslandSheet:info.biome.id==='desert'?desertOverworldSheet:overworldSheet;
+ const groundSheet=info.biome.id==='forest'?forestSheet:info.biome.id==='grassland'?grasslandSheet:info.biome.id==='desert'?desertOverworldSheet:info.biome.id==='water'?waterOverworldSheet:overworldSheet;
  const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W,groundSheet);
  if(!groundDrawn){
   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
