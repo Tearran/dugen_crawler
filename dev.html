@@ -93,7 +93,8 @@ function groundSpriteFor(biome,x,y){
  // Forest and desert use the same ground-cell selection; the forest chooses
  // its own image sheet while retaining the shared manifest coordinates.
  // The first 16 atlas cells are the ground set (rows 1 and 2).
- if(biome.id==='forest'||biome.id==='desert'){
+ if(biome.id==='forest')return 'overworld_r1_c'+(1+Math.floor(n*3));
+ if(biome.id==='desert'){
   const cell=Math.floor(n*16);
   return 'overworld_r'+(Math.floor(cell/8)+1)+'_c'+((cell%8)+1);
  }
@@ -198,8 +199,12 @@ function drawResource(x,y,type){
  // Select atlas variants deterministically so the same world always looks the same.
  let spriteName;
  if(type==='tree'){
-  const variants=['overworld_r5_c1','overworld_r5_c3','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7'];
-  spriteName=variants[Math.floor(hash(x,y,94)*variants.length)];
+  if(tileInfo(x,y).biome.id==='forest'){
+   spriteName='overworld_r1_c5';
+  }else{
+   const variants=['overworld_r5_c1','overworld_r5_c3','overworld_r5_c5','overworld_r5_c6','overworld_r5_c7'];
+   spriteName=variants[Math.floor(hash(x,y,94)*variants.length)];
+  }
  }else if(type==='bush'){
   const variants=['overworld_r6_c1','overworld_r6_c2','overworld_r6_c3','overworld_r6_c4','overworld_r6_c5','overworld_r6_c8'];
   spriteName=variants[Math.floor(hash(x,y,95)*variants.length)];
