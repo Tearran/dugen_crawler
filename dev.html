@@ -155,6 +155,19 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
 
 }
+// Water is a separate pass so every water surface is drawn above the complete
+// ground layer, rather than being covered by neighbouring tiles drawn later.
+function drawWaterLayer(minX,maxX,minY,maxY){
+ for(let sum=minX+minY;sum<=maxX+maxY;sum++){
+  for(let x=minX;x<=maxX;x++){
+   const y=sum-x;
+   if(y<minY||y>maxY||tileInfo(x,y).biome.id!=='water')continue;
+   const p=screen(x,y);
+   const overlayCell=5+Math.floor(hash(x,y,37)*3);
+   drawAtlasSprite('overworld_r1_c'+overlayCell,p.x-TILE_W/2,p.y-TILE_W/2,TILE_W,TILE_W,waterOverworldSheet);
+  }
+ }
+}
 function drawResource(x,y,type){
  const p=screen(x,y),n=hash(x,y,93),isDesert=tileInfo(x,y).biome.id==='desert';
  if(isDesert&&type==='tree'){
@@ -281,6 +294,8 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
  // always produces the same ground and details, independent of render order.
  const minSum=minX+minY,maxSum=maxX+maxY;
  for(let sum=minSum;sum<=maxSum;sum++)for(let x=minX;x<=maxX;x++){const y=sum-x;if(y<minY||y>maxY)continue;const p=screen(x,y);if(p.x<-60||p.x>W+60||p.y<-60||p.y>H+60)continue;drawTile(x,y)}
+ // Apply water surfaces after all ground tiles have been drawn.
+ drawWaterLayer(minX,maxX,minY,maxY);
  // Draw resources in the same diagonal order as the ground tiles,
  // so nearer sprites naturally overlap farther sprites.
  for(let sum=minX+minY;sum<=maxX+maxY;sum++)for(let x=minX;x<=maxX;x++){
