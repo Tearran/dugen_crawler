@@ -185,6 +185,9 @@ function drawResource(x,y,type){
   spriteName='overworld_r4_c1';
  }else if(type==='mushrooms'){
   spriteName='overworld_r4_c8';
+ }else if(type==='rock'&&isDesert){
+  const variants=['overworld_r4_c3','overworld_r4_c5'];
+  spriteName=variants[Math.floor(hash(x,y,96)*variants.length)];
  }else{
   spriteName='overworld_r4_c3';
  }
@@ -192,7 +195,7 @@ function drawResource(x,y,type){
  const resourceBiome=tileInfo(x,y).biome.id;
  const scale=resourceBiome==='water'?.52:type==='tree'?1.18:type==='bush'?.78:type==='tall grass'?.72:type==='herbs'?.58:type==='mushrooms'?.58:.66;
  const dw=96*scale,dh=96*scale;
- const resourceSheet=resourceBiome==='forest'?forestSheet:resourceBiome==='grassland'?grasslandSheet:resourceBiome==='water'?waterOverworldSheet:overworldSheet;
+ const resourceSheet=resourceBiome==='forest'?forestSheet:resourceBiome==='grassland'?grasslandSheet:resourceBiome==='desert'?desertOverworldSheet:resourceBiome==='water'?waterOverworldSheet:overworldSheet;
  const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh,resourceSheet);
  if(!drawn){
   // Keep a visible fallback if the atlas or manifest fails to load.
