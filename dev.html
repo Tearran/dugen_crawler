@@ -146,14 +146,11 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
  const n=info.n,colors=info.biome.colors;
  const groundName=groundSpriteFor(info.biome,x,y);
- // Water ground stays transparent; its blue surface is drawn in a separate pass.
- if(info.biome.id!=='water'){
-  // Shared baseline renderer; forest swaps only the source image.
-  const groundSheet=info.biome.id==='forest'?forestSheet:info.biome.id==='grassland'?grasslandSheet:info.biome.id==='desert'?desertOverworldSheet:overworldSheet;
-  const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W,groundSheet);
-  if(!groundDrawn){
-   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
-  }
+ // Draw the water-bed ground sprite first, just like every other biome.
+ const groundSheet=info.biome.id==='forest'?forestSheet:info.biome.id==='grassland'?grasslandSheet:info.biome.id==='desert'?desertOverworldSheet:info.biome.id==='water'?waterOverworldSheet:overworldSheet;
+ const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W,groundSheet);
+ if(!groundDrawn){
+  ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
  }
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
 
@@ -166,7 +163,7 @@ function drawWaterLayer(minX,maxX,minY,maxY){
    const y=sum-x;
    if(y<minY||y>maxY||tileInfo(x,y).biome.id!=='water')continue;
    const p=screen(x,y),v=hash(x,y,37);
-   // Semi-transparent procedural water over the transparent ground tile.
+   // Translucent blue water sits over the water-bed ground sprite.
    ctx.save();
    ctx.beginPath();
    ctx.moveTo(p.x,p.y-TILE_H/2);
@@ -174,10 +171,9 @@ function drawWaterLayer(minX,maxX,minY,maxY){
    ctx.lineTo(p.x,p.y+TILE_H/2);
    ctx.lineTo(p.x-TILE_W/2,p.y);
    ctx.closePath();
-   ctx.fillStyle='rgba(35,135,190,0.48)';
+   ctx.fillStyle='rgba(35,135,190,0.42)';
    ctx.fill();
-   // Deterministic highlights add subtle surface variation.
-   ctx.strokeStyle='rgba(175,225,245,'+(0.12+v*0.12)+')';
+   ctx.strokeStyle='rgba(190,235,250,'+(0.10+v*0.10)+')';
    ctx.lineWidth=1.2;
    ctx.beginPath();
    ctx.moveTo(p.x-TILE_W*.22,p.y-TILE_H*.06+(v-.5)*5);
@@ -213,7 +209,7 @@ function drawResource(x,y,type){
  const scale=type==='tree'?1.18:type==='bush'?.78:.66;
  const dw=96*scale,dh=96*scale;
  const resourceBiome=tileInfo(x,y).biome.id;
- const resourceSheet=resourceBiome==='forest'?forestSheet:resourceBiome==='grassland'?grasslandSheet:overworldSheet;
+ const resourceSheet=resourceBiome==='forest'?forestSheet:resourceBiome==='grassland'?grasslandSheet:resourceBiome==='water'?waterOverworldSheet:overworldSheet;
  const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh,resourceSheet);
  if(!drawn){
   // Keep a visible fallback if the atlas or manifest fails to load.
@@ -323,6 +319,9 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
    const n=hash(x,y,71);
    if(biome.id==='forest'){
     if(n<.45)drawResource(x,y,'tree');
+   }else if(biome.id==='water'){
+    // The water atlas tree row is coral, not terrestrial vegetation.
+    if(n<.10)drawResource(x,y,'tree');
    }else if(n>.992&&biome.resource!=='none'){
     drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock');
    }
