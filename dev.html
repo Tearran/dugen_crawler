@@ -50,7 +50,7 @@ const overworldSheet=new Image();
 const forestSheet=new Image();
 let overworldSprites={};
 overworldSheet.src='assets/overworld.webp';
-forestSheet.src='assets/overworld.png';
+forestSheet.src='assets/overworld/overworld_forest.png';
 fetch('assets/overworld/manifest.json').then(r=>{
  if(!r.ok)throw new Error('Overworld manifest HTTP '+r.status);
  return r.json();
