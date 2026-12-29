@@ -282,26 +282,33 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .map-node small{display:block;color:#ad9d80;font-size:9px;margin-top:3px}
 .map-note{font-size:10px;line-height:1.5;color:#a99a80;text-align:center}
 
+/* Dev-style horizontal resource HUD, driven by the live player state. */
+#status-panel{display:block;position:static;width:100%;height:auto;pointer-events:none}
+.orbbar{position:relative;width:min(39vw,230px);height:46px;border:3px solid #c8a66b;border-radius:26px;background:linear-gradient(180deg,#18151bef,#050507);box-shadow:0 3px 8px #000c,inset 0 0 8px #000;display:flex;align-items:center;padding:4px;overflow:hidden;margin-bottom:7px}
+#healthbar{justify-content:flex-end;background:linear-gradient(90deg,#3a090b,#a20f18 45%,#53070c)}
+#manabar{justify-content:flex-start;background:linear-gradient(90deg,#292929,#777 45%,#3b3b3b)}
+.resource-fill{position:absolute;top:3px;bottom:3px;width:100%;border-radius:20px;opacity:.48;transition:width .2s ease;pointer-events:none}
+#health-fill{left:3px;background:linear-gradient(90deg,#ff8b80,#ed151d 55%,#780006)}
+#ash-fill{left:3px;background:linear-gradient(90deg,#f4f4f0,#c5c5c0 55%,#666660)}
+.resource-label{position:absolute;z-index:1;top:2px;font:800 8px system-ui;letter-spacing:1px;color:#fff;text-shadow:0 1px 3px #000}
+#healthbar .resource-label{left:13px}#manabar .resource-label{right:13px}
+.orbvalue{position:relative;z-index:1;font:bold 15px Georgia,serif;color:#fff;text-shadow:0 2px 3px #000;white-space:nowrap;font-variant-numeric:tabular-nums}
+#healthbar .orbvalue{margin-right:8px;margin-left:48px}#manabar .orbvalue{margin-left:8px;margin-right:48px}
+#identity{position:fixed;top:calc(env(safe-area-inset-top) + 65px);left:50%;transform:translateX(-50%);min-width:150px;padding:5px 10px;text-align:center;background:linear-gradient(180deg,#29232b,#100e13);border:2px solid #9a7d4d;border-radius:5px;box-shadow:0 4px 9px #000b;color:#f5d98f;font:bold 13px Georgia,serif;z-index:10;pointer-events:none;white-space:nowrap}
+#identity small{display:block;color:#eee0c4;font:10px system-ui;margin-top:2px}
+@media(max-width:380px){.orbbar{width:40vw;height:42px}.orbvalue{font-size:12px}#identity{top:calc(env(safe-area-inset-top) + 60px);font-size:11px}}
 </style></head><body>
 <canvas id="game"></canvas>
 <canvas id="minimap" width="180" height="180" aria-hidden="true" style="display:none"></canvas>
 
 <div id="hud-top">
   <div id="hud-left">
-    <div id="status-panel">
-      <div class="orb-wrap" title="Health">
-        <div class="orb-glass">
-          <div id="hp-orb-fill" class="orb-fill"><div class="orb-wave"></div></div>
-          <div class="orb-shine"></div>
-          <div class="orb-readout"><span class="orb-label">HP</span><span id="hp-val" class="orb-val">100</span></div>
-        </div>
+    <div id="status-panel" aria-label="Player resources">
+      <div id="healthbar" class="orbbar" title="Health">
+        <div id="health-fill" class="resource-fill"></div><span class="resource-label">HEALTH</span><span id="hp-val" class="orbvalue">100 / 100</span>
       </div>
-      <div class="orb-wrap" title="Ash">
-        <div class="orb-glass">
-          <div id="ash-orb-fill" class="orb-fill"><div class="orb-wave"></div></div>
-          <div class="orb-shine"></div>
-          <div class="orb-readout"><span class="orb-label">ASH</span><span id="ash-val" class="orb-val">65</span></div>
-        </div>
+      <div id="manabar" class="orbbar" title="Ash">
+        <div id="ash-fill" class="resource-fill"></div><span class="resource-label">ASH</span><span id="ash-val" class="orbvalue">65 / 65</span>
       </div>
     </div>
     <div id="quest-mini" role="button" tabindex="0" aria-label="Expand Guild Tasks">
@@ -312,6 +319,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
 </div>
 
+<div id="identity">CINDER CRYPT<small>DEPTH · <span id="dungeon-depth">1</span></small></div>
 <button id="opt-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
 <div id="zone" aria-hidden="true" style="display:none"></div>
 <div id="hud-minimap-wrap" title="Tap to open World Map">
@@ -1550,12 +1558,14 @@ function syncHudBars(){
   }
   const hpPct=Math.max(0,Math.min(100,p.hp/p.maxHp*100));
   if($('hp-fill'))$('hp-fill').style.width=hpPct+'%';
+  if($('health-fill'))$('health-fill').style.width=hpPct+'%';
   if($('hp-orb-fill'))$('hp-orb-fill').style.height=hpPct+'%';
-  $('hp-val').textContent=Math.round(p.hp);
+  $('hp-val').textContent=Math.round(p.hp)+' / '+Math.round(p.maxHp);
   const ashPct=Math.max(0,Math.min(100,p.ash/p.maxAsh*100));
   if($('ash-fill'))$('ash-fill').style.width=ashPct+'%';
   if($('ash-orb-fill'))$('ash-orb-fill').style.height=ashPct+'%';
-  $('ash-val').textContent=Math.round(p.ash);
+  $('ash-val').textContent=Math.round(p.ash)+' / '+Math.round(p.maxAsh);
+  if($('dungeon-depth'))$('dungeon-depth').textContent=DungeonManager.depth;
   if($('atk-stat'))$('atk-stat').textContent=`ATK ${atk}`;if($('def-stat'))$('def-stat').textContent=`DEF ${def}`;
   $('drawer-atk').textContent=`ATK ${atk}`;$('drawer-def').textContent=`DEF ${def}`;
   $('drawer-hp').textContent=`HP ${Math.round(p.hp)}/${p.maxHp}`;$('drawer-ash').textContent=`ASH ${Math.round(p.ash)}/${p.maxAsh}`;if($('coin-stat'))$('coin-stat').textContent=`COIN ${p.coins}`;$('drawer-coins').textContent=`COIN ${p.coins}`;
