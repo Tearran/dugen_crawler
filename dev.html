@@ -25,15 +25,9 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
 .hudbtn{width:56px;height:54px;border-radius:11px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#37303ef0,#17141af2);border:1.5px solid #a88b56b8;color:#ead9b5;font-size:21px;box-shadow:0 5px 14px #000b;cursor:pointer;touch-action:manipulation}
 #bottomhud{position:absolute;left:0;right:0;bottom:12px;height:124px;pointer-events:none}
 #rightskills{position:absolute;bottom:0;right:12px;display:flex;flex-direction:column;align-items:flex-end;pointer-events:auto}
-#leftskills{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 63.5px);pointer-events:auto}
-#skill-placeholder{display:none}
-
-
-
-#action,#waypoints{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 63.5px);width:73px;height:73px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:10px;font-weight:700;letter-spacing:.7px;box-shadow:0 6px 18px #000b,0 0 12px #e68a2e44;cursor:pointer;touch-action:manipulation}
-#waypoints{display:grid;place-items:center;padding:0;font-size:34px;line-height:1;letter-spacing:0}
-#action{right:12px}
-#waypoints{left:12px}
+#leftskills{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 54px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#leftskills .waypoint{width:34px;height:34px;padding:0;border-radius:50%;display:grid;place-items:center;border:1.5px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:13px;font-weight:700;box-shadow:0 4px 10px #000b;cursor:pointer;touch-action:manipulation}
+#action{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 63.5px);width:73px;height:73px;border-radius:50%;border:2px solid #e7c67b;background:radial-gradient(circle at 35% 30%,#524329e6,#211b14f0);color:#f9eccb;font-size:10px;font-weight:700;letter-spacing:.7px;box-shadow:0 6px 18px #000b,0 0 12px #e68a2e44;cursor:pointer;touch-action:manipulation}
 /* Joystick styling. */
 #joy{width:148px;height:148px;bottom:calc(env(safe-area-inset-bottom) + 15px);background:radial-gradient(circle,#514653dd,#17131ddd);border:3px solid #c4a76b;box-shadow:0 4px 12px #000b}
 #knob{width:58px;height:58px;border:3px solid #d7dce5;background:radial-gradient(circle at 35% 30%,#aeb4c0,#424653 70%);box-shadow:0 2px 8px #000}
@@ -58,7 +52,7 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
  <div id="identity">TOWN OF ASH<small>Guild standing · 50 <span style="float:right">◆</span></small></div>
  <div id="utility"><button class="hudbtn" id="soundBtn" aria-label="Open debug menu" title="Settings">⚙️</button><button class="hudbtn" id="inventoryBtn" aria-label="Open inventory">🎒</button><button class="hudbtn" id="regen" aria-label="Regeneration">💚</button><button class="hudbtn" id="healItem" aria-label="Healing item hotbar">🧪</button></div>
  <div id="inventoryPanel"><b>INVENTORY</b><div style="font-size:12px;margin-top:8px">Equipment · Items · Materials</div><button id="closeInventory">Close</button></div>
- <div id="bottomhud"><div id="leftskills"><button id="waypoints" aria-label="Waypoints" title="Waypoints">🌀</button></div><div id="rightskills"><button id="action" aria-label="Action">INSPECT</button></div></div>
+ <div id="bottomhud"><div id="leftskills" aria-label="Saved locations"><button class="waypoint" aria-label="Location 1" title="Location 1">1</button><button class="waypoint" aria-label="Location 2" title="Location 2">2</button><button class="waypoint" aria-label="Location 3" title="Location 3">3</button><button class="waypoint" aria-label="Location 4" title="Location 4">4</button><button class="waypoint" aria-label="Location 5" title="Location 5">5</button></div><div id="rightskills"><button id="action" aria-label="Action">INSPECT</button></div></div>
 </div>
 <div id="help">WASD / arrows or joystick · SPACE = action test · Gold outline = chunk</div>
 <div id="joy"><div id="knob"></div></div>
