@@ -146,11 +146,14 @@ function drawTile(x,y){const p=screen(x,y),info=tileInfo(x,y),cx=p.x,cy=p.y;
  ctx.beginPath();ctx.moveTo(cx,cy-TILE_H/2);ctx.lineTo(cx+TILE_W/2,cy);ctx.lineTo(cx,cy+TILE_H/2);ctx.lineTo(cx-TILE_W/2,cy);ctx.closePath();
  const n=info.n,colors=info.biome.colors;
  const groundName=groundSpriteFor(info.biome,x,y);
- // Shared baseline renderer; forest swaps only the source image.
- const groundSheet=info.biome.id==='forest'?forestSheet:info.biome.id==='grassland'?grasslandSheet:info.biome.id==='desert'?desertOverworldSheet:info.biome.id==='water'?waterOverworldSheet:overworldSheet;
- const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W,groundSheet);
- if(!groundDrawn){
-  ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
+ // Water ground stays transparent; its blue surface is drawn in a separate pass.
+ if(info.biome.id!=='water'){
+  // Shared baseline renderer; forest swaps only the source image.
+  const groundSheet=info.biome.id==='forest'?forestSheet:info.biome.id==='grassland'?grasslandSheet:info.biome.id==='desert'?desertOverworldSheet:overworldSheet;
+  const groundDrawn=drawAtlasSprite(groundName,cx-TILE_W/2,cy-TILE_W/2,TILE_W,TILE_W,groundSheet);
+  if(!groundDrawn){
+   ctx.fillStyle=colors[n>.5?0:1];ctx.fill();
+  }
  }
  if(showTiles){ctx.strokeStyle='#e5dfc6aa';ctx.lineWidth=1;ctx.stroke()}
 
@@ -162,9 +165,25 @@ function drawWaterLayer(minX,maxX,minY,maxY){
   for(let x=minX;x<=maxX;x++){
    const y=sum-x;
    if(y<minY||y>maxY||tileInfo(x,y).biome.id!=='water')continue;
-   const p=screen(x,y);
-   const overlayCell=5+Math.floor(hash(x,y,37)*3);
-   drawAtlasSprite('overworld_r1_c'+overlayCell,p.x-TILE_W/2,p.y-TILE_W/2,TILE_W,TILE_W,waterOverworldSheet);
+   const p=screen(x,y),v=hash(x,y,37);
+   // Semi-transparent procedural water over the transparent ground tile.
+   ctx.save();
+   ctx.beginPath();
+   ctx.moveTo(p.x,p.y-TILE_H/2);
+   ctx.lineTo(p.x+TILE_W/2,p.y);
+   ctx.lineTo(p.x,p.y+TILE_H/2);
+   ctx.lineTo(p.x-TILE_W/2,p.y);
+   ctx.closePath();
+   ctx.fillStyle='rgba(35,135,190,0.48)';
+   ctx.fill();
+   // Deterministic highlights add subtle surface variation.
+   ctx.strokeStyle='rgba(175,225,245,'+(0.12+v*0.12)+')';
+   ctx.lineWidth=1.2;
+   ctx.beginPath();
+   ctx.moveTo(p.x-TILE_W*.22,p.y-TILE_H*.06+(v-.5)*5);
+   ctx.quadraticCurveTo(p.x,p.y-TILE_H*.20+(v-.5)*7,p.x+TILE_W*.22,p.y-TILE_H*.06+(v-.5)*5);
+   ctx.stroke();
+   ctx.restore();
   }
  }
 }
