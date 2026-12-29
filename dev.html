@@ -206,9 +206,9 @@ function drawResource(x,y,type){
   spriteName='overworld_r4_c3';
  }
  // Environmental sprites are drawn above the ground and anchored at the tile foot.
- const scale=type==='tree'?1.18:type==='bush'?.78:.66;
- const dw=96*scale,dh=96*scale;
  const resourceBiome=tileInfo(x,y).biome.id;
+ const scale=resourceBiome==='water'?.52:type==='tree'?1.18:type==='bush'?.78:.66;
+ const dw=96*scale,dh=96*scale;
  const resourceSheet=resourceBiome==='forest'?forestSheet:resourceBiome==='grassland'?grasslandSheet:resourceBiome==='water'?waterOverworldSheet:overworldSheet;
  const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh,resourceSheet);
  if(!drawn){
@@ -309,8 +309,6 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
  // always produces the same ground and details, independent of render order.
  const minSum=minX+minY,maxSum=maxX+maxY;
  for(let sum=minSum;sum<=maxSum;sum++)for(let x=minX;x<=maxX;x++){const y=sum-x;if(y<minY||y>maxY)continue;const p=screen(x,y);if(p.x<-60||p.x>W+60||p.y<-60||p.y>H+60)continue;drawTile(x,y)}
- // Apply water surfaces after all ground tiles have been drawn.
- drawWaterLayer(minX,maxX,minY,maxY);
  // Draw resources in the same diagonal order as the ground tiles,
  // so nearer sprites naturally overlap farther sprites.
  for(let sum=minX+minY;sum<=maxX+maxY;sum++)for(let x=minX;x<=maxX;x++){
@@ -326,6 +324,8 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
     drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock');
    }
   }
+ // Water overlays sit above both seabed and coral/resource sprites.
+ drawWaterLayer(minX,maxX,minY,maxY);
  if(showChunks){const c0x=Math.floor(minX/CHUNK),c1x=Math.floor(maxX/CHUNK),c0y=Math.floor(minY/CHUNK),c1y=Math.floor(maxY/CHUNK);for(let cx=c0x;cx<=c1x;cx++)for(let cy=c0y;cy<=c1y;cy++)drawChunk(cx,cy)}
  const playerPoint=screen(player.wx,player.wy);
  if(showSprite&&actorSheet.complete&&actorSheet.naturalWidth>0){
