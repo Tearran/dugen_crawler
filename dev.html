@@ -97,7 +97,7 @@ function groundSpriteFor(biome,x,y){
   const cell=Math.floor(n*16);
   return 'overworld_r'+(Math.floor(cell/8)+1)+'_c'+((cell%8)+1);
  }
- if(biome.id==='water')return 'overworld_r2_c8';
+ if(biome.id==='water')return 'overworld_r1_c'+(3+Math.floor(n*3));
  return n<.48?'overworld_r1_c2':n<.68?'overworld_r1_c1':n<.84?'overworld_r1_c3':'overworld_r2_c3';
 }
 const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v],['overworldSpriteBtn','Overworld sprites',()=>showOverworldSprites,v=>showOverworldSprites=v]];
