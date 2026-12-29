@@ -203,12 +203,18 @@ function drawResource(x,y,type){
  }else if(type==='bush'){
   const variants=['overworld_r6_c1','overworld_r6_c2','overworld_r6_c3','overworld_r6_c4','overworld_r6_c5','overworld_r6_c8'];
   spriteName=variants[Math.floor(hash(x,y,95)*variants.length)];
+ }else if(type==='tall grass'){
+  spriteName='overworld_r4_c2';
+ }else if(type==='herbs'){
+  spriteName='overworld_r4_c1';
+ }else if(type==='mushrooms'){
+  spriteName='overworld_r4_c8';
  }else{
   spriteName='overworld_r4_c3';
  }
  // Environmental sprites are drawn above the ground and anchored at the tile foot.
  const resourceBiome=tileInfo(x,y).biome.id;
- const scale=resourceBiome==='water'?.52:type==='tree'?1.18:type==='bush'?.78:.66;
+ const scale=resourceBiome==='water'?.52:type==='tree'?1.18:type==='bush'?.78:type==='tall grass'?.72:type==='herbs'?.58:type==='mushrooms'?.58:.66;
  const dw=96*scale,dh=96*scale;
  const resourceSheet=resourceBiome==='forest'?forestSheet:resourceBiome==='grassland'?grasslandSheet:resourceBiome==='water'?waterOverworldSheet:overworldSheet;
  const drawn=drawAtlasSprite(spriteName,p.x-dw/2,p.y-dh+TILE_H*.42,dw,dh,resourceSheet);
@@ -321,6 +327,11 @@ function render(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#263323';ctx.
    }else if(biome.id==='water'){
     // The water atlas tree row is coral, not terrestrial vegetation.
     if(n<.10)drawResource(x,y,'tree');
+   }else if(biome.id==='grassland'){
+    // Grassland plants use their dedicated row-four atlas cells.
+    if(n<.055)drawResource(x,y,'tall grass');
+    else if(n<.085)drawResource(x,y,'herbs');
+    else if(n<.105)drawResource(x,y,'mushrooms');
    }else if(n>.992&&biome.resource!=='none'){
     drawResource(x,y,n>.997?'tree':n>.994?'bush':'rock');
    }
