@@ -6,9 +6,37 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#202820;color:#eee2cf;font:14px system-ui}
 #game{display:block;width:100%;height:100%;touch-action:none}
-#top{position:fixed;top:env(safe-area-inset-top,8px);left:10px;right:118px;z-index:2;background:#17151be8;border:1px solid #8f7749;border-radius:10px;padding:8px 10px;max-width:390px}
-#stats{font-size:11px;color:#e2c99a;margin-top:3px}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+#top{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:20;background:#17151bf2;border:1px solid #8f7749;border-radius:10px;padding:8px 10px;max-width:min(390px,calc(100vw - 20px));display:none}
+#top.open{display:block}#stats{font-size:11px;color:#e2c99a;margin-top:3px}#tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6px;padding:5px 9px;font:11px system-ui}button[aria-pressed=true]{background:#79613b;border-color:#e2c58d}
+#hud{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);z-index:8;pointer-events:none}
+.orbbar{position:absolute;top:9px;width:min(38vw,230px);height:48px;border:3px solid #c8a66b;border-radius:28px;background:linear-gradient(180deg,#18151beF,#050507);box-shadow:0 3px 8px #000c,inset 0 0 8px #000;display:flex;align-items:center;padding:4px;overflow:hidden}
+#healthbar{left:12px;justify-content:flex-end;background:linear-gradient(90deg,#3a090b,#a20f18 35%,#53070c)}
+#manabar{right:12px;justify-content:flex-start;background:linear-gradient(90deg,#063c83,#0877d0 65%,#062b61)}
+.orb{position:absolute;top:-9px;width:68px;height:68px;border:4px ridge #d7b879;border-radius:50%;box-shadow:0 2px 9px #000,inset 0 0 10px #fff8}
+#healthorb{left:-3px;background:radial-gradient(circle at 35% 28%,#ffb0a6,#ed151d 38%,#780006 76%,#250006)}
+#manaorb{right:-3px;background:radial-gradient(circle at 35% 28%,#b5e7ff,#168cf2 40%,#06428e 78%,#00152d)}
+.orbvalue{font:bold 17px Georgia,serif;color:#fff;text-shadow:0 2px 3px #000;white-space:nowrap}
+#healthbar .orbvalue{margin-right:12px;margin-left:62px}#manabar .orbvalue{margin-left:12px;margin-right:62px}
+#identity{position:absolute;top:64px;left:84px;min-width:175px;padding:6px 12px;background:linear-gradient(180deg,#29232b,#100e13);border:2px solid #9a7d4d;border-radius:5px;box-shadow:0 4px 9px #000b;color:#f5d98f;font: bold 15px Georgia,serif}
+#identity small{display:block;color:#eee0c4;font:12px system-ui;margin-top:3px}
+#utility{position:absolute;right:10px;top:145px;display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+.hudbtn,.skillbtn{display:grid;place-items:center;color:#ffe5ad;border:3px ridge #c5a36c;background:linear-gradient(145deg,#51402c,#151219 70%);box-shadow:0 4px 9px #000c,inset 0 0 8px #d8b87955;text-shadow:0 2px 4px #000;cursor:pointer;touch-action:manipulation}
+.hudbtn{width:58px;height:58px;border-radius:13px;font-size:27px}
+#bottomhud{position:absolute;left:0;right:0;bottom:12px;height:124px;pointer-events:none}
+#leftskills,#rightskills{position:absolute;bottom:0;display:flex;gap:10px;pointer-events:auto}
+#leftskills{left:12px}#rightskills{right:12px}
+.skillbtn{width:82px;height:82px;border-radius:50%;font-size:38px;border-width:4px}
+#attack{background:radial-gradient(circle at 35% 25%,#ffcf72,#8b3d08 45%,#20120c 78%);color:#fff0c3}
+#guard{background:radial-gradient(circle at 35% 25%,#ffe1a0,#96551b 45%,#20120c 78%)}
+#fire{background:radial-gradient(circle at 35% 25%,#ffe28a,#d22b08 45%,#260707 78%);color:#fff0bd}
+#ice{background:radial-gradient(circle at 35% 25%,#d9f6ff,#0875df 45%,#071a44 78%);color:#e7faff}
+#joy{width:148px;height:148px;bottom:calc(env(safe-area-inset-bottom) + 15px);background:radial-gradient(circle,#514653dd,#17131ddd);border:3px solid #c4a76b;box-shadow:0 4px 12px #000b}
+#knob{width:58px;height:58px;border:3px solid #d7dce5;background:radial-gradient(circle at 35% 30%,#aeb4c0,#424653 70%);box-shadow:0 2px 8px #000}
+#debugToggle{position:fixed;left:10px;top:calc(env(safe-area-inset-top) + 10px);z-index:21;pointer-events:auto;background:#17151be8;border:1px solid #b99a62;border-radius:8px;padding:7px 10px}
+#inventoryPanel{display:none;position:absolute;right:78px;top:145px;width:190px;padding:12px;background:#17151bf2;border:2px solid #b99a62;border-radius:10px;color:#f5e3c3;pointer-events:auto;box-shadow:0 5px 16px #000c}
+#inventoryPanel.open{display:block}
+#inventoryPanel button{margin-top:8px}
 #hud-minimap-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 66px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:11;cursor:pointer;pointer-events:auto}
 #hud-minimap{display:block;width:96px;height:96px;border-radius:50%;border:2px solid #c4a76bcc;background:#141219e8;box-shadow:0 6px 18px #000c,inset 0 0 10px #000a}
 #hud-loc-pill{background:linear-gradient(180deg,#241f2ae8,#141217f0);border:1px solid #8f774999;border-radius:999px;padding:2px 8px;font-size:8.5px;font-weight:800;letter-spacing:.7px;color:#f3e4c3;text-transform:uppercase;white-space:nowrap;box-shadow:0 3px 8px #000a}
@@ -18,9 +46,18 @@ button{border:1px solid #9b8968;background:#302b25;color:#f2e4c9;border-radius:6
 </style></head>
 <body>
 <canvas id="game"></canvas>
+<button id="debugToggle" type="button">⚙ Debug</button>
 <div id="top"><b>PROCEDURAL CHUNK TEST</b><div id="stats">16×16 tiles per chunk · 96×48 isometric tiles</div>
 <div id="tools"><button id="gridBtn" aria-pressed="true">Tile outlines: on</button><button id="chunkBtn" aria-pressed="true">Chunk outlines: on</button><button id="anchorBtn" aria-pressed="true">Player anchor: on</button><button id="spriteBtn" aria-pressed="true">Player sprite: on</button><button id="resourceLabelBtn" aria-pressed="true">Resource labels: on</button><button id="overworldSpriteBtn" aria-pressed="true">Overworld sprites: on</button></div></div>
 <div id="hud-minimap-wrap"><canvas id="hud-minimap" width="104" height="104"></canvas><div id="hud-loc-pill">MEADOW</div></div>
+<div id="hud">
+ <div id="healthbar" class="orbbar"><div class="orb" id="healthorb"></div><span class="orbvalue">100 / 100</span></div>
+ <div id="manabar" class="orbbar"><span class="orbvalue">100 / 100</span><div class="orb" id="manaorb"></div></div>
+ <div id="identity">TOWN OF ASH<small>Guild standing · 50 <span style="float:right">◆</span></small></div>
+ <div id="utility"><button class="hudbtn" id="soundBtn" aria-label="Toggle sound">♫</button><button class="hudbtn" id="fullscreenBtn" aria-label="Toggle fullscreen">⛶</button><button class="hudbtn" id="inventoryBtn" aria-label="Open inventory">▣</button></div>
+ <div id="inventoryPanel"><b>INVENTORY</b><div style="font-size:12px;margin-top:8px">Equipment · Items · Materials</div><button id="closeInventory">Close</button></div>
+ <div id="bottomhud"><div id="leftskills"><button class="skillbtn" id="attack" aria-label="Attack">⚔</button><button class="skillbtn" id="guard" aria-label="Defend">⬟</button></div><div id="rightskills"><button class="skillbtn" id="fire" aria-label="Fire ability">✹</button><button class="skillbtn" id="ice" aria-label="Ice ability">❄</button></div></div>
+</div>
 <div id="help">WASD / arrows or joystick · SPACE = action test · Gold outline = chunk</div>
 <div id="joy"><div id="knob"></div></div>
 <script>
@@ -87,6 +124,15 @@ function groundSpriteFor(biome,x,y){
 }
 const buttons=[['gridBtn','Tile outlines',()=>showTiles,v=>showTiles=v],['chunkBtn','Chunk outlines',()=>showChunks,v=>showChunks=v],['anchorBtn','Player anchor',()=>showAnchor,v=>showAnchor=v],['spriteBtn','Player sprite',()=>showSprite,v=>showSprite=v],['resourceLabelBtn','Resource labels',()=>showResourceLabels,v=>showResourceLabels=v],['overworldSpriteBtn','Overworld sprites',()=>showOverworldSprites,v=>showOverworldSprites=v]];
 for(const [id,label,get,set] of buttons){const b=document.getElementById(id);b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',String(get()));b.textContent=label+': '+(get()?'on':'off')}}
+document.getElementById('debugToggle').onclick=()=>document.getElementById('top').classList.toggle('open');
+document.getElementById('inventoryBtn').onclick=()=>document.getElementById('inventoryPanel').classList.toggle('open');
+document.getElementById('closeInventory').onclick=()=>document.getElementById('inventoryPanel').classList.remove('open');
+document.getElementById('fullscreenBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()};
+let soundEnabled=true;document.getElementById('soundBtn').onclick=e=>{soundEnabled=!soundEnabled;e.currentTarget.style.opacity=soundEnabled?'1':'.45';e.currentTarget.title=soundEnabled?'Sound on':'Sound off'};
+document.getElementById('attack').onclick=()=>{actionTimer=.78};
+document.getElementById('guard').onclick=e=>{e.currentTarget.style.filter='brightness(1.5)';setTimeout(()=>e.currentTarget.style.filter='',180)};
+document.getElementById('fire').onclick=()=>{actionTimer=.78};
+document.getElementById('ice').onclick=()=>{actionTimer=.78};
 function hash(x,y,s=0){let n=Math.imul((x|0)+s,374761393)+Math.imul((y|0)-s,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967295}
 function screen(wx,wy){return{x:W/2+((wx-player.wx)-(wy-player.wy))*TILE_W/2,y:H*.43+((wx-player.wx)+(wy-player.wy))*TILE_H/2}}
 // BIOME CATALOG: add, remove or tune environments here; generation code below
