@@ -394,6 +394,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button class="bag-tab active" data-bag-tab="bag" type="button">🎒 GEAR &amp; INVENTORY</button>
     <button class="bag-tab" data-bag-tab="character" type="button">🧍 CHARACTER</button>
     <button class="bag-tab" data-bag-tab="progression" type="button">🏅 PROGRESSION</button>
+    <button class="bag-tab" data-bag-tab="settings" type="button">⚙️ SETTINGS</button>
   </div>
   <div class="drawer-body">
     <div id="bag-view" style="display:flex;flex-direction:column;gap:8px;flex:1">
@@ -425,25 +426,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <div id="progression-view" class="bag-info-view" style="display:none">
       <div id="character-progression"></div>
     </div>
-    <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
-      <div class="drawer-stats">
-        <span id="craft-ash">ASH 65</span><span id="craft-coins">COIN 50</span>
-        <span id="craft-shard">SHARD ×2</span>
-        <span id="craft-relic">RELIC ×1</span>
-      </div>
-      <div id="craft-station-label" class="section-label">CRAFTSMAN · SALVAGE EQUIPMENT</div><div id="salvage-list" class="craft-list"></div><div id="craft-recipes-label" class="section-label">FORGE RECIPES</div><div id="craft-list" class="craft-list"></div>
-      <div id="craft-detail">Use Coins, Ember Shards, and Crypt Relics to forge upgrades and draughts.</div>
-    </div>
-  </div>
-</div>
-
-<!-- Settings Drawer (78dvh) -->
-<div id="opt-drawer" class="panel-drawer" role="dialog" aria-label="Settings">
-  <div class="drawer-head">
-    <span class="drawer-title">⚙️ SETTINGS</span>
-    <button id="close-opt" class="close-btn" type="button">✕</button>
-  </div>
-  <div class="drawer-body">
+<div id="settings-view" class="bag-info-view" style="display:none"><div class="settings-list">
     <div class="settings-list">
       <div class="setting-row">
         <div><div class="setting-title">Character Appearance</div><div class="setting-sub">Switch between female and male character sprites</div></div>
@@ -488,6 +471,16 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Reset Game Save</div><div class="setting-sub">Erase character progress and restart in town. Keeps debug and tile preferences.</div></div>
         <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
       </div>
+    </div>
+  </div></div>
+    <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
+      <div class="drawer-stats">
+        <span id="craft-ash">ASH 65</span><span id="craft-coins">COIN 50</span>
+        <span id="craft-shard">SHARD ×2</span>
+        <span id="craft-relic">RELIC ×1</span>
+      </div>
+      <div id="craft-station-label" class="section-label">CRAFTSMAN · SALVAGE EQUIPMENT</div><div id="salvage-list" class="craft-list"></div><div id="craft-recipes-label" class="section-label">FORGE RECIPES</div><div id="craft-list" class="craft-list"></div>
+      <div id="craft-detail">Use Coins, Ember Shards, and Crypt Relics to forge upgrades and draughts.</div>
     </div>
   </div>
 </div>
@@ -2356,7 +2349,7 @@ function renderCrafting(station=activeCraftingStation){
 }
 
 function setCharacterTab(tab){
-  const views={bag:'bag-view',character:'character-view',progression:'progression-view'};
+  const views={bag:'bag-view',character:'character-view',progression:'progression-view',settings:'settings-view'};
   for(const [key,id] of Object.entries(views)){
     $(id).style.display=key===tab?'flex':'none';
     const button=document.querySelector('[data-bag-tab="'+key+'"]');
@@ -2366,6 +2359,7 @@ function setCharacterTab(tab){
   if(tab==='bag')renderGearAndInventory();
   if(tab==='character')renderCharacterInfo();
   if(tab==='progression')renderCharacterProgression();
+  if(tab==='settings') { showSettingsView('main'); updateAlignReadout(); }
 }
 function renderCharacterInfo(){
   const {atk,def}=getCombatStats();
@@ -2403,7 +2397,7 @@ function setBagTab(tab){
   $('bag-drawer-title').textContent=station==='alchemy'?'⚗️ ASHEN LABORATORY':station==='smithing'?'🔥 CINDER FORGE':'🎒 GEAR & BAG';
   $('bag-tabs').style.display=isCraftingStation?'none':'flex';
   $('forge-view').style.display=isCraftingStation?'flex':'none';
-  if(isCraftingStation){$('bag-view').style.display='none';$('character-view').style.display='none';$('progression-view').style.display='none';renderCrafting(station);}
+  if(isCraftingStation){$('bag-view').style.display='none';$('character-view').style.display='none';$('progression-view').style.display='none';$('settings-view').style.display='none';renderCrafting(station);}
   else setCharacterTab('bag');
   return true;
 }
@@ -2464,7 +2458,8 @@ const UI=(()=>{
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
 document.querySelectorAll('[data-bag-tab]').forEach(button=>button.addEventListener('click',()=>{setCharacterTab(button.dataset.bagTab);sfx.ui();}));
-UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
+$('opt-btn').addEventListener('click',()=>{UI.open('bag');setCharacterTab('settings');});
+$('opt-btn').addEventListener('pointerdown',e=>e.stopPropagation());
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
 $('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
@@ -2472,7 +2467,7 @@ $('quest-mini').addEventListener('click',()=>{progressionState.notice='';renderQ
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
 function showSettingsView(view){
-  const main=$('opt-drawer').querySelector('.settings-list');
+  const main=$('settings-view').querySelector('.settings-list');
   const debug=$('debug-view');
   main.style.display=view==='main'?'flex':'none';
   debug.style.display=view==='debug'?'flex':'none';
