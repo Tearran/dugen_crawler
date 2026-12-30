@@ -394,8 +394,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button class="bag-tab active" data-bag-tab="bag" type="button">🎒 GEAR &amp; INVENTORY</button>
     <button class="bag-tab" data-bag-tab="character" type="button">🧍 CHARACTER</button>
     <button class="bag-tab" data-bag-tab="progression" type="button">🏅 PROGRESSION</button>
-    <button class="bag-tab" data-bag-tab="settings" type="button">⚙️ SETTINGS</button>
-    <button class="bag-tab" data-bag-tab="debug" type="button">🛠️ DEBUG TOOLS</button>
+    <button class="bag-tab bag-icon-tab" data-bag-tab="settings" type="button" aria-label="Settings" title="Settings">⚙️</button>
+    <button class="bag-tab bag-icon-tab" data-bag-tab="debug" type="button" aria-label="Debug tools" title="Debug tools" style="display:none">🐛</button>
   </div>
   <div class="drawer-body">
     <div id="bag-view" style="display:flex;flex-direction:column;gap:8px;flex:1">
@@ -437,6 +437,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Sound Effects</div><div class="setting-sub">Footsteps, actions &amp; UI audio</div></div>
         <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Show Debug Tab</div><div class="setting-sub">Add the bug icon to the character tabs</div></div>
+        <button id="show-debug-tab-toggle" class="toggle-btn" type="button">OFF</button>
+      </div>
     </div>
     <div id="debug-view" class="bag-info-view" style="display:none">
       <div class="setting-row">
@@ -465,7 +469,35 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
       </div>
     </div>
-  </div></div>
+  </div>
+    <div id="debug-view" class="bag-info-view" style="display:none">
+      <div class="setting-row">
+        <div><div class="setting-title">Sprite Sheets</div><div class="setting-sub">Toggle all character, building and environment atlases</div></div>
+        <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
+        <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Move Tool</div><div class="setting-sub">Open a floating editor without hiding the world</div></div>
+        <button id="move-tool-open" class="toggle-btn" type="button">OPEN</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Player Location HUD</div><div class="setting-sub">Show live world coordinates for sharing</div></div>
+        <button id="player-loc-toggle" class="toggle-btn" type="button">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-title">Copy Progress Report</div><div class="setting-sub">Copy dungeon depth, discipline XP, titles and character stats to share for balance testing</div></div>
+        <button id="copy-progress-report" class="toggle-btn" type="button">COPY</button>
+      </div>
+      <div id="progress-report-status" class="setting-sub" role="status" aria-live="polite">Report not copied yet.</div>
+      <div class="setting-row">
+        <div><div class="setting-title">Reset Game Save</div><div class="setting-sub">Erase character progress and restart in town. Keeps debug and tile preferences.</div></div>
+        <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
+      </div>
+    </div>
+  </div>
     <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
       <div class="drawer-stats">
         <span id="craft-ash">ASH 65</span><span id="craft-coins">COIN 50</span>
@@ -2459,6 +2491,21 @@ $('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
 $('quest-mini').addEventListener('click',()=>{progressionState.notice='';renderQuests();UI.toggle('quest');});
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
+let debugTabEnabled=false;
+try{debugTabEnabled=localStorage.getItem('dugenShowDebugTab')==='true';}catch(e){}
+function updateDebugTabVisibility(){
+  const tab=document.querySelector('[data-bag-tab="debug"]');
+  tab.style.display=debugTabEnabled?'':'none';
+  $('show-debug-tab-toggle').textContent=debugTabEnabled?'ON':'OFF';
+  $('show-debug-tab-toggle').classList.toggle('active',debugTabEnabled);
+  if(!debugTabEnabled&&document.querySelector('[data-bag-tab="debug"]').classList.contains('active'))setCharacterTab('settings');
+}
+updateDebugTabVisibility();
+$('show-debug-tab-toggle').addEventListener('click',()=>{
+  debugTabEnabled=!debugTabEnabled;
+  try{localStorage.setItem('dugenShowDebugTab',String(debugTabEnabled));}catch(e){}
+  updateDebugTabVisibility();sfx.ui();
+});
 $('player-gender-toggle').addEventListener('click',()=>{setPlayerGender(playerGender==='female'?'male':'female');sfx.ui();});
 $('reset-game-save').addEventListener('click',()=>{
   if(!confirm('Reset all game progress and start a new character in town? Debug and tile preferences will be kept.'))return;
