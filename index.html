@@ -2462,7 +2462,8 @@ const UI=(()=>{
 })();
 
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
-UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));\ndocument.querySelectorAll('[data-bag-tab]').forEach(button=>button.addEventListener('click',()=>{setCharacterTab(button.dataset.bagTab);sfx.ui();}));
+UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
+document.querySelectorAll('[data-bag-tab]').forEach(button=>button.addEventListener('click',()=>{setCharacterTab(button.dataset.bagTab);sfx.ui();}));
 UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
