@@ -45,8 +45,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .hud-btn:active{transform:scale(.94);border-color:#f0d18a}
 .hud-btn.active{border-color:#f0d18a;background:radial-gradient(circle at 35% 30%,#574427,#241d14)}
 
-/* Live HUD Minimap (top-right under sprocket) */
-#hud-minimap-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:11;cursor:pointer;pointer-events:auto}
+/* Live HUD Minimap (aligned with Guild Tasks, leaving room for the Ash orb) */
+#hud-minimap-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 101px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:center;gap:3px;z-index:11;cursor:pointer;pointer-events:auto}
 #hud-minimap{display:block;width:96px;height:96px;border-radius:50%;border:2px solid #c4a76bcc;background:#141219e8;box-shadow:0 6px 18px #000c,inset 0 0 10px #000a}
 #hud-loc-pill{background:linear-gradient(180deg,#241f2ae8,#141217f0);border:1px solid #8f774999;border-radius:999px;padding:2px 8px;font-size:8.5px;font-weight:800;letter-spacing:.7px;color:#f3e4c3;text-transform:uppercase;white-space:nowrap;box-shadow:0 3px 8px #000a}
 
@@ -263,8 +263,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 }
 
 
-@media(max-width:390px){.orb-wrap{width:54px;height:54px}#hud-minimap{width:82px;height:82px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 64px);right:8px}}
-@media(min-width:700px){.orb-wrap{width:70px;height:70px}#hud-minimap{width:112px;height:112px}}
+@media(max-width:390px){.orb-wrap{width:54px;height:54px}#hud-minimap{width:82px;height:82px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 89px);right:8px}}
+@media(min-width:700px){.orb-wrap{width:70px;height:70px}#hud-minimap{width:112px;height:112px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 113px)}}
 
 /* Regional world map */
 #world-map-body{gap:12px}
