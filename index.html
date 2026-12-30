@@ -29,10 +29,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .quest-mini-line{font-size:11px;color:#e8d9b8;margin-top:3px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quest-mini-sub{font-size:10px;color:#b8a582;margin-top:2px;font-variant-numeric:tabular-nums}
 
-/* Top-right Settings Sprocket */
-#opt-btn{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;color:#f3e4c3d9;font-size:22px;text-shadow:0 2px 6px #000d;box-shadow:none;cursor:pointer;touch-action:manipulation;z-index:12;padding:0;opacity:.85}
-#opt-btn:active{transform:scale(.92);opacity:1}
-#opt-btn.active{color:#ffe6a6;opacity:1}
+/* Settings button shares the lower-right HUD button styling. */
+#opt-btn{color:#f3e4c3d9;font-size:20px}
+#opt-btn:active{transform:scale(.94);border-color:#f0d18a}
+#opt-btn.active{color:#ffe6a6;border-color:#f0d18a;background:radial-gradient(circle at 35% 30%,#574427,#241d14)}
 
 /* Lower-right round thumb cluster */
 #hud-controls{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 138px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;z-index:11}
@@ -312,7 +312,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   </div>
 </div>
 
-<button id="opt-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
 <div id="zone" aria-hidden="true" style="display:none"></div>
 <div id="hud-minimap-wrap" title="Tap to open World Map">
   <canvas id="hud-minimap" width="104" height="104"></canvas>
@@ -321,9 +320,9 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 
 <div id="hud-controls">
   <div class="btn-row">
+    <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
     <button id="quick-heal" type="button" aria-label="Use healing potion" title="Quick heal">🧪<span id="quick-heal-count">×0</span></button>
     <button id="bag-btn" class="hud-btn" type="button" aria-label="Bag &amp; Gear">🎒</button>
-    
   </div>
 </div>
 
