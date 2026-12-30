@@ -2956,7 +2956,6 @@ function resolveWorldCollisions(wx,wy){
   if(Math.abs(y)>10.8&&Math.abs(x)<1.35)y=Math.sign(y)*10.8;
   const pushed=resolveCircleList(x,y,PLAYER_COL_RAD,[
     {x:wellPos.wx,y:wellPos.wy,r:wellPos.colRad},
-    {x:cryptHatch.wx,y:cryptHatch.wy,r:cryptHatch.colRad},
     ...treeLayout.map(t=>({x:t.wx,y:t.wy,r:t.colRad})),
     ...bushLayout.map(bs=>({x:bs.wx,y:bs.wy,r:bs.colRad})),
     ...rockLayout.map(rk=>({x:rk.wx,y:rk.wy,r:rk.colRad})),
