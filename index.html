@@ -102,6 +102,26 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #bag-view #item-detail{flex-shrink:0}
 #forge-view{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 
+/* Character page tabs and information panels */
+.bag-tabs{display:flex;gap:6px;padding:8px 9px 0;background:#17131c;flex-shrink:0}
+.bag-tab{flex:1;min-width:0;border:1px solid #6b593b88;border-radius:7px;background:#211c27;color:#c8b995;padding:10px 5px;font-size:10px;font-weight:800;letter-spacing:.35px}
+.bag-tab.active{background:#493923;border-color:#e2bd78;color:#ffe5ad}
+.bag-info-view{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:9px;display:flex;flex-direction:column;gap:9px}
+.bag-info-card,.discipline-card{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:11px}
+.bag-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.bag-stat{background:#211c27;border:1px solid #594a3677;border-radius:7px;padding:9px}
+.bag-stat-label{font-size:9px;color:#b8a582;letter-spacing:.6px;text-transform:uppercase}
+.bag-stat-value{font-size:17px;font-weight:800;color:#f4e4c4;margin-top:3px}
+.bag-info-list{display:flex;flex-direction:column;gap:7px;color:#e2d4b8;font-size:12px}
+.discipline-card{margin-bottom:9px}
+.discipline-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:800;color:#f3dfb7}
+.discipline-rank{font-size:10px;color:#e7c27d;text-transform:uppercase}
+.discipline-desc{font-size:11px;line-height:1.45;color:#c5b99f;margin:6px 0}
+.discipline-progress{height:7px;background:#302938;border-radius:8px;overflow:hidden;margin:8px 0 4px}
+.discipline-progress>span{display:block;height:100%;background:#c89b52}
+.discipline-meta,.discipline-bonus{font-size:10px;color:#b9aa8c;line-height:1.5}
+.bag-info-empty{color:#b9aa8c;font-size:12px;padding:8px}
+@media(max-width:390px){.bag-tab{font-size:9px;padding:9px 2px}}
 /* Paper Doll + Gear + Bag */
 .doll-section,.bag-section{background:#18151d;border:1px solid #6b593b66;border-radius:9px;padding:8px}
 .doll-section{flex-shrink:0}
@@ -370,6 +390,11 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     </div>
     <button id="close-bag" class="close-btn" type="button">✕</button>
   </div>
+  <div class="bag-tabs" id="bag-tabs">
+    <button class="bag-tab active" data-bag-tab="bag" type="button">🎒 GEAR &amp; INVENTORY</button>
+    <button class="bag-tab" data-bag-tab="character" type="button">🧍 CHARACTER</button>
+    <button class="bag-tab" data-bag-tab="progression" type="button">🏅 PROGRESSION</button>
+  </div>
   <div class="drawer-body">
     <div id="bag-view" style="display:flex;flex-direction:column;gap:8px;flex:1">
       <div class="doll-section">
@@ -391,6 +416,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div id="inv-grid" class="inv-grid"></div>
         <div id="item-detail">Select an inventory item to inspect it. Actions will appear here.</div>
       </div>
+    </div>
+    <div id="character-view" class="bag-info-view" style="display:none">
+      <div class="bag-info-card"><div class="section-label">VITALS &amp; RESOURCES</div><div id="character-vitals" class="bag-info-grid"></div></div>
+      <div class="bag-info-card"><div class="section-label">COMBAT ATTRIBUTES</div><div id="character-combat" class="bag-info-grid"></div></div>
+      <div class="bag-info-card"><div class="section-label">EQUIPPED BONUSES</div><div id="character-equipment" class="bag-info-list"></div></div>
+    </div>
+    <div id="progression-view" class="bag-info-view" style="display:none">
+      <div id="character-progression"></div>
     </div>
     <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
       <div class="drawer-stats">
@@ -2322,6 +2355,38 @@ function renderCrafting(station=activeCraftingStation){
   }
 }
 
+function setCharacterTab(tab){
+  const views={bag:'bag-view',character:'character-view',progression:'progression-view'};
+  for(const [key,id] of Object.entries(views)){
+    $(id).style.display=key===tab?'flex':'none';
+    const button=document.querySelector('[data-bag-tab="'+key+'"]');
+    if(button)button.classList.toggle('active',key===tab);
+  }
+  $('bag-tabs').style.display='flex';
+  if(tab==='bag')renderGearAndInventory();
+  if(tab==='character')renderCharacterInfo();
+  if(tab==='progression')renderCharacterProgression();
+}
+function renderCharacterInfo(){
+  const {atk,def}=getCombatStats();
+  const stat=(label,value)=>'<div class="bag-stat"><div class="bag-stat-label">'+label+'</div><div class="bag-stat-value">'+value+'</div></div>';
+  $('character-vitals').innerHTML=stat('Health',Math.round(p.hp)+' / '+p.maxHp)+stat('Ash',Math.round(p.ash)+' / '+p.maxAsh)+stat('Coins',p.coins)+stat('Dungeon depth',currentFloor==='crypt'?DungeonManager.depth:'—');
+  $('character-combat').innerHTML=stat('Attack',atk)+stat('Defence',def)+stat('Combat rank',getDisciplineProgress('combat').stage?.name||'Undiscovered')+stat('Combat progress',getDisciplineProgress('combat').xp+' XP');
+  const bonuses=Object.entries(equipped).map(([slot,id])=>{const item=id&&ITEMS[id];return item?'<div>'+slot.toUpperCase()+' · '+item.name+' · '+(item.atk?('+'+item.atk+' ATK '):'')+(item.def?('+'+item.def+' DEF '):'')+(item.hpBonus?('+'+item.hpBonus+' HP'):'')+'</div>':'<div>'+slot.toUpperCase()+' · Empty</div>';}).join('');
+  $('character-equipment').innerHTML=bonuses||'<div>No equipment bonuses.</div>';
+}
+function renderCharacterProgression(){
+  const host=$('character-progression');
+  host.innerHTML=Object.entries(PROGRESSION_DISCIPLINES).map(([id,def])=>{
+    const known=hasProgressionDiscovery(id),progress=getDisciplineProgress(id);
+    const rank=known?(progress.stage?.name||'Discovered'):'Undiscovered';
+    const next=progress.next;
+    const floor=progress.stage?.min||0,ceiling=next?.min||floor;
+    const pct=known&&next?Math.max(0,Math.min(100,(progress.xp-floor)/Math.max(1,ceiling-floor)*100)):known?100:0;
+    let bonus=id==='combat'?'Current gains: +'+Math.floor(progress.xp/20)+' max HP · +'+Math.floor(progress.xp/40)+' DEF · +'+Math.floor(progress.xp/100)+' ATK, plus title bonuses':id==='smithing'?'Gathering: +'+getSmithingYieldBonus()+' materials per node · Extra recovery chance: '+Math.round(getSmithingBonusChance()*100)+'%':'Recipe material savings: '+Math.min(20,progress.rankIndex*2.5)+'% · Ash cost savings: '+Math.min(30,progress.rankIndex*4)+'%';
+    return '<div class="discipline-card"><div class="discipline-head"><span>'+def.name+'</span><span class="discipline-rank">'+rank+'</span></div><div class="discipline-desc">'+def.description+'</div>'+ (known?'<div class="discipline-progress"><span style="width:'+pct+'%"></span></div><div class="discipline-meta">'+progress.xp+' XP · '+(next?(next.min-progress.xp)+' XP to '+next.name:'Highest current title reached · progression continues')+'</div><div class="discipline-bonus">'+bonus+'</div>':'<div class="discipline-meta">Not yet discovered. Progress will appear here when this discipline is unlocked.</div>')+'</div>';
+  }).join('');
+}
 function setBagTab(tab){
   const station=tab==='alchemy'?'alchemy':tab==='forge'?'smithing':null;
   const isCraftingStation=station!==null;
@@ -2336,10 +2401,10 @@ function setBagTab(tab){
     return false;
   }
   $('bag-drawer-title').textContent=station==='alchemy'?'⚗️ ASHEN LABORATORY':station==='smithing'?'🔥 CINDER FORGE':'🎒 GEAR & BAG';
-  $('bag-view').style.display=isCraftingStation?'none':'flex';
+  $('bag-tabs').style.display=isCraftingStation?'none':'flex';
   $('forge-view').style.display=isCraftingStation?'flex':'none';
-  if(isCraftingStation)renderCrafting(station);
-  else renderGearAndInventory();
+  if(isCraftingStation){$('bag-view').style.display='none';$('character-view').style.display='none';$('progression-view').style.display='none';renderCrafting(station);}
+  else setCharacterTab('bag');
   return true;
 }
 
@@ -2397,7 +2462,7 @@ const UI=(()=>{
 })();
 
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
-UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
+UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));\ndocument.querySelectorAll('[data-bag-tab]').forEach(button=>button.addEventListener('click',()=>{setCharacterTab(button.dataset.bagTab);sfx.ui();}));
 UI.register('opt',$('opt-drawer'),$('opt-btn'),$('close-opt'),()=>{showSettingsView('main');updateAlignReadout();});
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
