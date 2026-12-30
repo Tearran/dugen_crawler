@@ -38,7 +38,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 /* Data-driven side hotbar */
 #hud-controls{position:fixed;top:calc(env(safe-area-inset-top) + 223px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:flex-end;gap:7px;pointer-events:auto;z-index:11}
 .btn-row{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
-#hotbar-toggle{width:30px;height:25px;border:1px solid #8f774988;border-radius:8px;background:#211d26ed;color:#f0d18a;font-size:15px;line-height:1;box-shadow:0 3px 10px #0009;cursor:pointer;touch-action:manipulation}
 #hud-controls.collapsed .hotbar-optional{display:none}
 #hud-controls.collapsed .btn-row{gap:6px}
 #quick-heal{width:54px;height:54px;border-radius:50%;padding:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(circle at 35% 28%,#6e2d31f2,#281318f5);border:1.5px solid #d46a6a;color:#ffe7e0;font-size:17px;font-weight:800;box-shadow:0 5px 14px #000b;cursor:pointer;touch-action:manipulation}
@@ -356,7 +355,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 </div>
 
 <div id="hud-controls" aria-label="Quick action bar">
-  <button id="hotbar-toggle" type="button" aria-label="Collapse quick action bar" title="Collapse quick action bar">⌄</button>
   <div id="hotbar-slots" class="btn-row"></div>
 </div>
 
@@ -573,7 +571,7 @@ const HOTBAR_SLOTS=[
   {id:'regen-btn',icon:'🌿',countId:'regen-count',label:'Use regeneration potion',className:'hotbar-optional regen-slot',action:'regeneration'},
   {id:'bag-btn',icon:'🎒',label:'Bag & Gear',className:'hud-btn',action:'inventory'}
 ];
-const hotbar=$('hud-controls'),hotbarSlots=$('hotbar-slots'),hotbarToggle=$('hotbar-toggle');
+const hotbar=$('hud-controls'),hotbarSlots=$('hotbar-slots');
 HOTBAR_SLOTS.forEach(slot=>{
   const button=document.createElement('button');
   button.id=slot.id;button.type='button';button.className=slot.className||'';
@@ -585,12 +583,9 @@ let hotbarCollapsed=false;
 try{hotbarCollapsed=localStorage.getItem('sanctum-hotbar-collapsed')==='true';}catch(e){}
 function setHotbarCollapsed(value){
   hotbarCollapsed=!!value;hotbar.classList.toggle('collapsed',hotbarCollapsed);
-  hotbarToggle.textContent=hotbarCollapsed?'⌃':'⌄';
-  hotbarToggle.title=hotbarCollapsed?'Expand quick action bar':'Collapse quick action bar';
-  hotbarToggle.setAttribute('aria-label',hotbarToggle.title);
   try{localStorage.setItem('sanctum-hotbar-collapsed',String(hotbarCollapsed));}catch(e){}
 }
-hotbarToggle.addEventListener('click',()=>setHotbarCollapsed(!hotbarCollapsed));
+
 setHotbarCollapsed(hotbarCollapsed);
 
 // Reusable event hub: game systems publish events without depending on each other.
@@ -2482,7 +2477,7 @@ const UI=(()=>{
 UI.register('quest',$('quest-drawer'),null,$('close-quest'),()=>renderQuests());
 UI.register('bag',$('bag-drawer'),$('bag-btn'),$('close-bag'),()=>setBagTab('bag'));
 document.querySelectorAll('[data-bag-tab]').forEach(button=>button.addEventListener('click',()=>{setCharacterTab(button.dataset.bagTab);sfx.ui();}));
-$('opt-btn').addEventListener('click',()=>{UI.open('bag');setCharacterTab('settings');});
+$('opt-btn').addEventListener('click',()=>setHotbarCollapsed(!hotbarCollapsed));
 $('opt-btn').addEventListener('pointerdown',e=>e.stopPropagation());
 UI.register('world-map',$('world-map-drawer'),$('map-btn'),$('close-world-map'),()=>renderWorldMap());
 $('hud-minimap-wrap').addEventListener('click',()=>UI.toggle('world-map'));
