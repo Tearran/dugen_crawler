@@ -36,12 +36,15 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #opt-btn.active{color:#ffe6a6;border-color:#f0d18a;background:radial-gradient(circle at 35% 30%,#574427,#241d14)}
 
 /* Lower-right round thumb cluster */
-#hud-controls{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 138px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;z-index:11}
+#hud-controls{position:fixed;top:calc(env(safe-area-inset-top) + 219px);right:calc(env(safe-area-inset-right) + 12px);display:flex;flex-direction:column;align-items:flex-end;gap:9px;pointer-events:auto;z-index:11}
 .btn-row{display:flex;flex-direction:column;gap:9px;align-items:flex-end}
 #quick-heal{width:54px;height:54px;border-radius:50%;padding:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(circle at 35% 28%,#6e2d31f2,#281318f5);border:1.5px solid #d46a6a;color:#ffe7e0;font-size:17px;font-weight:800;box-shadow:0 5px 14px #000b;cursor:pointer;touch-action:manipulation}
 #quick-heal:active{transform:scale(.94)}
 #quick-heal:disabled{opacity:.42;filter:grayscale(1);cursor:default}
-#quick-heal-count{font-size:10px;line-height:1;margin-top:1px;font-variant-numeric:tabular-nums}
+#quick-heal-count,#regen-count{font-size:10px;line-height:1;margin-top:1px;font-variant-numeric:tabular-nums}
+#regen-btn{width:54px;height:54px;border-radius:50%;padding:0;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(circle at 35% 28%,#285b45f2,#10251bf5);border:1.5px solid #69b88a;color:#e4ffed;font-size:17px;font-weight:800;box-shadow:0 5px 14px #000b;cursor:pointer;touch-action:manipulation}
+#regen-btn:active:not(:disabled){transform:scale(.94)}
+#regen-btn:disabled{opacity:.42;filter:grayscale(1);cursor:default}
 .hud-btn{width:52px;height:52px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#37303ef0,#17141af2);border:1.5px solid #a88b56b8;color:#ead9b5;font-size:20px;box-shadow:0 5px 14px #000b;cursor:pointer;touch-action:manipulation;padding:0}
 .hud-btn:active{transform:scale(.94);border-color:#f0d18a}
 .hud-btn.active{border-color:#f0d18a;background:radial-gradient(circle at 35% 30%,#574427,#241d14)}
@@ -249,8 +252,10 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 #knob{left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%)}
 
 #interact-btn{width:78px;height:78px;font-size:12px;right:calc(env(safe-area-inset-right) + 20px);bottom:calc(env(safe-area-inset-bottom) + 48px)}
+#regen-btn{width:78px;height:78px;font-size:20px}
 @media(max-width:390px){
   #hud-top{left:8px;right:8px;gap:6px}
+  #hud-controls{top:calc(env(safe-area-inset-top) + 193px);right:8px}
   #hud-left{max-width:158px}
   #status-panel{min-width:150px;padding:8px}
   #minimap{width:88px;height:88px}
@@ -262,13 +267,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 }
 @media(min-width:700px){
   #hud-top{left:18px;right:18px;top:calc(env(safe-area-inset-top) + 14px)}
+  #hud-controls{top:calc(env(safe-area-inset-top) + 235px);right:18px}
   #joy{width:176px;height:176px}
   #knob{width:68px;height:68px}
   #minimap{width:112px;height:112px}
 }
 
 
-@media(max-width:390px){.orb-wrap{width:54px;height:54px}#ash-orb-panel{top:calc(env(safe-area-inset-top) + 18px);right:16px}#hud-minimap{width:82px;height:82px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 89px);right:8px}}
+@media(max-width:390px){.orb-wrap{width:54px;height:54px}#ash-orb-panel{top:calc(env(safe-area-inset-top) + 18px);right:16px}#hud-minimap{width:82px;height:82px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 89px);right:8px}#hud-controls{top:calc(env(safe-area-inset-top) + 193px);right:8px}}
 @media(min-width:700px){.orb-wrap{width:70px;height:70px}#ash-orb-panel{top:calc(env(safe-area-inset-top) + 24px);right:29px}#hud-minimap{width:112px;height:112px}#hud-minimap-wrap{top:calc(env(safe-area-inset-top) + 113px)}}
 
 /* Regional world map */
@@ -329,6 +335,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
   <div class="btn-row">
     <button id="opt-btn" class="hud-btn" type="button" aria-label="Settings" title="Settings">⚙️</button>
     <button id="quick-heal" type="button" aria-label="Use healing potion" title="Quick heal">🧪<span id="quick-heal-count">×0</span></button>
+    <button id="regen-btn" type="button" aria-label="Use regeneration potion" title="Regeneration potion">🌿<span id="regen-count">×0</span></button>
     <button id="bag-btn" class="hud-btn" type="button" aria-label="Bag &amp; Gear">🎒</button>
   </div>
 </div>
@@ -1547,6 +1554,9 @@ function syncHudBars(){
   const {atk,def}=getCombatStats();
   const healPotion=getQuickHealPotion();
   const healCount=healPotion?getItemCount(healPotion.id):0;
+  const regenCount=getItemCount('regeneration_potion');
+  const regenButton=$('regen-btn');
+  if(regenButton){const active=regenerationPotionTime>0;regenButton.disabled=regenCount<=0||active;regenButton.title=active?'Regeneration is active':regenCount>0?'Use Regeneration Potion':'No Regeneration Potions';regenButton.setAttribute('aria-label',regenButton.title);$('regen-count').textContent=active?'ACTIVE':'×'+regenCount;}
   const healButton=$('quick-heal');
   const waystoneButton=$('waystone-btn');
   if(waystoneButton){const hasWaystone=getItemCount('waystone_scroll')>0;waystoneButton.disabled=!hasWaystone;waystoneButton.title=hasWaystone?'Use Guild Waystone':'No Guild Waystone';waystoneButton.setAttribute('aria-label',waystoneButton.title);}
@@ -1728,7 +1738,7 @@ function useWaypointStone(){
 
 function getQuickHealPotion(){
   // Regeneration is preferred, followed by full healing, then the lesser draught.
-  return ['regeneration_potion','full_healing_potion','crimson_draught']
+  return ['full_healing_potion','crimson_draught']
     .map(id=>ITEMS[id]).find(item=>item&&getItemCount(item.id)>0)||null;
 }
 function useQuickHeal(){
@@ -1769,6 +1779,7 @@ function updatePotionEffects(dt){
   if(regenerationPotionTime===0){regenerationTick=0;saveGameState();}
 }
 $('quick-heal').addEventListener('click',useQuickHeal);
+$('regen-btn').addEventListener('click',()=>{if(regenerationPotionTime>0){showToast('Regeneration is already active');return;}const item=ITEMS.regeneration_potion;if(!getItemCount(item.id)){showToast('No Regeneration Potions');syncHudBars();return;}consumeItem(item.id,1);startRegenerationPotion(item);saveGameState();syncHudBars();renderGearAndInventory();sfx.ui('equip');showToast('Used '+item.name+' · regeneration active');});
 
 function getQuestEntries(){
   const q=questState.combatTrial,r=questState.roadsideMaterials;
