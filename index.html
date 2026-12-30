@@ -885,12 +885,17 @@ const townLayout=[
 ];
 
 const treeLayout=[
-  {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38'},{wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e'},
-  {wx:3.5,wy:-9.6,scale:1.18,colRad:0.38,tint:'#354634'},{wx:9.2,wy:-7.8,scale:1.05,colRad:0.34,tint:'#41543b'},
-  {wx:-9.8,wy:-1.5,scale:1.22,colRad:0.40,tint:'#384b36'},{wx:9.6,wy:-1.2,scale:0.98,colRad:0.32,tint:'#45583d'},
-  {wx:-9.4,wy:7.5,scale:1.08,colRad:0.35,tint:'#364734'},{wx:-2.5,wy:9.6,scale:1.15,colRad:0.37,tint:'#3f5239'},
-  {wx:8.8,wy:8.4,scale:1.20,colRad:0.38,tint:'#344533'},{wx:1.4,wy:-2.4,scale:0.82,colRad:0.28,tint:'#4a5d41'},
-  {wx:-3.8,wy:1.4,scale:0.88,colRad:0.30,tint:'#43563c'}
+  {wx:-9.5,wy:-8.5,scale:1.12,colRad:0.36,tint:'#3b4d38',sprite:'overworld_r5_c1',spriteHeight:76},
+  {wx:-4.0,wy:-9.8,scale:0.96,colRad:0.32,tint:'#46593e',sprite:'overworld_r5_c2',spriteHeight:78},
+  {wx:3.5,wy:-9.6,scale:1.18,colRad:0.38,tint:'#354634',sprite:'overworld_r5_c4',spriteHeight:78},
+  {wx:9.2,wy:-7.8,scale:1.05,colRad:0.34,tint:'#41543b',sprite:'overworld_r5_c5',spriteHeight:82},
+  {wx:-9.8,wy:-1.5,scale:1.22,colRad:0.40,tint:'#384b36',sprite:'overworld_r5_c6',spriteHeight:78},
+  {wx:9.6,wy:-1.2,scale:0.98,colRad:0.32,tint:'#45583d',sprite:'overworld_r5_c8',spriteHeight:76},
+  {wx:-9.4,wy:7.5,scale:1.08,colRad:0.35,tint:'#364734',sprite:'overworld_r5_c1',spriteHeight:76},
+  {wx:-2.5,wy:9.6,scale:1.15,colRad:0.37,tint:'#3f5239',sprite:'overworld_r5_c2',spriteHeight:78},
+  {wx:8.8,wy:8.4,scale:1.20,colRad:0.38,tint:'#344533',sprite:'overworld_r5_c4',spriteHeight:78},
+  {wx:1.4,wy:-2.4,scale:0.82,colRad:0.28,tint:'#4a5d41',sprite:'overworld_r5_c6',spriteHeight:72},
+  {wx:-3.8,wy:1.4,scale:0.88,colRad:0.30,tint:'#43563c',sprite:'overworld_r5_c8',spriteHeight:72}
 ];
 
 const bushLayout=[
@@ -3620,6 +3625,10 @@ function drawStructureSprite(name,x,y,w,h){
 }
 
 function drawTree(x,y,t){
+  if(t.sprite&&drawTownDecoration(t.sprite,x,y-24,t.spriteHeight||76)){
+    if(alignMode)drawCircleDebug(t.wx,t.wy,t.colRad,'#fb923c');
+    return;
+  }
   ctx.save();ctx.translate(x,y);ctx.scale(t.scale,t.scale);
   ellipse(ctx,0,2,20,9,'#09080b88');
   ctx.fillStyle='#4a3525';ctx.fillRect(-4,-24,8,25);ctx.fillStyle='#2c1e15';ctx.fillRect(0,-24,4,25);
