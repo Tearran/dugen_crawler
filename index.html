@@ -2855,6 +2855,14 @@ function drawTownAtlasCell(index,x,y,w,h){
   const crop=getTownTileBounds(index);
   ctx.drawImage(townAtlas,sprite.x+crop.x,sprite.y+crop.y,crop.w,crop.h,x,y,w,h);return true;
 }
+// Ground tiles use the same full-cell square draw as dev.html.
+// Keep the cropped renderer above for structures and other sprites.
+function drawTownGroundSprite(name,x,y){
+  const sprite=townSprites[name];
+  if(!useSpriteSheets||!townAtlas.complete||!townAtlas.naturalWidth||!sprite)return false;
+  ctx.drawImage(townAtlas,sprite.x,sprite.y,sprite.width,sprite.height,x,y,96,96);
+  return true;
+}
 function townCellIndex(sprite){return Math.round(sprite.y/128)*8+Math.round(sprite.x/128);}
 function drawTownSprite(name,x,y,w=96,h=48){
   const sprite=townSprites[name];
@@ -4265,14 +4273,14 @@ function drawScene(){
       }
     }else if((currentFloor==='overworld'||currentFloor==='resource')&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
       const cell=overworldTiles.get(a+','+b)||{path:false,ground:0.5};
-      const drawX=Math.round(q.x-48),drawY=Math.round(q.y-24);
+      const drawX=Math.round(q.x-48),drawY=Math.round(q.y-48);
       // Floor tile groups are editable in the developer Floor Tile Debugger.
       const groundTile=cell.path?overworldTileGroups.path_area:overworldTileGroups.open_area;
-      drawTownSprite(groundTile||'overworld_r1_c5',drawX,drawY,96,48);
+      drawTownGroundSprite(groundTile||'overworld_r1_c5',drawX,drawY);
       // Transparent overlay group is independently randomized but deterministic per cell.
       if(overworldTileGroups.overlays.length&&environmentHash(a,b,67)>0.62){
         const overlayIndex=Math.min(overworldTileGroups.overlays.length-1,Math.floor(environmentHash(a,b,71)*overworldTileGroups.overlays.length));
-        drawTownSprite(overworldTileGroups.overlays[overlayIndex],drawX,drawY,96,48);
+        drawTownGroundSprite(overworldTileGroups.overlays[overlayIndex],drawX,drawY);
       }
       if(!cell.path&&environmentHash(a,b,41)>0.94){const prop=environmentHash(a,b,43)>0.5?'overworld_r6_c1':'overworld_r6_c4';townDecorations.push({wx:a,wy:b,name:prop,height:38});}
     }else if(currentFloor==='town'&&inside&&useSpriteSheets&&townAtlas.complete&&townAtlas.naturalWidth){
@@ -4281,12 +4289,12 @@ function drawScene(){
       // Terrain tiles from rows 1-2 of the current overworld atlas.
       // Cell indices are zero-based: row 1 = 0-7, row 2 = 8-15.
       const townGround=(kind==='dirt'||kind==='cobble')?overworldTileGroups.path_area:overworldTileGroups.open_area;
-      const tileX=Math.round(q.x-48),tileY=Math.round(q.y-24);
-      drawTownSprite(townGround,tileX,tileY,96,48);
+      const tileX=Math.round(q.x-48),tileY=Math.round(q.y-48);
+      drawTownGroundSprite(townGround,tileX,tileY);
       const overlays=overworldTileGroups.overlays;
       if(overlays.length&&environmentHash(a,b,67)>0.62){
         const overlayIndex=Math.min(overlays.length-1,Math.floor(environmentHash(a,b,71)*overlays.length));
-        drawTownSprite(overlays[overlayIndex],tileX,tileY,96,48);
+        drawTownGroundSprite(overlays[overlayIndex],tileX,tileY);
       }
       if((kind==='grass'||kind==='forest_grass')&&Math.abs(a)+Math.abs(b)>5){
         const roll=environmentHash(a,b,83);
