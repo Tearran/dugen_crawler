@@ -395,6 +395,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <button class="bag-tab" data-bag-tab="character" type="button">🧍 CHARACTER</button>
     <button class="bag-tab" data-bag-tab="progression" type="button">🏅 PROGRESSION</button>
     <button class="bag-tab" data-bag-tab="settings" type="button">⚙️ SETTINGS</button>
+    <button class="bag-tab" data-bag-tab="debug" type="button">🛠️ DEBUG TOOLS</button>
   </div>
   <div class="drawer-body">
     <div id="bag-view" style="display:flex;flex-direction:column;gap:8px;flex:1">
@@ -436,16 +437,8 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <div><div class="setting-title">Sound Effects</div><div class="setting-sub">Footsteps, actions &amp; UI audio</div></div>
         <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
       </div>
-<div class="setting-row">
-        <div><div class="setting-title">Debug Tools</div><div class="setting-sub">Collision, anchors &amp; layout diagnostics</div></div>
-        <button id="debug-menu-btn" class="toggle-btn" type="button">OPEN</button>
-      </div>
     </div>
-    <div id="debug-view" class="settings-list" style="display:none">
-      <div class="setting-row">
-        <div><div class="setting-title">Debug Tools</div><div class="setting-sub">Developer overlays and alignment tools</div></div>
-        <button id="debug-back-btn" class="toggle-btn" type="button">BACK</button>
-      </div>
+    <div id="debug-view" class="bag-info-view" style="display:none">
       <div class="setting-row">
         <div><div class="setting-title">Sprite Sheets</div><div class="setting-sub">Toggle all character, building and environment atlases</div></div>
         <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
@@ -2349,7 +2342,7 @@ function renderCrafting(station=activeCraftingStation){
 }
 
 function setCharacterTab(tab){
-  const views={bag:'bag-view',character:'character-view',progression:'progression-view',settings:'settings-view'};
+  const views={bag:'bag-view',character:'character-view',progression:'progression-view',settings:'settings-view',debug:'debug-view'};
   for(const [key,id] of Object.entries(views)){
     $(id).style.display=key===tab?'flex':'none';
     const button=document.querySelector('[data-bag-tab="'+key+'"]');
@@ -2359,7 +2352,7 @@ function setCharacterTab(tab){
   if(tab==='bag')renderGearAndInventory();
   if(tab==='character')renderCharacterInfo();
   if(tab==='progression')renderCharacterProgression();
-  if(tab==='settings') { showSettingsView('main'); updateAlignReadout(); }
+  if(tab==='settings'||tab==='debug') updateAlignReadout();
 }
 function renderCharacterInfo(){
   const {atk,def}=getCombatStats();
@@ -2397,7 +2390,7 @@ function setBagTab(tab){
   $('bag-drawer-title').textContent=station==='alchemy'?'⚗️ ASHEN LABORATORY':station==='smithing'?'🔥 CINDER FORGE':'🎒 GEAR & BAG';
   $('bag-tabs').style.display=isCraftingStation?'none':'flex';
   $('forge-view').style.display=isCraftingStation?'flex':'none';
-  if(isCraftingStation){$('bag-view').style.display='none';$('character-view').style.display='none';$('progression-view').style.display='none';$('settings-view').style.display='none';renderCrafting(station);}
+  if(isCraftingStation){$('bag-view').style.display='none';$('character-view').style.display='none';$('progression-view').style.display='none';$('settings-view').style.display='none';$('debug-view').style.display='none';renderCrafting(station);}
   else setCharacterTab('bag');
   return true;
 }
@@ -2466,15 +2459,7 @@ $('hud-minimap-wrap').addEventListener('pointerdown',e=>e.stopPropagation());
 $('quest-mini').addEventListener('click',()=>{progressionState.notice='';renderQuests();UI.toggle('quest');});
 $('quest-mini').addEventListener('pointerdown',e=>e.stopPropagation());
 
-function showSettingsView(view){
-  const main=$('settings-view').querySelector('.settings-list');
-  const debug=$('debug-view');
-  main.style.display=view==='main'?'flex':'none';
-  debug.style.display=view==='debug'?'flex':'none';
-}
 $('player-gender-toggle').addEventListener('click',()=>{setPlayerGender(playerGender==='female'?'male':'female');sfx.ui();});
-$('debug-menu-btn').addEventListener('click',()=>{showSettingsView('debug');sfx.ui();});
-$('debug-back-btn').addEventListener('click',()=>{showSettingsView('main');sfx.ui();});
 $('reset-game-save').addEventListener('click',()=>{
   if(!confirm('Reset all game progress and start a new character in town? Debug and tile preferences will be kept.'))return;
   resettingGameSave=true;
