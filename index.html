@@ -566,7 +566,7 @@ const $=id=>document.getElementById(id);
 // Hotbar slots are declared as data so new actions can be added without
 // hand-editing the HUD layout. Keep existing IDs for the game's action handlers.
 const HOTBAR_SLOTS=[
-  {id:'opt-btn',icon:'⚙️',label:'Settings',className:'hud-btn',action:'settings'},
+  {id:'opt-btn',icon:'⚗️',label:'Expand quick action bar',className:'hud-btn',action:'hotbar-toggle'},
   {id:'quick-heal',icon:'🧪',countId:'quick-heal-count',label:'Use healing potion',className:'hotbar-optional',action:'heal'},
   {id:'regen-btn',icon:'🌿',countId:'regen-count',label:'Use regeneration potion',className:'hotbar-optional regen-slot',action:'regeneration'},
   {id:'bag-btn',icon:'🎒',label:'Bag & Gear',className:'hud-btn',action:'inventory'}
