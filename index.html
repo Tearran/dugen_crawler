@@ -427,15 +427,16 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
     <div id="progression-view" class="bag-info-view" style="display:none">
       <div id="character-progression"></div>
     </div>
-<div id="settings-view" class="bag-info-view" style="display:none"><div class="settings-list">
-    <div class="settings-list">
-      <div class="setting-row">
-        <div><div class="setting-title">Sound Effects</div><div class="setting-sub">Footsteps, actions &amp; UI audio</div></div>
-        <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-title">Show Debug Tab</div><div class="setting-sub">Add the bug icon to the character tabs</div></div>
-        <button id="show-debug-tab-toggle" class="toggle-btn" type="button">OFF</button>
+<div id="settings-view" class="bag-info-view" style="display:none">
+      <div class="settings-list">
+        <div class="setting-row">
+          <div><div class="setting-title">Sound Effects</div><div class="setting-sub">Footsteps, actions &amp; UI audio</div></div>
+          <button id="sfx-toggle" class="toggle-btn active" type="button">ON</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-title">Show Debug Tab</div><div class="setting-sub">Add the bug icon to the character tabs</div></div>
+          <button id="show-debug-tab-toggle" class="toggle-btn" type="button">OFF</button>
+        </div>
       </div>
     </div>
     <div id="debug-view" class="bag-info-view" style="display:none">
@@ -469,35 +470,6 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
         <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
       </div>
     </div>
-  </div>
-    <div id="debug-view" class="bag-info-view" style="display:none">
-      <div class="setting-row">
-        <div><div class="setting-title">Sprite Sheets</div><div class="setting-sub">Toggle all character, building and environment atlases</div></div>
-        <button id="sprite-toggle" class="toggle-btn active" type="button">ON</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-title">Hitboxes &amp; Rings</div><div class="setting-sub">Show collision &amp; trigger overlays</div></div>
-        <button id="align-toggle" class="toggle-btn" type="button">OFF</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-title">Move Tool</div><div class="setting-sub">Open a floating editor without hiding the world</div></div>
-        <button id="move-tool-open" class="toggle-btn" type="button">OPEN</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-title">Player Location HUD</div><div class="setting-sub">Show live world coordinates for sharing</div></div>
-        <button id="player-loc-toggle" class="toggle-btn" type="button">OFF</button>
-      </div>
-      <div class="setting-row">
-        <div><div class="setting-title">Copy Progress Report</div><div class="setting-sub">Copy dungeon depth, discipline XP, titles and character stats to share for balance testing</div></div>
-        <button id="copy-progress-report" class="toggle-btn" type="button">COPY</button>
-      </div>
-      <div id="progress-report-status" class="setting-sub" role="status" aria-live="polite">Report not copied yet.</div>
-      <div class="setting-row">
-        <div><div class="setting-title">Reset Game Save</div><div class="setting-sub">Erase character progress and restart in town. Keeps debug and tile preferences.</div></div>
-        <button id="reset-game-save" class="toggle-btn" type="button">RESET</button>
-      </div>
-    </div>
-  </div>
     <div id="forge-view" style="display:none;flex-direction:column;gap:8px;flex:1">
       <div class="drawer-stats">
         <span id="craft-ash">ASH 65</span><span id="craft-coins">COIN 50</span>
