@@ -70,7 +70,7 @@ The framework is established; profession content is not finished. Additional rec
 
 ### Current stage: 4 — Multiplayer framework
 
-The next stage is to establish the technical and gameplay foundations for optional, invited cooperative play. The intended direction remains solo-first; this is not an MMO. Multiplayer is not implemented yet. Work should begin with a focused design and architecture pass that identifies the smallest viable co-op session, invitation/join flow, shared versus player-local game state, and the implications for saving and progression before implementation.
+The next stage is to establish the technical and gameplay foundations for optional, invited cooperative play. The intended direction remains solo-first; this is not an MMO. The first technical experiment is available at [multiplayer-test.html](./multiplayer-test.html). It uses PeerJS Cloud for signalling and browser WebRTC for a two-player connection, movement updates, and basic chat. It is isolated from `index.html` and does not access or change game saves. This is a connectivity prototype, not integrated co-op gameplay. The next step is to test it in two separate browsers/devices, then use the results to decide how to integrate a host session into Town while keeping each player's solo save separate.
 
 ## Ongoing expansion backlog
 
@@ -95,6 +95,7 @@ Current engineering follow-ups are tracked in GitHub Issues:
 ## Project structure
 
 - `index.html` — game interface, rendering, and game logic.
+- `multiplayer-test.html` — standalone experimental two-browser connection, movement, and chat test; not integrated into the game.
 - `assets/` — sprite atlases and related art.
 - `assets/*/manifest.json` — named sprite and animation-frame definitions.
 
