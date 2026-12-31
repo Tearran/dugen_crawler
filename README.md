@@ -52,34 +52,32 @@ A stage advances when its essential frameworks exist, their basic loops work end
 |---|---|---|---|
 | 1 | Playable foundation | **Established** | Movement, world navigation, Town, Underworld, Adventure, basic combat, and dungeon generation. |
 | 2 | Core game systems | **Established; validation ongoing** | Inventory, equipment, loot, merchants, currency, crafting, professions, and saving. |
-| 3 | Progression framework | **Current stage** | Guild tasks, discovery, skill unlocks, attribute development, recipe unlocks, rewards, and progression notifications. |
-| 4 | Multiplayer framework | **Later stage** | Foundations for invited cooperative play. This is not a plan to build an MMO. |
+| 3 | Progression framework | **Established** | Guild tasks, discovery, skill unlocks, attribute development, rewards, notifications, and progression saving. |
+| 4 | Multiplayer framework | **Current stage** | Foundations for invited cooperative play. This is not a plan to build an MMO. |
 | 5 | Operational framework | **Later stage** | Deployment, performance, mobile compatibility, security, monetization, and operational requirements. |
 
-### Current stage: 3 — Progression framework
+### Stage 3 — Progression framework: Established
 
-**Framework foundations already in place**
+The essential progression loop has been tested through normal gameplay:
 - Guild trial and membership flow.
-- Progression discovery foundation and independent Combat, Smithing, and Alchemy tracks.
+- Discovery progression and independent Combat, Smithing, and Alchemy tracks.
 - Smithing and Alchemy station interactions with separate discipline-specific starter recipes.
-- Warden's Edge is the Smithing starter recipe; Lesser Healing Potion is the Alchemy starter recipe.
-- Other recipes remain locked until their progression tasks are designed.
-- Combat practice progression foundations and difficulty/depth-weighted practice.
-- Quest, discovery, and progression state are included in local saving.
+- Combat attribute development through dungeon play, with progression reflected in character stats and rank advancement.
+- Guild tasks, NPC/station interactions, Guild Journal updates, progression notifications, and notification sound.
+- Progression state survives reset/relaunch and URL refresh testing.
 
-**Current framework work**
-- Complete and validate automatic Combat attribute development from meaningful practice, including Vitality, Defence, Weapon Skill, and Recovery.
-- Validate the first-time Guild journey and the core discovery/unlock loops for Combat, Smithing, and Alchemy.
-- Verify recipe unlocks, station access, progression notifications, journal updates, and save restoration as one connected progression loop.
+The framework is established; profession content is not finished. Additional recipes, materials, crafting tasks, unlock conditions, and the explanations of what each discipline makes, how its process works, and why players pursue that progression remain in the expansion backlog.
 
-These are framework and validation tasks. The stage does not require a complete profession catalogue, every possible attribute or rank, or a finished balance pass.
+### Current stage: 4 — Multiplayer framework
+
+The next stage is to establish the technical and gameplay foundations for optional, invited cooperative play. The intended direction remains solo-first; this is not an MMO. Multiplayer is not implemented yet. Work should begin with a focused design and architecture pass that identifies the smallest viable co-op session, invitation/join flow, shared versus player-local game state, and the implications for saving and progression before implementation.
 
 ## Ongoing expansion backlog
 
 Work that can continue without blocking stage advancement includes:
 
 - Additional dungeon depths, room variations, enemies, bosses, loot, and environmental content.
-- More weapons, armor, consumables, crafting recipes, materials, and profession tasks.
+- More weapons, armor, consumables, crafting recipes, materials, and profession tasks. Expand Smithing and Alchemy progression with clearer explanations of what each discipline produces, how crafting works, why recipes and materials matter, and how players advance through that gameplay.
 - Additional quests, Guild activities, progression ranks, rewards, and character development.
 - Economy and combat balance, visual polish, interface refinements, and performance improvements.
 
