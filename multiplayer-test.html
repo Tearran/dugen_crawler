@@ -35,9 +35,15 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
   <div id="roomPanel" hidden style="margin-top:14px">
     <div class="small muted">Your room code — give this to the other player</div>
     <div id="roomCode"></div>
-    <button id="copyBtn" class="secondary" style="margin-top:8px">Copy room code</button>
+    <div class="actions" style="margin-top:8px">
+      <button id="shareBtn">Share invitation</button>
+      <button id="copyBtn" class="secondary">Copy room code</button>
+    </div>
   </div>
   <div id="status" role="status" aria-live="polite" data-kind="info">Not connected. Host on one device, then join from another.</div>
+  <div class="actions" style="margin-top:10px">
+    <button id="reconnectBtn" class="secondary" hidden>Reconnect to host</button>
+  </div>
 </section>
 
 <section class="panel">
@@ -66,11 +72,11 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const hostBtn=$('hostBtn'), joinBtn=$('joinBtn'), joinCode=$('joinCode');
+  const hostBtn=$('hostBtn'), joinBtn=$('joinBtn'), joinCode=$('joinCode'), reconnectBtn=$('reconnectBtn');
   const roomPanel=$('roomPanel'), roomCode=$('roomCode'), status=$('status');
   const canvas=$('arena'), ctx=canvas.getContext('2d'), players=$('players');
   const chatLog=$('chatLog'), chatForm=$('chatForm'), chatInput=$('chatInput'), sendBtn=$('sendBtn');
-  let peer=null, connection=null, role=null, connected=false, roomId='';
+  let peer=null, connection=null, role=null, connected=false, roomId='', reconnecting=false;
   const local={x:190,y:210,color:'#e5bd76',name:'You'};
   const remote={x:610,y:210,color:'#80b9e8',name:'Other player',seen:false};
   const keys=new Set(); let lastSend=0, lastFrame=0;
@@ -92,7 +98,7 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
     if(connection){try{connection.close()}catch(e){}}
     if(peer){try{peer.destroy()}catch(e){}}
     peer=null;connection=null;connected=false;role=null;roomId='';
-    roomPanel.hidden=true;resetConnection();setStatus('Disconnected. You can host or join another test room.');
+    roomPanel.hidden=true;reconnecting=false;resetConnection();reconnectBtn.hidden=true;setStatus('Disconnected. You can host or join another test room.');
   }
   function send(data){if(connection&&connection.open){try{connection.send(data)}catch(e){setStatus('Could not send data: '+e.message,'bad')}}}
   function handleData(data){
@@ -115,7 +121,11 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
       log('— Player connected —');updateUI();
     });
     conn.on('data',handleData);
-    conn.on('close',()=>{resetConnection();setStatus('The other player disconnected.','bad');log('— Player disconnected —')});
+    conn.on('close',()=>{
+      resetConnection();
+      setStatus(role==='guest'?'Connection lost. If the host is still in the room, try reconnecting.':'The other player disconnected. You can keep hosting.','bad');
+      log('— Player disconnected —');
+    });
     conn.on('error',err=>setStatus('Connection error: '+err.message,'bad'));
   }
   function makePeer(id){
@@ -135,6 +145,18 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
     p.on('close',()=>{if(peer===p){resetConnection();setStatus('Peer session closed.','bad')}});
     return p;
   }
+  function connectToHost(){
+    if(!peer||!roomId||role!=='guest'||reconnecting)return;
+    reconnecting=true;reconnectBtn.disabled=true;setStatus('Reconnecting to the host…');
+    try{
+      attachConnection(peer.connect(roomId,{reliable:true,serialization:'json'}));
+    }catch(e){
+      reconnecting=false;reconnectBtn.disabled=false;setStatus('Could not reconnect: '+e.message,'bad');
+    }
+  }
+  reconnectBtn.addEventListener('click',()=>{
+    reconnecting=false;connectToHost();
+  });
   hostBtn.addEventListener('click',()=>{
     if(peer)return;
     role='host';roomId='soa-'+makeRoomCode().toLowerCase();
@@ -153,7 +175,20 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
     role='guest';roomId='soa-'+code;
     setStatus('Looking for the host…');
     peer=makePeer();if(!peer)return;
-    peer.on('open',()=>attachConnection(peer.connect(roomId,{reliable:true,serialization:'json'})));
+    peer.on('open',()=>connectToHost());
+  });
+  function invitationUrl(){
+    const url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('room',roomCode.textContent.toLowerCase());return url.href;
+  }
+  $('shareBtn').addEventListener('click',async()=>{
+    const url=invitationUrl();
+    const shareData={title:'Join my Sanctum of Ash test room',text:'Join my multiplayer test room. Open this link, then tap Join room.',url};
+    try{
+      if(navigator.share){await navigator.share(shareData);setStatus('Invitation shared.','good')}
+      else{await navigator.clipboard.writeText(url);setStatus('Invitation link copied. Send it to the other player.','good')}
+    }catch(e){
+      if(e.name!=='AbortError')setStatus('Sharing was blocked. Use Copy room code instead.','bad');
+    }
   });
   $('copyBtn').addEventListener('click',async()=>{
     try{await navigator.clipboard.writeText(roomCode.textContent);setStatus('Room code copied.','good')}
@@ -198,6 +233,17 @@ kbd{background:#393440;border:1px solid #62596a;border-radius:4px;padding:1px 5p
     drawPlayer(local,'You');if(remote.seen)drawPlayer(remote,'Other player');
     requestAnimationFrame(frame);
   }
+  const invitedRoom=new URLSearchParams(location.search).get('room');
+  if(invitedRoom){
+    const cleaned=invitedRoom.replace(/[^a-f0-9]/gi,'').toLowerCase();
+    if(cleaned.length===10){joinCode.value=cleaned.toUpperCase();setStatus('Invitation loaded. Tap Join room when ready.','good')}
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&peer&&!connected){
+      if(role==='guest')setStatus('You are back. The connection is not active; try Reconnect to host if the host is still waiting.','bad');
+      else setStatus('You are back. Your room is still available if the host connection remains active.','info');
+    }
+  });
   updateUI();requestAnimationFrame(frame);
   window.addEventListener('beforeunload',()=>{if(peer)peer.destroy()});
 })();
