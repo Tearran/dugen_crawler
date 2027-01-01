@@ -4653,6 +4653,7 @@ function createPeer(id){
 function connectGuest(){
   if(role!=='guest'||!room||reconnectBusy)return;
   reconnectBusy=true;active=false;
+  connectionToken++;
   if(conn){try{conn.close()}catch(_){}conn=null}
   if(peer){try{peer.destroy()}catch(_){}peer=null}
   clearRemote();
