@@ -1786,7 +1786,7 @@ function loadGameState(){
   if(floor==='overworld')generateOverworld();if(floor==='resource')generateResourceArea();
   if(floor==='crypt'){
     const depth=Math.max(1,Math.floor(Number(player.depth)||1));
-    if(!window.__sanctumTownMP?.loadCryptDepth(depth))throw new Error('Dungeon loader bridge is unavailable.');
+    loadCryptDepth(depth,false);
   }else if(Number.isFinite(player.wx)&&Number.isFinite(player.wy)){
     currentFloor=floor;
     setWorldCoords(player.wx,player.wy);
