@@ -717,10 +717,14 @@ let resourceSeed=1;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
 const multiplayerRemote={wx:0,wy:0,dir:0,moving:false,phase:0,floor:'town',label:'PLAYER',seen:false};
+let multiplayerRole='solo';
 window.__sanctumTownMP={
   getState(){const pos=getWorldCoords();return {wx:pos.wx,wy:pos.wy,dir:p.dir,moving:p.moving,phase:walkPhase,floor:currentFloor};},
   getDungeonInfo(){const data={cells:[...cryptFloorCells].sort(),enemies:cryptEnemies.map(e=>[e.id,e.name,Math.round(e.wx*1000),Math.round(e.wy*1000),e.maxHp]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),exit:[cryptExit.wx,cryptExit.wy],down:[cryptDescend.wx,cryptDescend.wy]};let h=2166136261;for(const ch of JSON.stringify(data)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return {worldSeed:DungeonManager.worldSeed,generationVersion:DungeonManager.generationVersion,depth:DungeonManager.depth,floor:currentFloor,fingerprint:(h>>>0).toString(16).padStart(8,'0'),cells:cryptFloorCells.size,enemies:cryptEnemies.length};},
   setSessionSeed(seed){return DungeonManager.setSessionSeed(seed);},
+  setMultiplayerRole(role){multiplayerRole=role==='host'||role==='guest'?role:'solo';},
+  getDungeonState(){if(multiplayerRole!=='host'||currentFloor!=='crypt')return null;return {depth:DungeonManager.depth,enemies:cryptEnemies.map(e=>({id:e.id,wx:e.wx,wy:e.wy,hp:e.hp,maxHp:e.maxHp,atkCd:e.atkCd,attackAnim:e.attackAnim,dir:e.dir,moving:e.moving,walkPhase:e.walkPhase,hitFlash:e.hitFlash})),loot:cryptLoot.map(d=>({id:d.id,itemId:d.itemId,wx:d.wx,wy:d.wy}))};},
+  applyDungeonState(state){if(multiplayerRole!=='guest'||currentFloor!=='crypt'||!state||state.depth!==DungeonManager.depth||!Array.isArray(state.enemies))return false;const byId=new Map(state.enemies.map(e=>[e.id,e]));for(const enemy of cryptEnemies){const source=byId.get(enemy.id);if(!source)continue;for(const key of ['wx','wy','hp','maxHp','atkCd','attackAnim','dir','moving','walkPhase','hitFlash'])if(Number.isFinite(source[key])||typeof source[key]==='boolean')enemy[key]=source[key];}if(Array.isArray(state.loot))cryptLoot=state.loot.filter(d=>d&&typeof d.id==='string'&&ITEMS[d.itemId]&&Number.isFinite(d.wx)&&Number.isFinite(d.wy)).map(d=>({id:d.id,itemId:d.itemId,wx:d.wx,wy:d.wy}));return true;},
   loadCryptDepth(depth){if(!Number.isInteger(depth)||depth<1||depth>99)return false;loadCryptDepth(depth,false);return true;},
   setRemote(data){if(!data||!Number.isFinite(data.wx)||!Number.isFinite(data.wy))return;multiplayerRemote.wx=data.wx;multiplayerRemote.wy=data.wy;multiplayerRemote.dir=data.dir|0;multiplayerRemote.moving=!!data.moving;multiplayerRemote.phase=Number(data.phase)||0;multiplayerRemote.floor=data.floor==='town'?'town':data.floor;multiplayerRemote.label=data.role==='host'?'HOST':'GUEST';multiplayerRemote.seen=true;},
   joinTown(wx,wy){if(currentFloor!=='town')currentFloor='town';setWorldCoords(wx+0.8,wy+0.8);},
@@ -3477,7 +3481,7 @@ function findCryptPathStep(startX,startY,targetX,targetY){
 function updateCryptCombatAndAi(dt){
   if(attackCooldown>0)attackCooldown=Math.max(0,attackCooldown-dt);
   if(swingTimer>0)swingTimer=Math.max(0,swingTimer-dt);
-  if(currentFloor!=='crypt')return;
+  if(currentFloor!=='crypt'||multiplayerRole==='guest')return;
   const {wx,wy}=getWorldCoords(),stats=getCombatStats();
   let nearest=null,bestD=Infinity;
   for(const e of cryptEnemies){
@@ -4595,6 +4599,7 @@ function clearRemote(){
 function markDisconnected(message){
   if(!active&&(!conn||!conn.open))return;
   active=false;
+  window.__sanctumTownMP?.setMultiplayerRole('solo');
   clearRemote();
   if(conn){const old=conn;conn=null;try{old.close()}catch(_){}}
   $('mp-reconnect').disabled=role!=='guest';
@@ -4606,6 +4611,7 @@ function markDisconnected(message){
   else say('Guest connection lost. You can keep hosting.');
 }
 function closeSession(){
+  window.__sanctumTownMP?.setMultiplayerRole('solo');
   connectionToken++;
   if(conn)try{conn.close()}catch(_){}
   if(peer)try{peer.destroy()}catch(_){}
@@ -4623,6 +4629,7 @@ function attach(c){
   c.on('open',()=>{
     if(token!==connectionToken)return;
     active=true;lastRx=Date.now();reconnectBusy=false;
+    window.__sanctumTownMP?.setMultiplayerRole(role);
     $('mp-reconnect').disabled=true;
     $('mp-share').disabled=role!=='host';
     $('mp-seed-btn').disabled=role!=='host';
@@ -4652,6 +4659,10 @@ function attach(c){
       const local=window.__sanctumTownMP?.getDungeonInfo();
       const same=!!local&&d.seed===sharedDungeonSeed&&d.depth===local.depth&&d.version===local.generationVersion&&d.fingerprint===local.fingerprint;
       $('mp-seed-status').textContent=same?'PASS · Host and guest generated matching depth '+d.depth+' · '+d.fingerprint:'MISMATCH · Host '+(local?.fingerprint||'unknown')+' / guest '+(d.fingerprint||'unknown');
+      return;
+    }
+    if(d.type==='dungeon-state'&&role==='guest'){
+      window.__sanctumTownMP?.applyDungeonState(d);
       return;
     }
     if(d.type==='state'&&Number.isFinite(d.wx)&&Number.isFinite(d.wy)){
@@ -4713,7 +4724,7 @@ function connectGuest(){
 }
 $('mp-host').onclick=()=>{
   if(peer)return;
-  role='host';
+  role='host';window.__sanctumTownMP?.setMultiplayerRole('host');
   const requested=$('mp-code').value.trim().toLowerCase().replace(/\s+/g,'-');
   if(requested&&!/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/.test(requested)){
     say('Use letters, numbers, dashes or underscores. Start and end with a letter or number.');return;
@@ -4734,7 +4745,7 @@ $('mp-join').onclick=()=>{
   if(peer)return;
   const id=$('mp-code').value.trim();
   if(!id){say('Enter the host room code.');return}
-  role='guest';room=id;reconnectBusy=false;
+  role='guest';window.__sanctumTownMP?.setMultiplayerRole('guest');room=id;reconnectBusy=false;
   say('Finding host…');peer=createPeer();
   if(peer)peer.on('open',()=>{if(peer)attach(peer.connect(room,{reliable:true,serialization:'json'}))});
 };
@@ -4783,6 +4794,8 @@ setInterval(()=>{
 },HEARTBEAT_MS);
 // Keep movement updates at the original 80 ms cadence; heartbeats only monitor liveness.
 setInterval(()=>{if(active)sendState()},80);
+// The host owns dungeon simulation. Guests receive authoritative enemy and loot snapshots.
+setInterval(()=>{if(!active||role!=='host')return;const state=window.__sanctumTownMP?.getDungeonState();if(state)send({type:'dungeon-state',...state});},100);
 addEventListener('pagehide',()=>{if(peer)peer.destroy()});
 })();
 </script></body></html>
