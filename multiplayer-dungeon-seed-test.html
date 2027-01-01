@@ -4597,6 +4597,10 @@ function markDisconnected(message){
   clearRemote();
   if(conn){const old=conn;conn=null;try{old.close()}catch(_){}}
   $('mp-reconnect').disabled=role!=='guest';
+  $('mp-seed-btn').disabled=true;
+  $('mp-seed-status').textContent=role==='host'
+    ?'Disconnected. Waiting for a guest to reconnect before generating a shared dungeon.'
+    :'Disconnected from host. Waiting to reconnect.';
   if(role==='guest')say(message||'Host connection lost. Reconnect when the host is back.');
   else say('Guest connection lost. You can keep hosting.');
 }
@@ -4621,7 +4625,9 @@ function attach(c){
     $('mp-reconnect').disabled=true;
     $('mp-share').disabled=role!=='host';
     $('mp-seed-btn').disabled=role!=='host';
-    if(role==='guest')$('mp-seed-status').textContent='Connected. Waiting for the host to generate a shared dungeon.';
+    $('mp-seed-status').textContent=role==='host'
+      ?'Host connected to guest. Ready to generate a shared dungeon.'
+      :'Connected. Waiting for the host to generate a shared dungeon.';
     say('Connected. Both players should be visible in Town.');
     sendHeartbeat();
   });
@@ -4713,10 +4719,12 @@ $('mp-host').onclick=()=>{
   }
   room=requested||('town-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join(''));
   $('mp-code').value=room;
+  $('mp-seed-status').textContent='Host room starting. Waiting for a guest to connect.';
   say('Starting room: '+room+'…');peer=createPeer(room);if(!peer)return;
   peer.on('open',id=>{
     if(peer===null)return;
     room=id;$('mp-code').value=id;$('mp-share').disabled=false;
+    $('mp-seed-status').textContent='Room ready. Waiting for a guest to connect.';
     say('Town hosted. Share the invitation with the guest.');
   });
   peer.on('connection',attach);
@@ -4739,7 +4747,13 @@ $('mp-share').onclick=async()=>{
 };
 $('mp-leave').onclick=closeSession;
 $('mp-seed-btn').onclick=()=>{
-  if(!active||role!=='host'){ $('mp-seed-status').textContent='Only the connected host can start the dungeon seed test.';return; }
+  if(role!=='host'||!active){
+    $('mp-seed-btn').disabled=true;
+    $('mp-seed-status').textContent=role!=='host'
+      ?'This device is not the host. Start the room with Host town first.'
+      :'Host room exists, but the guest connection is not active. Reconnect the guest before generating.';
+    return;
+  }
   const depth=Math.max(1,Math.min(99,Math.floor(Number($('mp-depth').value)||1)));
   const info=window.__sanctumTownMP?.getDungeonInfo();if(!info)return;
   sharedDungeonSeed=info.worldSeed;
