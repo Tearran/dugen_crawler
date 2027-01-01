@@ -4677,7 +4677,7 @@ function connectGuest(){
 $('mp-host').onclick=()=>{
   if(peer)return;
   role='host';
-  const requested=$('mp-code').value.trim().toLowerCase().replace(/\\s+/g,'-');
+  const requested=$('mp-code').value.trim().toLowerCase().replace(/\s+/g,'-');
   if(requested&&!/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/.test(requested)){
     say('Use letters, numbers, dashes or underscores. Start and end with a letter or number.');return;
   }
