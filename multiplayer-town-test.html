@@ -333,7 +333,7 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 <h2>Town co-op prototype</h2>
 <p>Separate test copy. Your solo save is not used.</p>
 <div class="mp-row"><button id="mp-host">Host town</button><button id="mp-share" disabled>Share invite</button></div>
-<input id="mp-code" maxlength="12" placeholder="Room code from host">
+<input id="mp-code" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room name or code (e.g. go_lvl_999)">
 <div class="mp-row"><button id="mp-join">Join town</button><button id="mp-reconnect" disabled>Reconnect</button><button id="mp-leave">Leave</button></div>
 <div id="mp-status" role="status">Not connected.</div>
 <div class="mp-small">This prototype shares player presence and movement in Town. It does not share items, combat, quests or world changes.</div>
@@ -4576,7 +4576,6 @@ function sendState(){
 function sendHeartbeat(){
   if(!active)return;
   send({type:'ping',at:Date.now()});
-  sendState();
 }
 function clearRemote(){
   window.__sanctumTownMP?.clearRemote();
@@ -4641,6 +4640,9 @@ function createPeer(id){
   const q=new Peer(id||undefined,{debug:1});
   q.on('error',e=>{
     if(q!==peer)return;
+    if(role==='host'&&e.type==='unavailable-id'){
+      peer=null;say('That room name is already in use. Choose another name and host again.');return;
+    }
     say('Connection error: '+e.type+' — '+e.message);
     if(role==='guest'&&(!conn||!conn.open)){reconnectBusy=false;$('mp-reconnect').disabled=false;}
   });
@@ -4675,8 +4677,13 @@ function connectGuest(){
 $('mp-host').onclick=()=>{
   if(peer)return;
   role='host';
-  room='town-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join('');
-  say('Starting room…');peer=createPeer(room);if(!peer)return;
+  const requested=$('mp-code').value.trim().toLowerCase().replace(/\\s+/g,'-');
+  if(requested&&!/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/.test(requested)){
+    say('Use letters, numbers, dashes or underscores. Start and end with a letter or number.');return;
+  }
+  room=requested||('town-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join(''));
+  $('mp-code').value=room;
+  say('Starting room: '+room+'…');peer=createPeer(room);if(!peer)return;
   peer.on('open',id=>{
     if(peer===null)return;
     room=id;$('mp-code').value=id;$('mp-share').disabled=false;
@@ -4708,6 +4715,8 @@ setInterval(()=>{
     sendHeartbeat();
   }
 },HEARTBEAT_MS);
+// Keep movement updates at the original 80 ms cadence; heartbeats only monitor liveness.
+setInterval(()=>{if(active)sendState()},80);
 addEventListener('pagehide',()=>{if(peer)peer.destroy()});
 })();
 </script></body></html>
