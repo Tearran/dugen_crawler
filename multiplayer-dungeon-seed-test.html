@@ -721,6 +721,7 @@ window.__sanctumTownMP={
   getState(){const pos=getWorldCoords();return {wx:pos.wx,wy:pos.wy,dir:p.dir,moving:p.moving,phase:walkPhase,floor:currentFloor};},
   getDungeonInfo(){const data={cells:[...cryptFloorCells].sort(),enemies:cryptEnemies.map(e=>[e.id,e.name,Math.round(e.wx*1000),Math.round(e.wy*1000),e.maxHp]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))),exit:[cryptExit.wx,cryptExit.wy],down:[cryptDescend.wx,cryptDescend.wy]};let h=2166136261;for(const ch of JSON.stringify(data)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return {worldSeed:DungeonManager.worldSeed,generationVersion:DungeonManager.generationVersion,depth:DungeonManager.depth,floor:currentFloor,fingerprint:(h>>>0).toString(16).padStart(8,'0'),cells:cryptFloorCells.size,enemies:cryptEnemies.length};},
   setSessionSeed(seed){return DungeonManager.setSessionSeed(seed);},
+  loadCryptDepth(depth){if(!Number.isInteger(depth)||depth<1||depth>99)return false;loadCryptDepth(depth,false);return true;},
   setRemote(data){if(!data||!Number.isFinite(data.wx)||!Number.isFinite(data.wy))return;multiplayerRemote.wx=data.wx;multiplayerRemote.wy=data.wy;multiplayerRemote.dir=data.dir|0;multiplayerRemote.moving=!!data.moving;multiplayerRemote.phase=Number(data.phase)||0;multiplayerRemote.floor=data.floor==='town'?'town':data.floor;multiplayerRemote.label=data.role==='host'?'HOST':'GUEST';multiplayerRemote.seen=true;},
   joinTown(wx,wy){if(currentFloor!=='town')currentFloor='town';setWorldCoords(wx+0.8,wy+0.8);},
   clearRemote(){multiplayerRemote.seen=false;}
@@ -1785,7 +1786,7 @@ function loadGameState(){
   if(floor==='overworld')generateOverworld();if(floor==='resource')generateResourceArea();
   if(floor==='crypt'){
     const depth=Math.max(1,Math.floor(Number(player.depth)||1));
-    loadCryptDepth(depth,false);
+    if(!window.__sanctumTownMP?.loadCryptDepth(depth))throw new Error('Dungeon loader bridge is unavailable.');
   }else if(Number.isFinite(player.wx)&&Number.isFinite(player.wy)){
     currentFloor=floor;
     setWorldCoords(player.wx,player.wy);
@@ -4641,7 +4642,7 @@ function attach(c){
       if(!Number.isInteger(d.seed)||d.seed<0||d.seed>4294967295||d.version!==current?.generationVersion||!Number.isInteger(d.depth)||d.depth<1||d.depth>99){$('mp-seed-status').textContent='Host seed packet rejected: unsupported seed or generation version.';return;}
       sharedDungeonSeed=d.seed;
       if(!window.__sanctumTownMP?.setSessionSeed(d.seed))return;
-      loadCryptDepth(d.depth,false);
+      if(!window.__sanctumTownMP?.loadCryptDepth(d.depth)){$('mp-seed-status').textContent='Guest could not load the shared dungeon.';return;}
       const info=window.__sanctumTownMP.getDungeonInfo();
       $('mp-seed-status').textContent='Guest generated depth '+info.depth+' · seed '+d.seed+' · fingerprint '+info.fingerprint;
       send({type:'dungeon-ready',depth:info.depth,seed:d.seed,version:info.generationVersion,fingerprint:info.fingerprint});
@@ -4764,7 +4765,7 @@ $('mp-seed-btn').onclick=()=>{
     seedStatus.textContent='Generate clicked. Applying shared seed…';
     if(!window.__sanctumTownMP?.setSessionSeed(sharedDungeonSeed))throw new Error('Could not activate the session seed.');
     seedStatus.textContent='Shared seed applied. Generating depth '+depth+'…';
-    loadCryptDepth(depth,false);
+    if(!window.__sanctumTownMP?.loadCryptDepth(depth))throw new Error('Dungeon loader bridge is unavailable.');
     const generated=window.__sanctumTownMP.getDungeonInfo();
     if(!generated||generated.depth!==depth)throw new Error('Dungeon generation returned an unexpected depth.');
     const sent=send({type:'dungeon-seed',seed:sharedDungeonSeed,version:generated.generationVersion,depth});
