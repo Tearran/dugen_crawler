@@ -3491,10 +3491,10 @@ function updateCryptCombatAndAi(dt){
     if(e.hitFlash>0)e.hitFlash=Math.max(0,e.hitFlash-dt);
     if(e.atkCd>0)e.atkCd=Math.max(0,e.atkCd-dt);
     if(e.attackAnim>0)e.attackAnim=Math.max(0,e.attackAnim-dt);
-    const d=Math.hypot(wx-e.wx,wy-e.wy),startX=e.wx,startY=e.wy;
+    const d=Math.hypot(wx-e.wx,wy-e.wy),startX=e.wx,startY=e.wy;const guestNearby=multiplayerRole==='host'&&multiplayerRemote.seen&&multiplayerRemote.floor==='crypt';const guestD=guestNearby?Math.hypot(multiplayerRemote.wx-e.wx,multiplayerRemote.wy-e.wy):Infinity;const targetWx=guestD<d?multiplayerRemote.wx:wx,targetWy=guestD<d?multiplayerRemote.wy:wy,targetD=Math.min(d,guestD);
     if(d<=PLAYER_TRIG_RAD+e.colRad&&d<bestD){bestD=d;nearest=e;}
     let tx=e.homeX,ty=e.homeY,move=false;
-    if(d<=e.aggroRad&&d>PLAYER_COL_RAD+e.colRad+0.12){tx=wx;ty=wy;move=true;}
+    if(targetD<=e.aggroRad&&targetD>PLAYER_COL_RAD+e.colRad+0.12){tx=targetWx;ty=targetWy;move=true;}
     else if(Math.hypot(e.homeX-e.wx,e.homeY-e.wy)>0.2)move=true;
     if(move){
       // Follow the shortest route through connected floor cells instead of
@@ -3540,7 +3540,7 @@ function updateCryptCombatAndAi(dt){
     e.moving=Math.hypot(movedX,movedY)>0.0005;
     const attackLocked=e.attackAnim>0;
     if(e.moving){if(!attackLocked)e.dir=screenDirectionFromWorld(movedX,movedY);e.walkPhase+=dt*7.2;}
-    else{e.walkPhase=0;if(!attackLocked&&d<=e.aggroRad)e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);}
+    else{e.walkPhase=0;if(!attackLocked&&targetD<=e.aggroRad)e.dir=screenDirectionFromWorld(targetWx-e.wx,targetWy-e.wy);}
     if(d<=PLAYER_COL_RAD+e.colRad+0.28&&e.atkCd<=0){
       e.atkCd=1.15;e.attackAnim=0.18;e.dir=screenDirectionFromWorld(wx-e.wx,wy-e.wy);
       const taken=Math.max(1,e.atk-Math.floor(stats.def*0.4));
