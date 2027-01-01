@@ -316,6 +316,14 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .map-node small{display:block;color:#ad9d80;font-size:9px;margin-top:3px}
 .map-note{font-size:10px;line-height:1.5;color:#a99a80;text-align:center}
 
+
+#mp-panel{position:fixed!important;z-index:10000!important;right:10px;top:calc(env(safe-area-inset-top) + 10px);width:min(310px,calc(100vw - 20px));background:#211d27f5;border:2px solid #b18b50;border-radius:12px;padding:11px;color:#f4e9d5;font:13px system-ui;box-shadow:0 5px 24px #0009}
+#mp-panel h2{font-size:14px;margin:0 0 7px}#mp-panel p{margin:5px 0;color:#c9bda9}
+#mp-panel button,#mp-panel input{font:inherit;border-radius:7px;padding:7px;border:1px solid #80683f;background:#3d3328;color:#fff}
+#mp-panel input{width:100%;margin:5px 0;background:#17141b;border-color:#51485a}
+#mp-panel .mp-row{display:flex;gap:6px;flex-wrap:wrap}#mp-status{font-size:12px;color:#e5bd76;margin-top:7px}
+#mp-panel .mp-small{font-size:11px;color:#b8adbd}
+
 </style><script>
 (()=>{const raw=window.localStorage,prefix='sanctum-mp-prototype:';Object.defineProperty(window,'localStorage',{configurable:true,value:new Proxy(raw,{get(t,k){if(k==='getItem')return key=>t.getItem(prefix+key);if(k==='setItem')return (key,value)=>t.setItem(prefix+key,value);if(k==='removeItem')return key=>t.removeItem(prefix+key);if(k==='clear')return ()=>{for(let i=t.length-1;i>=0;i--){const key=t.key(i);if(key&&key.startsWith(prefix))t.removeItem(key)}};if(k==='key')return i=>{const keys=[];for(let n=0;n<t.length;n++){const key=t.key(n);if(key&&key.startsWith(prefix))keys.push(key.slice(prefix.length))}return keys[i]??null};if(k==='length'){let n=0;for(let i=0;i<t.length;i++)if(t.key(i)?.startsWith(prefix))n++;return n}const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v}})});})();
 </script>
