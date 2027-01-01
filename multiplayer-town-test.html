@@ -317,27 +317,19 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
 .map-note{font-size:10px;line-height:1.5;color:#a99a80;text-align:center}
 
 
-#mp-panel{position:fixed!important;z-index:10000!important;right:10px;top:calc(env(safe-area-inset-top) + 10px);width:min(310px,calc(100vw - 20px));background:#211d27f5;border:2px solid #b18b50;border-radius:12px;padding:11px;color:#f4e9d5;font:13px system-ui;box-shadow:0 5px 24px #0009}
+#mp-panel{position:relative;width:100%;background:#211d27;border:1px solid #8f774988;border-radius:9px;padding:11px;color:#f4e9d5;font:13px system-ui;box-shadow:0 3px 10px #0005}
 #mp-panel h2{font-size:14px;margin:0 0 7px}#mp-panel p{margin:5px 0;color:#c9bda9}
-#mp-panel button,#mp-panel input{font:inherit;border-radius:7px;padding:7px;border:1px solid #80683f;background:#3d3328;color:#fff}
-#mp-panel input{width:100%;margin:5px 0;background:#17141b;border-color:#51485a}
-#mp-panel .mp-row{display:flex;gap:6px;flex-wrap:wrap}#mp-status{font-size:12px;color:#e5bd76;margin-top:7px}
-#mp-panel .mp-small{font-size:11px;color:#b8adbd}
+#mp-panel button,#mp-panel input{font:inherit;border-radius:7px;padding:8px;border:1px solid #80683f;background:#3d3328;color:#fff;min-height:36px}
+#mp-panel input{width:100%;margin:7px 0;background:#17141b;border-color:#51485a}
+#mp-panel .mp-row{display:flex;gap:6px;flex-wrap:wrap}#mp-panel .mp-row button{flex:1}
+#mp-status{font-size:12px;color:#e5bd76;margin-top:9px;line-height:1.4}
+#mp-panel .mp-small{font-size:11px;color:#b8adbd;line-height:1.4;margin-top:8px}
 
 </style><script>
 (()=>{const raw=window.localStorage,prefix='sanctum-mp-prototype:';Object.defineProperty(window,'localStorage',{configurable:true,value:new Proxy(raw,{get(t,k){if(k==='getItem')return key=>t.getItem(prefix+key);if(k==='setItem')return (key,value)=>t.setItem(prefix+key,value);if(k==='removeItem')return key=>t.removeItem(prefix+key);if(k==='clear')return ()=>{for(let i=t.length-1;i>=0;i--){const key=t.key(i);if(key&&key.startsWith(prefix))t.removeItem(key)}};if(k==='key')return i=>{const keys=[];for(let n=0;n<t.length;n++){const key=t.key(n);if(key&&key.startsWith(prefix))keys.push(key.slice(prefix.length))}return keys[i]??null};if(k==='length'){let n=0;for(let i=0;i<t.length;i++)if(t.key(i)?.startsWith(prefix))n++;return n}const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v}})});})();
 </script>
 </head><body>
 <canvas id="game"></canvas>
-<div id="mp-panel">
-<h2>Town co-op prototype</h2>
-<p>Separate test copy. Your solo save is not used.</p>
-<div class="mp-row"><button id="mp-host">Host town</button><button id="mp-share" disabled>Share invite</button></div>
-<input id="mp-code" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room name or code (e.g. go_lvl_999)">
-<div class="mp-row"><button id="mp-join">Join town</button><button id="mp-reconnect" disabled>Reconnect</button><button id="mp-leave">Leave</button></div>
-<div id="mp-status" role="status">Not connected.</div>
-<div class="mp-small">This prototype shares player presence and movement in Town. It does not share items, combat, quests or world changes.</div>
-</div>
 <canvas id="minimap" width="180" height="180" aria-hidden="true" style="display:none"></canvas>
 
 <div id="hud-top">
@@ -454,6 +446,15 @@ canvas{display:block;width:100vw;height:100dvh;touch-action:none}
           <div><div class="setting-title">Show Debug Tab</div><div class="setting-sub">Add the bug icon to the character tabs</div></div>
           <button id="show-debug-tab-toggle" class="toggle-btn" type="button">OFF</button>
         </div>
+      </div>
+      <div id="mp-panel">
+        <h2>Multiplayer</h2>
+        <p>Host a Town or join another player's Town. Your solo save stays separate.</p>
+        <div class="mp-row"><button id="mp-host">Host town</button><button id="mp-share" disabled>Share invite</button></div>
+        <input id="mp-code" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Room name or code (e.g. go_lvl_999)">
+        <div class="mp-row"><button id="mp-join">Join town</button><button id="mp-reconnect" disabled>Reconnect</button><button id="mp-leave">Leave</button></div>
+        <div id="mp-status" role="status">Not connected.</div>
+        <div class="mp-small">This prototype shares player presence and movement in Town. It does not share items, combat, quests or world changes.</div>
       </div>
     </div>
     <div id="debug-view" class="bag-info-view" style="display:none">
