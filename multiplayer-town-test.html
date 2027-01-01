@@ -4627,12 +4627,13 @@ function attach(c){
   });
   c.on('close',()=>{
     if(token!==connectionToken)return;
+    reconnectBusy=false;
     markDisconnected('Host connection lost. Reconnect when the host is back.');
   });
   c.on('error',e=>{
     if(token!==connectionToken)return;
     say('Connection error: '+(e&&e.message?e.message:'data connection failed'));
-    if(role==='guest')$('mp-reconnect').disabled=false;
+    if(role==='guest'){reconnectBusy=false;$('mp-reconnect').disabled=false;}
   });
 }
 function createPeer(id){
@@ -4641,7 +4642,7 @@ function createPeer(id){
   q.on('error',e=>{
     if(q!==peer)return;
     say('Connection error: '+e.type+' — '+e.message);
-    if(role==='guest'&&(!conn||!conn.open))$('mp-reconnect').disabled=false;
+    if(role==='guest'&&(!conn||!conn.open)){reconnectBusy=false;$('mp-reconnect').disabled=false;}
   });
   q.on('disconnected',()=>{
     if(q!==peer)return;
