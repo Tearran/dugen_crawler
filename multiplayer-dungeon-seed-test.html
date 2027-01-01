@@ -4747,21 +4747,31 @@ $('mp-share').onclick=async()=>{
 };
 $('mp-leave').onclick=closeSession;
 $('mp-seed-btn').onclick=()=>{
+  const seedStatus=$('mp-seed-status');
   if(role!=='host'||!active){
     $('mp-seed-btn').disabled=true;
-    $('mp-seed-status').textContent=role!=='host'
+    seedStatus.textContent=role!=='host'
       ?'This device is not the host. Start the room with Host town first.'
       :'Host room exists, but the guest connection is not active. Reconnect the guest before generating.';
     return;
   }
   const depth=Math.max(1,Math.min(99,Math.floor(Number($('mp-depth').value)||1)));
-  const info=window.__sanctumTownMP?.getDungeonInfo();if(!info)return;
-  sharedDungeonSeed=info.worldSeed;
-  if(!window.__sanctumTownMP?.setSessionSeed(sharedDungeonSeed)){ $('mp-seed-status').textContent='Could not activate the session seed.';return; }
-  loadCryptDepth(depth,false);
-  const generated=window.__sanctumTownMP.getDungeonInfo();
-  send({type:'dungeon-seed',seed:sharedDungeonSeed,version:generated.generationVersion,depth});
-  $('mp-seed-status').textContent='Host generated depth '+depth+' · seed '+sharedDungeonSeed+' · fingerprint '+generated.fingerprint+' · waiting for guest…';
+  seedStatus.textContent='Generate clicked. Preparing depth '+depth+'…';
+  try{
+    const info=window.__sanctumTownMP?.getDungeonInfo();
+    if(!info)throw new Error('Dungeon information is unavailable.');
+    sharedDungeonSeed=info.worldSeed;
+    seedStatus.textContent='Generate clicked. Applying shared seed…';
+    if(!window.__sanctumTownMP?.setSessionSeed(sharedDungeonSeed))throw new Error('Could not activate the session seed.');
+    seedStatus.textContent='Shared seed applied. Generating depth '+depth+'…';
+    loadCryptDepth(depth,false);
+    const generated=window.__sanctumTownMP.getDungeonInfo();
+    if(!generated||generated.depth!==depth)throw new Error('Dungeon generation returned an unexpected depth.');
+    const sent=send({type:'dungeon-seed',seed:sharedDungeonSeed,version:generated.generationVersion,depth});
+    seedStatus.textContent='Host generated depth '+depth+' · seed '+sharedDungeonSeed+' · fingerprint '+generated.fingerprint+(sent?' · sent to guest; waiting for match…':' · ERROR: guest connection is not open; seed was not sent.');
+  }catch(error){
+    seedStatus.textContent='SEED TEST ERROR: '+(error&&error.message?error.message:String(error));
+  }
 };
 const invite=new URLSearchParams(location.search).get('room');if(invite)$('mp-code').value=invite;
 setInterval(()=>{
