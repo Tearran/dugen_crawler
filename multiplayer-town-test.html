@@ -4560,20 +4560,152 @@ if('serviceWorker' in navigator){
 <script>
 (()=>{
 const $=id=>document.getElementById(id),status=$('mp-status');
-let peer=null,conn=null,role='',room='',active=false,lastNet=0,joinedTown=false;
+let peer=null,conn=null,role='',room='',active=false,joinedTown=false;
+let lastRx=0,connectionToken=0,reconnectBusy=false;
+const HEARTBEAT_MS=1000, TIMEOUT_MS=4500;
 function say(t){status.textContent=t}
-function sendState(){if(!conn||!conn.open)return;const state=window.__sanctumTownMP?.getState();if(state)conn.send({type:'state',...state,role});}
-function closeSession(){if(conn)try{conn.close()}catch(e){}if(peer)try{peer.destroy()}catch(e){}peer=null;conn=null;active=false;role='';room='';window.__sanctumTownMP?.clearRemote();joinedTown=false;$('mp-share').disabled=true;$('mp-reconnect').disabled=true;say('Session ended. Solo Town remains available.');}
-function attach(c){conn=c;c.on('open',()=>{active=true;$('mp-reconnect').disabled=true;$('mp-share').disabled=false;say('Connected. Both players should be visible in Town.');sendState()});c.on('data',d=>{if(d&&d.type==='state'&&Number.isFinite(d.wx)&&Number.isFinite(d.wy)){window.__sanctumTownMP?.setRemote(d);if(role==='guest'&&d.floor==='town'&&!joinedTown){window.__sanctumTownMP?.joinTown(d.wx,d.wy);joinedTown=true;}}});c.on('close',()=>{active=false;window.__sanctumTownMP?.clearRemote();joinedTown=false;$('mp-reconnect').disabled=role!=='guest';say(role==='guest'?'Connection lost. Reconnect if host is still present.':'Guest disconnected. You can keep hosting.')});c.on('error',e=>say('Connection error: '+e.message))}
-function createPeer(id){if(!window.Peer){say('PeerJS did not load.');return null}const q=new Peer(id||undefined,{debug:1});q.on('error',e=>say('Connection error: '+e.type+' — '+e.message));q.on('disconnected',()=>{say('Signalling interrupted; attempting reconnect.');try{q.reconnect()}catch(_){}});return q}
-$('mp-host').onclick=()=>{if(peer)return;role='host';room='town-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join('');say('Starting room…');peer=createPeer(room);if(!peer)return;peer.on('open',id=>{room=id;$('mp-code').value=id;$('mp-share').disabled=false;say('Town hosted. Share the invitation with the guest.')});peer.on('connection',attach)};
-$('mp-join').onclick=()=>{if(peer)return;const id=$('mp-code').value.trim();if(!id){say('Enter the host room code.');return}role='guest';room=id;say('Finding host…');peer=createPeer();if(peer)peer.on('open',()=>attach(peer.connect(room,{reliable:true,serialization:'json'})))};
-$('mp-reconnect').onclick=()=>{if(role!=='guest'||!peer||!room)return;say('Reconnecting…');attach(peer.connect(room,{reliable:true,serialization:'json'}))};
-$('mp-share').onclick=async()=>{const url=new URL(location.href);url.searchParams.set('room',room);try{if(navigator.share)await navigator.share({title:'Join my Sanctum of Ash town',url:url.href});else{await navigator.clipboard.writeText(url.href);say('Invitation link copied.')}}catch(e){if(e.name!=='AbortError')say('Could not share invitation. Copy the room code.') }};
+function send(packet){
+  if(!conn||!conn.open)return false;
+  try{conn.send(packet);return true}catch(_){return false}
+}
+function sendState(){
+  if(!active)return;
+  const state=window.__sanctumTownMP?.getState();
+  if(state)send({type:'state',...state,role});
+}
+function sendHeartbeat(){
+  if(!active)return;
+  send({type:'ping',at:Date.now()});
+  sendState();
+}
+function clearRemote(){
+  window.__sanctumTownMP?.clearRemote();
+  joinedTown=false;
+}
+function markDisconnected(message){
+  if(!active&&(!conn||!conn.open))return;
+  active=false;
+  clearRemote();
+  if(conn){const old=conn;conn=null;try{old.close()}catch(_){}}
+  $('mp-reconnect').disabled=role!=='guest';
+  if(role==='guest')say(message||'Host connection lost. Reconnect when the host is back.');
+  else say('Guest connection lost. You can keep hosting.');
+}
+function closeSession(){
+  connectionToken++;
+  if(conn)try{conn.close()}catch(_){}
+  if(peer)try{peer.destroy()}catch(_){}
+  peer=null;conn=null;active=false;role='';room='';reconnectBusy=false;
+  clearRemote();
+  $('mp-share').disabled=true;$('mp-reconnect').disabled=true;
+  say('Session ended. Solo Town remains available.');
+}
+function attach(c){
+  const token=++connectionToken;
+  if(conn&&conn!==c)try{conn.close()}catch(_){}
+  conn=c;active=false;lastRx=Date.now();
+  $('mp-reconnect').disabled=true;
+  c.on('open',()=>{
+    if(token!==connectionToken)return;
+    active=true;lastRx=Date.now();reconnectBusy=false;
+    $('mp-reconnect').disabled=true;
+    $('mp-share').disabled=role!=='host';
+    say('Connected. Both players should be visible in Town.');
+    sendHeartbeat();
+  });
+  c.on('data',d=>{
+    if(token!==connectionToken||!d)return;
+    lastRx=Date.now();
+    if(d.type==='ping'){send({type:'pong',at:d.at});return}
+    if(d.type==='pong')return;
+    if(d.type==='state'&&Number.isFinite(d.wx)&&Number.isFinite(d.wy)){
+      window.__sanctumTownMP?.setRemote(d);
+      if(role==='guest'&&d.floor==='town'&&!joinedTown){
+        window.__sanctumTownMP?.joinTown(d.wx,d.wy);joinedTown=true;
+      }
+    }
+  });
+  c.on('close',()=>{
+    if(token!==connectionToken)return;
+    markDisconnected('Host connection lost. Reconnect when the host is back.');
+  });
+  c.on('error',e=>{
+    if(token!==connectionToken)return;
+    say('Connection error: '+(e&&e.message?e.message:'data connection failed'));
+    if(role==='guest')$('mp-reconnect').disabled=false;
+  });
+}
+function createPeer(id){
+  if(!window.Peer){say('PeerJS did not load.');return null}
+  const q=new Peer(id||undefined,{debug:1});
+  q.on('error',e=>{
+    if(q!==peer)return;
+    say('Connection error: '+e.type+' — '+e.message);
+    if(role==='guest'&&(!conn||!conn.open))$('mp-reconnect').disabled=false;
+  });
+  q.on('disconnected',()=>{
+    if(q!==peer)return;
+    say(role==='guest'?'Signalling interrupted. Checking host connection…':'Signalling interrupted; attempting reconnect.');
+    try{q.reconnect()}catch(_){}
+  });
+  return q;
+}
+function connectGuest(){
+  if(role!=='guest'||!room||reconnectBusy)return;
+  reconnectBusy=true;active=false;
+  if(conn){try{conn.close()}catch(_){}conn=null}
+  if(peer){try{peer.destroy()}catch(_){}peer=null}
+  clearRemote();
+  $('mp-reconnect').disabled=true;
+  say('Reconnecting to host…');
+  peer=createPeer();
+  if(!peer){reconnectBusy=false;$('mp-reconnect').disabled=false;return}
+  const attemptPeer=peer;
+  attemptPeer.on('open',()=>{
+    if(peer!==attemptPeer)return;
+    const next=attemptPeer.connect(room,{reliable:true,serialization:'json'});
+    attach(next);
+  });
+  attemptPeer.on('disconnected',()=>{
+    if(peer===attemptPeer&&role==='guest')say('Reconnecting to signalling…');
+  });
+}
+$('mp-host').onclick=()=>{
+  if(peer)return;
+  role='host';
+  room='town-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join('');
+  say('Starting room…');peer=createPeer(room);if(!peer)return;
+  peer.on('open',id=>{
+    if(peer===null)return;
+    room=id;$('mp-code').value=id;$('mp-share').disabled=false;
+    say('Town hosted. Share the invitation with the guest.');
+  });
+  peer.on('connection',attach);
+};
+$('mp-join').onclick=()=>{
+  if(peer)return;
+  const id=$('mp-code').value.trim();
+  if(!id){say('Enter the host room code.');return}
+  role='guest';room=id;reconnectBusy=false;
+  say('Finding host…');peer=createPeer();
+  if(peer)peer.on('open',()=>{if(peer)attach(peer.connect(room,{reliable:true,serialization:'json'}))});
+};
+$('mp-reconnect').onclick=connectGuest;
+$('mp-share').onclick=async()=>{
+  const url=new URL(location.href);url.searchParams.set('room',room);
+  try{
+    if(navigator.share)await navigator.share({title:'Join my Sanctum of Ash town',url:url.href});
+    else{await navigator.clipboard.writeText(url.href);say('Invitation link copied.')}
+  }catch(e){if(e.name!=='AbortError')say('Could not share invitation. Copy the room code.')}
+};
 $('mp-leave').onclick=closeSession;
 const invite=new URLSearchParams(location.search).get('room');if(invite)$('mp-code').value=invite;
-// Remote character rendering is handled inside the game renderer through the scoped bridge above.
-setInterval(()=>{if(active&&performance.now()-lastNet>80){sendState();lastNet=performance.now()}},80);
+setInterval(()=>{
+  if(active){
+    if(Date.now()-lastRx>TIMEOUT_MS){markDisconnected('Host connection timed out. Reconnect when the host is back.');return}
+    sendHeartbeat();
+  }
+},HEARTBEAT_MS);
 addEventListener('pagehide',()=>{if(peer)peer.destroy()});
 })();
 </script></body></html>
