@@ -713,6 +713,13 @@ let resourceTiles=new Map(),resourceNodes=[],resourceHarvested=new Set(),savedRe
 let resourceSeed=1;
 let W=0,H=0,dpr=1,last=0,stepTimer=0,stepParity=0,toastTimer=0,nearTarget=null,selectedSlot='weapon';
 const p={x:0,y:0,dir:0,moving:false,hp:75,maxHp:100,ash:65,maxAsh:100,coins:50};
+const multiplayerRemote={wx:0,wy:0,dir:0,moving:false,phase:0,floor:'town',label:'PLAYER',seen:false};
+window.__sanctumTownMP={
+  getState(){const pos=getWorldCoords();return {wx:pos.wx,wy:pos.wy,dir:p.dir,moving:p.moving,phase:walkPhase,floor:currentFloor};},
+  setRemote(data){if(!data||!Number.isFinite(data.wx)||!Number.isFinite(data.wy))return;multiplayerRemote.wx=data.wx;multiplayerRemote.wy=data.wy;multiplayerRemote.dir=data.dir|0;multiplayerRemote.moving=!!data.moving;multiplayerRemote.phase=Number(data.phase)||0;multiplayerRemote.floor=data.floor==='town'?'town':data.floor;multiplayerRemote.label=data.role==='host'?'HOST':'GUEST';multiplayerRemote.seen=true;},
+  joinTown(wx,wy){if(currentFloor!=='town')currentFloor='town';setWorldCoords(wx+0.8,wy+0.8);},
+  clearRemote(){multiplayerRemote.seen=false;}
+};
 function saveCoins(){return saveGameState();}
 const stick={x:0,y:0,down:false},keys={};
 
@@ -4469,6 +4476,15 @@ function drawScene(){
     list.push({sortY:w.y,draw:()=>{if(wNear)ellipse(ctx,w.x,w.y+1,28,13,null,'#f0d18a',2);if(!drawTownDecoration('overworld_r8_c5',w.x,w.y,96)){ellipse(ctx,w.x,w.y,23,10,'#282329');ctx.fillStyle='#77716a';ctx.fillRect(w.x-19,w.y-18,38,18);ctx.fillStyle='#26272a';ctx.fillRect(w.x-13,w.y-16,26,12);}if(alignMode){drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.colRad,'#fb923c');drawCircleDebug(wellPos.wx,wellPos.wy,wellPos.radius,'#f0d18a99',true);}}});
   }
   const px=W/2,py=H*0.42;list.push({sortY:py,draw:()=>drawPlayer(px,py)});
+  if(multiplayerRemote.seen&&multiplayerRemote.floor===currentFloor){
+    const remote=worldToScreen(multiplayerRemote.wx,multiplayerRemote.wy);
+    list.push({sortY:remote.y,draw:()=>{
+      ellipse(ctx,remote.x,remote.y+2,19,8,'#08070a88');
+      drawSpriteCharacter(ctx,remote.x,remote.y+2,1.15,multiplayerRemote.dir,multiplayerRemote.moving,multiplayerRemote.phase,0,0,false);
+      ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#17151b';
+      ctx.strokeText(multiplayerRemote.label,remote.x,remote.y-38);ctx.fillStyle='#f4d49a';ctx.fillText(multiplayerRemote.label,remote.x,remote.y-38);ctx.restore();
+    }});
+  }
   list.sort((a,b)=>a.sortY-b.sortY);for(const item of list)item.draw();
   if(alignMode)DamageVolumes.draw(ctx,worldToScreen);
   DamageNumbers.draw(ctx,worldToScreen);
@@ -4544,12 +4560,11 @@ if('serviceWorker' in navigator){
 <script>
 (()=>{
 const $=id=>document.getElementById(id),status=$('mp-status');
-let peer=null,conn=null,role='',room='',active=false,lastNet=0;
-const other={wx:0,wy:0,dir:0,moving:false,phase:0,floor:'town',seen:false};
+let peer=null,conn=null,role='',room='',active=false,lastNet=0,joinedTown=false;
 function say(t){status.textContent=t}
-function sendState(){if(!conn||!conn.open)return;const pos=getWorldCoords();conn.send({type:'state',wx:pos.wx,wy:pos.wy,dir:p.dir,moving:p.moving,phase:walkPhase,floor:currentFloor});}
-function closeSession(){if(conn)try{conn.close()}catch(e){}if(peer)try{peer.destroy()}catch(e){}peer=null;conn=null;active=false;role='';room='';other.seen=false;$('mp-share').disabled=true;$('mp-reconnect').disabled=true;say('Session ended. Solo Town remains available.');}
-function attach(c){conn=c;c.on('open',()=>{active=true;$('mp-reconnect').disabled=true;$('mp-share').disabled=false;say('Connected. Both players should be visible in Town.');sendState()});c.on('data',d=>{if(d&&d.type==='state'&&Number.isFinite(d.wx)&&Number.isFinite(d.wy)){other.wx=d.wx;other.wy=d.wy;other.dir=d.dir|0;other.moving=!!d.moving;other.phase=Number(d.phase)||0;other.floor=d.floor;other.seen=true;if(role==='guest'&&d.floor==='town'&&currentFloor!=='town'){currentFloor='town';setWorldCoords(d.wx+0.8,d.wy+0.8)} }});c.on('close',()=>{active=false;other.seen=false;$('mp-reconnect').disabled=role!=='guest';say(role==='guest'?'Connection lost. Reconnect if host is still present.':'Guest disconnected. You can keep hosting.')});c.on('error',e=>say('Connection error: '+e.message))}
+function sendState(){if(!conn||!conn.open)return;const state=window.__sanctumTownMP?.getState();if(state)conn.send({type:'state',...state,role});}
+function closeSession(){if(conn)try{conn.close()}catch(e){}if(peer)try{peer.destroy()}catch(e){}peer=null;conn=null;active=false;role='';room='';window.__sanctumTownMP?.clearRemote();joinedTown=false;$('mp-share').disabled=true;$('mp-reconnect').disabled=true;say('Session ended. Solo Town remains available.');}
+function attach(c){conn=c;c.on('open',()=>{active=true;$('mp-reconnect').disabled=true;$('mp-share').disabled=false;say('Connected. Both players should be visible in Town.');sendState()});c.on('data',d=>{if(d&&d.type==='state'&&Number.isFinite(d.wx)&&Number.isFinite(d.wy)){window.__sanctumTownMP?.setRemote(d);if(role==='guest'&&d.floor==='town'&&!joinedTown){window.__sanctumTownMP?.joinTown(d.wx,d.wy);joinedTown=true;}}});c.on('close',()=>{active=false;window.__sanctumTownMP?.clearRemote();joinedTown=false;$('mp-reconnect').disabled=role!=='guest';say(role==='guest'?'Connection lost. Reconnect if host is still present.':'Guest disconnected. You can keep hosting.')});c.on('error',e=>say('Connection error: '+e.message))}
 function createPeer(id){if(!window.Peer){say('PeerJS did not load.');return null}const q=new Peer(id||undefined,{debug:1});q.on('error',e=>say('Connection error: '+e.type+' — '+e.message));q.on('disconnected',()=>{say('Signalling interrupted; attempting reconnect.');try{q.reconnect()}catch(_){}});return q}
 $('mp-host').onclick=()=>{if(peer)return;role='host';room='town-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join('');say('Starting room…');peer=createPeer(room);if(!peer)return;peer.on('open',id=>{room=id;$('mp-code').value=id;$('mp-share').disabled=false;say('Town hosted. Share the invitation with the guest.')});peer.on('connection',attach)};
 $('mp-join').onclick=()=>{if(peer)return;const id=$('mp-code').value.trim();if(!id){say('Enter the host room code.');return}role='guest';room=id;say('Finding host…');peer=createPeer();if(peer)peer.on('open',()=>attach(peer.connect(room,{reliable:true,serialization:'json'})))};
@@ -4557,8 +4572,7 @@ $('mp-reconnect').onclick=()=>{if(role!=='guest'||!peer||!room)return;say('Recon
 $('mp-share').onclick=async()=>{const url=new URL(location.href);url.searchParams.set('room',room);try{if(navigator.share)await navigator.share({title:'Join my Sanctum of Ash town',url:url.href});else{await navigator.clipboard.writeText(url.href);say('Invitation link copied.')}}catch(e){if(e.name!=='AbortError')say('Could not share invitation. Copy the room code.') }};
 $('mp-leave').onclick=closeSession;
 const invite=new URLSearchParams(location.search).get('room');if(invite)$('mp-code').value=invite;
-const originalDrawScene=drawScene;
-drawScene=function(){originalDrawScene();if(other.seen&&other.floor===currentFloor){const q=worldToScreen(other.wx,other.wy);ellipse(ctx,q.x,q.y+2,19,8,'#08070a88');drawSpriteCharacter(ctx,q.x,q.y+2,1.15,other.dir,other.moving,other.phase,0,0,false);ctx.save();ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#17151b';ctx.strokeText('GUEST',q.x,q.y-38);ctx.fillStyle='#f4d49a';ctx.fillText('GUEST',q.x,q.y-38);ctx.restore();}};
+// Remote character rendering is handled inside the game renderer through the scoped bridge above.
 setInterval(()=>{if(active&&performance.now()-lastNet>80){sendState();lastNet=performance.now()}},80);
 addEventListener('pagehide',()=>{if(peer)peer.destroy()});
 })();
