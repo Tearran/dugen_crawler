@@ -4576,8 +4576,15 @@ if('serviceWorker' in navigator){
 (()=>{
 const $=id=>document.getElementById(id),status=$('mp-status');
 let peer=null,conn=null,role='',room='',active=false,joinedTown=false,sharedDungeonSeed=null;
-let lastRx=0,connectionToken=0,reconnectBusy=false;
-const HEARTBEAT_MS=1000, TIMEOUT_MS=4500;
+let lastRx=0,connectionToken=0,reconnectBusy=false,reconnectTimer=null,reconnectAttempts=0;
+const HEARTBEAT_MS=2500, TIMEOUT_MS=15000;
+function scheduleGuestReconnect(){
+  if(role!=='guest'||!room||reconnectTimer||reconnectBusy)return;
+  reconnectAttempts++;
+  const delay=Math.min(10000,1500*Math.pow(1.5,Math.min(reconnectAttempts-1,4)));
+  say('Connection lost. Reconnecting in '+(delay/1000).toFixed(1)+'s…');
+  reconnectTimer=setTimeout(()=>{reconnectTimer=null;connectGuest();},delay);
+}
 function say(t){status.textContent=t}
 function send(packet){
   if(!conn||!conn.open)return false;
@@ -4607,11 +4614,13 @@ function markDisconnected(message){
   $('mp-seed-status').textContent=role==='host'
     ?'Disconnected. Waiting for a guest to reconnect before generating a shared dungeon.'
     :'Disconnected from host. Waiting to reconnect.';
-  if(role==='guest')say(message||'Host connection lost. Reconnect when the host is back.');
+  if(role==='guest'){say(message||'Host connection lost. Reconnecting…');scheduleGuestReconnect();}
   else say('Guest connection lost. You can keep hosting.');
 }
 function closeSession(){
   window.__sanctumTownMP?.setMultiplayerRole('solo');
+  if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+  reconnectAttempts=0;
   connectionToken++;
   if(conn)try{conn.close()}catch(_){}
   if(peer)try{peer.destroy()}catch(_){}
@@ -4628,7 +4637,8 @@ function attach(c){
   $('mp-reconnect').disabled=true;
   c.on('open',()=>{
     if(token!==connectionToken)return;
-    active=true;lastRx=Date.now();reconnectBusy=false;
+    active=true;lastRx=Date.now();reconnectBusy=false;reconnectAttempts=0;
+    if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
     window.__sanctumTownMP?.setMultiplayerRole(role);
     $('mp-reconnect').disabled=true;
     $('mp-share').disabled=role!=='host';
@@ -4680,7 +4690,7 @@ function attach(c){
   c.on('error',e=>{
     if(token!==connectionToken)return;
     say('Connection error: '+(e&&e.message?e.message:'data connection failed'));
-    if(role==='guest'){reconnectBusy=false;$('mp-reconnect').disabled=false;}
+    if(role==='guest'){reconnectBusy=false;$('mp-reconnect').disabled=false;scheduleGuestReconnect();}
   });
 }
 function createPeer(id){
@@ -4793,9 +4803,9 @@ setInterval(()=>{
   }
 },HEARTBEAT_MS);
 // Keep movement updates at the original 80 ms cadence; heartbeats only monitor liveness.
-setInterval(()=>{if(active)sendState()},80);
+setInterval(()=>{if(active)sendState()},150);
 // The host owns dungeon simulation. Guests receive authoritative enemy and loot snapshots.
-setInterval(()=>{if(!active||role!=='host')return;const state=window.__sanctumTownMP?.getDungeonState();if(state)send({type:'dungeon-state',...state});},100);
+setInterval(()=>{if(!active||role!=='host')return;const state=window.__sanctumTownMP?.getDungeonState();if(state)send({type:'dungeon-state',...state});},200);
 addEventListener('pagehide',()=>{if(peer)peer.destroy()});
 })();
 </script></body></html>
