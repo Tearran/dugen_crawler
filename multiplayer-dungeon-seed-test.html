@@ -1149,10 +1149,10 @@ const DungeonManager=(()=>{
   return {
     get worldSeed(){return worldSeed;},
     restore,exportState,
-    get worldSeed(){return worldSeed;},
     get generationVersion(){return GENERATION_VERSION;},
     setSessionSeed(seed){if(!Number.isInteger(seed)||seed<0||seed>4294967295)return false;sessionWorldSeed=seed>>>0;activeDungeon=null;activeDepth=0;return true;},
-    clearSessionSeed(){sessionWorldSeed=null;activeDungeon=null;activeDepth=0;},
+    clearSessionSeed(){sessionWorldSeed=null;},
+    get isSessionSeedActive(){return sessionWorldSeed!==null;},
     get depth(){return activeDepth;},
     get deepestDepth(){
       const visited=Object.keys(saved.levels||{}).map(key=>{
@@ -1671,7 +1671,7 @@ function syncHudBars(){
 const GAME_SAVE_KEY='sanctum-game-save-v3';
 let gameSaveClock=0,resettingGameSave=false;
 function saveGameState(){
-  if(resettingGameSave)return false;
+  if(resettingGameSave||DungeonManager.isSessionSeedActive)return false;
   try{
     const pos=getWorldCoords();
     const data={
@@ -4595,7 +4595,6 @@ function markDisconnected(message){
   if(!active&&(!conn||!conn.open))return;
   active=false;
   clearRemote();
-  window.__sanctumTownMP?.clearSessionSeed?.();sharedDungeonSeed=null;
   if(conn){const old=conn;conn=null;try{old.close()}catch(_){}}
   $('mp-reconnect').disabled=role!=='guest';
   if(role==='guest')say(message||'Host connection lost. Reconnect when the host is back.');
