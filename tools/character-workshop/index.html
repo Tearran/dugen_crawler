@@ -53,7 +53,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const canvas=document.querySelector('#view');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);\nconst orbitTarget=new THREE.Vector3(0,1.05,0);let orbitRadius=6.7,orbitTheta=.51,orbitPhi=1.25;\nfunction updateOrbit(){orbitPhi=THREE.MathUtils.clamp(orbitPhi,.18,Math.PI-.18);camera.position.set(orbitTarget.x+orbitRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),orbitTarget.y+orbitRadius*Math.cos(orbitPhi),orbitTarget.z+orbitRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));camera.lookAt(orbitTarget)}updateOrbit();
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);
+const orbitTarget=new THREE.Vector3(0,1.05,0);let orbitRadius=6.7,orbitTheta=.51,orbitPhi=1.25;
+function updateOrbit(){orbitPhi=THREE.MathUtils.clamp(orbitPhi,.18,Math.PI-.18);camera.position.set(orbitTarget.x+orbitRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),orbitTarget.y+orbitRadius*Math.cos(orbitPhi),orbitTarget.z+orbitRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));camera.lookAt(orbitTarget)}updateOrbit();
 scene.add(new THREE.HemisphereLight(0xe7f1ff,0x665447,2));
 const key=new THREE.DirectionalLight(0xffe4c7,2.2);key.position.set(3,6,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0x9abfff,1.3);rim.position.set(-4,3,-3);scene.add(rim);
