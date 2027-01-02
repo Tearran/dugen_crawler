@@ -1,0 +1,45 @@
+name: Convert legacy Blender model to OBJ
+
+on:
+  push:
+    paths:
+      - "tools/character-workshop/input/*.blend"
+      - "tools/character-workshop/conversion/*.py"
+      - ".github/workflows/character-blend-to-obj.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+
+      - name: Import legacy project and export OBJ
+        env:
+          BLEND_SOURCE: tools/character-workshop/input/Elf-Body-63.blend
+          EXPORT_DIR: dist
+        run: |
+          mkdir -p dist
+          blender --background --python tools/character-workshop/conversion/export_obj.py 2>&1 | tee dist/conversion.log
+
+      - name: Upload OBJ, materials and inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: elf-body-63-obj-conversion
+          path: |
+            dist/*.obj
+            dist/*.mtl
+            dist/*_report.json
+            dist/conversion.log
+          if-no-files-found: error
+          retention-days: 30
