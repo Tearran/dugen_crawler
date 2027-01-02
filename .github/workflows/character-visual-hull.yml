@@ -3,7 +3,8 @@ name: Build character visual hull
 on:
   push:
     paths:
-      - "tools/character-workshop/input/*.svg"\n      - ".github/workflows/character-visual-hull.yml"
+      - "tools/character-workshop/input/*.svg"
+      - ".github/workflows/character-visual-hull.yml"
   workflow_dispatch:
     inputs:
       svg_file:
