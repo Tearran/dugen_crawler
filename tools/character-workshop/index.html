@@ -12,7 +12,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14p
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px;overflow:auto;max-height:82vh}
 h2{font-size:14px;color:var(--accent);margin:0 0 9px}.group{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 .control{display:grid;grid-template-columns:105px 1fr 42px;gap:7px;align-items:center;margin:7px 0}.control label{font-size:12px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--accent)}output{text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
-select,button{background:#111a22;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--accent)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.status{font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
+select,button{background:#111a22;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--accent)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frame-strip{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:10px 0}.frame-strip button{padding:7px 2px;font-size:12px}.frame-strip button.active{background:#70552f;border-color:var(--accent);color:#fff}.status{font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
 small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;background:#111c;padding:5px 8px;border-radius:5px;color:#cbd5dc;font-size:11px}
 @media(max-width:900px){main{grid-template-columns:1fr}.viewer{height:55vh;min-height:350px}.panel{max-height:none}}
 </style>
@@ -46,6 +46,19 @@ small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;backgroun
 <div class="buttons"><button id="reset">Reset pose</button><button id="walk">Preview walk</button><button id="save">Save pose JSON</button><button id="load">Load pose JSON</button></div>
 <input id="poseFile" type="file" accept=".json,application/json" hidden>
 <div class="status" id="status">Rig: pelvis → spine → neck/head; shoulders → elbows; hips → knees → ankles. This is an articulated mannequin prototype, not yet a deforming skinned mesh.</div>
+</div>
+<div class="group"><h2>Animation · 8 frames</h2>
+<small>Select a frame, pose the mannequin with the joint sliders, then move to the next frame. Playback loops through the eight poses.</small>
+<div id="frameStrip" class="frame-strip"></div>
+<div class="control"><label for="frameRate">Playback speed</label><input id="frameRate" type="range" min="1" max="24" step="1" value="8"><output>8 fps</output></div>
+<div class="buttons">
+<button id="playFrames">Play animation</button><button id="prevFrame">Previous frame</button>
+<button id="nextFrame">Next frame</button><button id="copyFrame">Copy frame</button>
+<button id="pasteFrame">Paste frame</button><button id="clearFrame">Clear frame</button>
+<button id="saveAnimation">Save animation JSON</button><button id="loadAnimation">Load animation JSON</button>
+</div>
+<input id="animationFile" type="file" accept=".json,application/json" hidden>
+<div class="status" id="frameStatus">Frame 1 selected. Each frame stores its own joint pose.</div>
 </div>
 </aside>
 </main>
@@ -90,7 +103,7 @@ for(const side of [-1,1]){
 }
 const controls={};document.querySelectorAll('[data-joint]').forEach(input=>{
  const out=input.parentElement.querySelector('output');controls[input.dataset.joint]=input;
- input.addEventListener('input',()=>{out.value=input.value+'°';applyControls()});
+ input.addEventListener('input',()=>{out.value=input.value+'°';applyControls();if(typeof storeActiveFrame==='function'&&!walking&&!playingFrames)storeActiveFrame()});
 });
 function applyControls(){for(const [k,v] of Object.entries(limbs)){v.shoulder.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Shoulder'].value);v.elbow.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Elbow'].value);v.hip.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Hip'].value);v.knee.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Knee'].value)}}
 function reset(){Object.values(controls).forEach(i=>{i.value=0;i.parentElement.querySelector('output').value='0°'});applyControls();$('#status').textContent='Neutral pose restored.'}
@@ -99,6 +112,29 @@ $('#reset').onclick=reset;
 $('#head').oninput=e=>{const n=+e.target.value;head.scale.set(.86*n,1.08*n,.9*n);e.target.nextElementSibling.value=n.toFixed(2)};
 $('#torso').oninput=e=>{const n=+e.target.value;pelvis.scale.y=n;e.target.nextElementSibling.value=n.toFixed(2)};
 $('#walkSpeed').oninput=e=>{e.target.nextElementSibling.value=(+e.target.value).toFixed(2)+'×'};
+const FRAME_COUNT=8;
+let animationFrames=Array.from({length:FRAME_COUNT},()=>({joints:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,+v.value])),headScale:+$('#head').value,torsoScale:+$('#torso').value}));
+let activeFrame=0,playingFrames=false,frameClock=0,lastFrameTime=0,clipboardFrame=null;
+const frameStrip=$('#frameStrip'),frameStatus=$('#frameStatus');
+function readFrame(){return {joints:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,+v.value])),headScale:+$('#head').value,torsoScale:+$('#torso').value}}
+function storeActiveFrame(){animationFrames[activeFrame]=readFrame();updateFrameButtons()}
+function updateFrameButtons(){frameStrip.innerHTML='';animationFrames.forEach((frame,i)=>{const b=document.createElement('button');b.textContent=String(i+1);b.className=i===activeFrame?'active':'';b.title='Select frame '+(i+1);b.onclick=()=>selectFrame(i);frameStrip.appendChild(b)});frameStatus.textContent='Frame '+(activeFrame+1)+' of '+FRAME_COUNT+(playingFrames?' · Playing':' · Editing')}
+function showFrame(i){const d=animationFrames[i];for(const [k,v] of Object.entries(d.joints))if(controls[k])controls[k].value=v;$('#head').value=d.headScale;$('#torso').value=d.torsoScale;$('#head').dispatchEvent(new Event('input'));$('#torso').dispatchEvent(new Event('input'));Object.values(controls).forEach(v=>v.parentElement.querySelector('output').value=v.value+'°');applyControls()}
+function selectFrame(i){if(playingFrames)stopFramePlayback();storeActiveFrame();activeFrame=(i+FRAME_COUNT)%FRAME_COUNT;showFrame(activeFrame);updateFrameButtons()}
+function stopFramePlayback(){playingFrames=false;$('#playFrames').textContent='Play animation';updateFrameButtons()}
+function startFramePlayback(){storeActiveFrame();walking=false;$('#walk').textContent='Preview walk';playingFrames=true;lastFrameTime=performance.now();frameClock=0;$('#playFrames').textContent='Stop animation';updateFrameButtons()}
+frameStrip.addEventListener('keydown',()=>{});
+$('#frameRate').oninput=e=>{e.target.nextElementSibling.value=e.target.value+' fps'};
+$('#playFrames').onclick=()=>playingFrames?stopFramePlayback():startFramePlayback();
+$('#prevFrame').onclick=()=>selectFrame(activeFrame-1);
+$('#nextFrame').onclick=()=>selectFrame(activeFrame+1);
+$('#copyFrame').onclick=()=>{storeActiveFrame();clipboardFrame=JSON.parse(JSON.stringify(animationFrames[activeFrame]));frameStatus.textContent='Copied frame '+(activeFrame+1)+'.'};
+$('#pasteFrame').onclick=()=>{if(!clipboardFrame){frameStatus.textContent='Copy a frame first.';return}animationFrames[activeFrame]=JSON.parse(JSON.stringify(clipboardFrame));showFrame(activeFrame);updateFrameButtons()};
+$('#clearFrame').onclick=()=>{animationFrames[activeFrame]={joints:Object.fromEntries(Object.keys(controls).map(k=>[k,0])),headScale:1.08,torsoScale:1};showFrame(activeFrame);updateFrameButtons()};
+$('#saveAnimation').onclick=()=>{storeActiveFrame();const data={format:'dugen-character-animation-v1',frames:animationFrames,fps:+$('#frameRate').value};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mannequin-animation.json';a.click();URL.revokeObjectURL(url);frameStatus.textContent='Eight-frame animation saved as JSON.'};
+$('#loadAnimation').onclick=()=>$('#animationFile').click();
+$('#animationFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='dugen-character-animation-v1'||!Array.isArray(d.frames)||d.frames.length!==FRAME_COUNT)throw Error('Expected a dugen-character-animation-v1 file with exactly 8 frames');animationFrames=d.frames.map(fr=>({joints:Object.fromEntries(Object.keys(controls).map(k=>[k,Number(fr.joints?.[k]??0)])),headScale:Number(fr.headScale??1.08),torsoScale:Number(fr.torsoScale??1)}));$('#frameRate').value=Math.max(1,Math.min(24,Number(d.fps)||8));$('#frameRate').dispatchEvent(new Event('input'));activeFrame=0;showFrame(0);updateFrameButtons();frameStatus.textContent='Eight-frame animation loaded.'}catch(err){frameStatus.textContent='Could not load animation: '+err.message}e.target.value=''};
+updateFrameButtons();
 let walking=false,start=0;$('#walk').onclick=()=>{walking=!walking;start=performance.now();$('#walk').textContent=walking?'Stop walk':'Preview walk';$('#status').textContent=walking?'Previewing a simple alternating gait.':'Walk preview stopped.'};
 function poseData(){return {format:'dugen-character-pose-v1',joints:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,+v.value])),headScale:+$('#head').value,torsoScale:+$('#torso').value}}
 $('#save').onclick=()=>{const blob=new Blob([JSON.stringify(poseData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mannequin-pose.json';a.click();URL.revokeObjectURL(url);$('#status').textContent='Pose saved as JSON.'};
@@ -106,6 +142,6 @@ $('#load').onclick=()=>$('#poseFile').click();
 $('#poseFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='dugen-character-pose-v1')throw Error('Unrecognised pose file');for(const [k,v] of Object.entries(d.joints||{}))if(controls[k])controls[k].value=v;$('#head').value=d.headScale||1.08;$('#torso').value=d.torsoScale||1;$('#head').dispatchEvent(new Event('input'));$('#torso').dispatchEvent(new Event('input'));Object.values(controls).forEach(i=>i.parentElement.querySelector('output').value=i.value+'°');applyControls();$('#status').textContent='Pose loaded.'}catch(err){$('#status').textContent='Could not load pose: '+err.message}};
 let drag=null;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;orbitTheta-=dx*.008;orbitPhi-=dy*.008;drag={x:e.clientX,y:e.clientY};updateOrbit()});const endDrag=()=>drag=null;canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('wheel',e=>{e.preventDefault();orbitRadius=THREE.MathUtils.clamp(orbitRadius*(e.deltaY>0?1.1:.9),2.5,16);updateOrbit()},{passive:false});
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
-function frame(t){requestAnimationFrame(frame);if(walking){const s=(t-start)/1000*2*Math.PI*(+$('#walkSpeed').value);for(const [i,k] of ['l','r'].entries()){const phase=s+(i===0?0:Math.PI);const swing=Math.sin(phase);const lift=Math.max(0,Math.sin(phase));const hip=swing*.30;const knee=lift*.95;limbs[k].hip.rotation.x=hip;limbs[k].knee.rotation.x=knee;limbs[k].shoulder.rotation.x=-swing*.22;limbs[k].elbow.rotation.x=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
+function frame(t){requestAnimationFrame(frame);if(playingFrames){const interval=1000/(+$('#frameRate').value);if(t-lastFrameTime>=interval){lastFrameTime=t;activeFrame=(activeFrame+1)%FRAME_COUNT;showFrame(activeFrame);updateFrameButtons()}}if(walking){const s=(t-start)/1000*2*Math.PI*(+$('#walkSpeed').value);for(const [i,k] of ['l','r'].entries()){const phase=s+(i===0?0:Math.PI);const swing=Math.sin(phase);const lift=Math.max(0,Math.sin(phase));const hip=swing*.30;const knee=lift*.95;limbs[k].hip.rotation.x=hip;limbs[k].knee.rotation.x=knee;limbs[k].shoulder.rotation.x=-swing*.22;limbs[k].elbow.rotation.x=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
 </script>
 </body></html>
