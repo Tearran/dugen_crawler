@@ -42,6 +42,7 @@ small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;backgroun
 <div class="control"><label for="rKnee">Right knee</label><input id="rKnee" data-joint="rKnee" type="range" min="-5" max="145" value="0"><output>0°</output></div>
 </div>
 <div class="group"><h2>Pose tools</h2>
+<div class="control"><label for="walkSpeed">Walk speed</label><input id="walkSpeed" type="range" min=".1" max="2.5" step=".05" value="1"><output>1.00×</output></div>
 <div class="buttons"><button id="reset">Reset pose</button><button id="walk">Preview walk</button><button id="save">Save pose JSON</button><button id="load">Load pose JSON</button></div>
 <input id="poseFile" type="file" accept=".json,application/json" hidden>
 <div class="status" id="status">Rig: pelvis → spine → neck/head; shoulders → elbows; hips → knees → ankles. This is an articulated mannequin prototype, not yet a deforming skinned mesh.</div>
@@ -97,6 +98,7 @@ const $=s=>document.querySelector(s);
 $('#reset').onclick=reset;
 $('#head').oninput=e=>{const n=+e.target.value;head.scale.set(.86*n,1.08*n,.9*n);e.target.nextElementSibling.value=n.toFixed(2)};
 $('#torso').oninput=e=>{const n=+e.target.value;pelvis.scale.y=n;e.target.nextElementSibling.value=n.toFixed(2)};
+$('#walkSpeed').oninput=e=>{e.target.nextElementSibling.value=(+e.target.value).toFixed(2)+'×'};
 let walking=false,start=0;$('#walk').onclick=()=>{walking=!walking;start=performance.now();$('#walk').textContent=walking?'Stop walk':'Preview walk';$('#status').textContent=walking?'Previewing a simple alternating gait.':'Walk preview stopped.'};
 function poseData(){return {format:'dugen-character-pose-v1',joints:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,+v.value])),headScale:+$('#head').value,torsoScale:+$('#torso').value}}
 $('#save').onclick=()=>{const blob=new Blob([JSON.stringify(poseData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mannequin-pose.json';a.click();URL.revokeObjectURL(url);$('#status').textContent='Pose saved as JSON.'};
@@ -104,6 +106,6 @@ $('#load').onclick=()=>$('#poseFile').click();
 $('#poseFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='dugen-character-pose-v1')throw Error('Unrecognised pose file');for(const [k,v] of Object.entries(d.joints||{}))if(controls[k])controls[k].value=v;$('#head').value=d.headScale||1.08;$('#torso').value=d.torsoScale||1;$('#head').dispatchEvent(new Event('input'));$('#torso').dispatchEvent(new Event('input'));Object.values(controls).forEach(i=>i.parentElement.querySelector('output').value=i.value+'°');applyControls();$('#status').textContent='Pose loaded.'}catch(err){$('#status').textContent='Could not load pose: '+err.message}};
 let drag=null;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;orbitTheta-=dx*.008;orbitPhi-=dy*.008;drag={x:e.clientX,y:e.clientY};updateOrbit()});const endDrag=()=>drag=null;canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('wheel',e=>{e.preventDefault();orbitRadius=THREE.MathUtils.clamp(orbitRadius*(e.deltaY>0?1.1:.9),2.5,16);updateOrbit()},{passive:false});
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
-function frame(t){requestAnimationFrame(frame);if(walking){const s=(t-start)/1000*2*Math.PI;for(const [i,k] of ['l','r'].entries()){const sign=i===0?1:-1;const hip=Math.sin(s)*.48*sign,knee=Math.max(0,Math.sin(s+Math.PI/2*sign))*.65;limbs[k].hip.rotation.x=hip;limbs[k].knee.rotation.x=knee;limbs[k].shoulder.rotation.x=-hip*.55;limbs[k].elbow.rotation.x=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
+function frame(t){requestAnimationFrame(frame);if(walking){const s=(t-start)/1000*2*Math.PI*(+$('#walkSpeed').value);for(const [i,k] of ['l','r'].entries()){const sign=i===0?1:-1;const hip=Math.sin(s)*.48*sign,knee=Math.max(0,Math.sin(s+Math.PI/2*sign))*.65;limbs[k].hip.rotation.x=hip;limbs[k].knee.rotation.x=knee;limbs[k].shoulder.rotation.x=-hip*.55;limbs[k].elbow.rotation.x=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
 </script>
 </body></html>
