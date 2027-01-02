@@ -69,56 +69,87 @@ scene.add(new THREE.HemisphereLight(0xe7f1ff,0x665447,2));
 const key=new THREE.DirectionalLight(0xffe4c7,2.2);key.position.set(3,6,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0x9abfff,1.3);rim.position.set(-4,3,-3);scene.add(rim);
 const floor=new THREE.GridHelper(5,20,0x566575,0x344451);floor.position.y=0;scene.add(floor);
-const mat=new THREE.MeshStandardMaterial({color:0xd4c8b8,roughness:.78,metalness:0});
-const jointMat=new THREE.MeshStandardMaterial({color:0xb5a895,roughness:.8});
-const detailMat=new THREE.MeshStandardMaterial({color:0x665d58,roughness:.7});
+
+// A shared articulated skeleton drives one skinned character surface.
+// The mesh is built from softly overlapping organic volumes, not visible primitive joints.
+const skinMat=new THREE.MeshStandardMaterial({color:0xd4c8b8,roughness:.82,metalness:0});
+const detailMat=new THREE.MeshStandardMaterial({color:0x655d58,roughness:.75});
 const rig=new THREE.Group();scene.add(rig);
-function ball(parent,r,pos,material=mat,scale=[1,1,1]){
- const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;
-}
-function capsule(parent,length,radius,material=mat){
- const h=Math.max(.01,length-2*radius);
- const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,h,6,16),material);
- mesh.position.y=-length/2;parent.add(mesh);return mesh;
-}
-function segment(parent,length,radius){const pivot=new THREE.Group();parent.add(pivot);capsule(pivot,length,radius);return {pivot,length};}
-const pelvis=new THREE.Group();rig.add(pelvis);pelvis.position.y=1.02;
-// Soft, connected body volumes create a stylised character silhouette.
-ball(pelvis,.22,[0,-.005,0],mat,[1.12,.72,.78]);
-ball(pelvis,.205,[0,.22,0],mat,[.91,1.12,.72]);
-ball(pelvis,.245,[0,.49,0],mat,[1.28,1.02,.78]);
-ball(pelvis,.105,[0,.68,0],mat,[1.05,.9,.9]);
-const neck=new THREE.Group();neck.position.set(0,.68,0);pelvis.add(neck);
-capsule(neck,.16,.075);
-const headGroup=new THREE.Group();headGroup.position.set(0,.29,0);neck.add(headGroup);
-const head=ball(headGroup,.18,[0,0,0],mat,[.88,1.08,.88]);
-// Simple readable face details on the mannequin's forward (+Z) side.
-ball(headGroup,.025,[-.055,.018,.151],detailMat,[.72,1,.45]);
-ball(headGroup,.025,[.055,.018,.151],detailMat,[.72,1,.45]);
-ball(headGroup,.018,[0,-.045,.158],jointMat,[.7,.65,.5]);
-ball(headGroup,.13,[-.157,-.005,0],mat,[.22,.72,.58]);
-ball(headGroup,.13,[.157,-.005,0],mat,[.22,.72,.58]);
+const bones={};
+function bone(name,parent,pos){const b=new THREE.Bone();b.name=name;b.position.set(...pos);if(parent)parent.add(b);else rig.add(b);bones[name]=b;return b}
+const root=bone('root',null,[0,0,0]);
+const pelvis=bone('pelvis',root,[0,1.02,0]);
+const spine=bone('spine',pelvis,[0,.25,0]);
+const chest=bone('chest',spine,[0,.34,0]);
+const neck=bone('neck',chest,[0,.23,0]);
+const headBone=bone('head',neck,[0,.22,0]);
 const limbs={};
 for(const side of [-1,1]){
- const key=side===-1?'l':'r',x=side*.285;
- const shoulder=new THREE.Group();shoulder.position.set(x,.56,0);pelvis.add(shoulder);
- ball(shoulder,.105,[0,0,0],mat,[.95,1,.95]);
- segment(shoulder,.31,.085);
- const elbow=new THREE.Group();elbow.position.y=-.31;shoulder.add(elbow);
- ball(elbow,.073,[0,0,0],jointMat);
- segment(elbow,.285,.069);
- const handGroup=new THREE.Group();handGroup.position.y=-.285;elbow.add(handGroup);
- ball(handGroup,.078,[0,-.025,.012],mat,[.78,1.12,.58]);
- const hip=new THREE.Group();hip.position.set(side*.135,-.105,0);pelvis.add(hip);
- ball(hip,.12,[0,0,0],mat,[.92,1,.88]);
- segment(hip,.405,.112);
- const knee=new THREE.Group();knee.position.y=-.405;hip.add(knee);
- ball(knee,.078,[0,0,0],jointMat);
- segment(knee,.385,.078);
- const footGroup=new THREE.Group();footGroup.position.set(0,-.38,.045);knee.add(footGroup);
- ball(footGroup,.105,[0,-.015,.055],mat,[.78,.62,1.55]);
- limbs[key]={shoulder,elbow,hip,knee};
+ const k=side<0?'l':'r',x=side*.27;
+ const shoulder=bone(k+'Shoulder',chest,[x,.12,0]);
+ const elbow=bone(k+'Elbow',shoulder,[0,-.31,0]);
+ const wrist=bone(k+'Wrist',elbow,[0,-.28,0]);
+ const hip=bone(k+'Hip',pelvis,[side*.135,-.10,0]);
+ const knee=bone(k+'Knee',hip,[0,-.40,0]);
+ const ankle=bone(k+'Ankle',knee,[0,-.38,.02]);
+ limbs[k]={shoulder,elbow,hip,knee,wrist,ankle};
 }
+const skeleton=new THREE.Skeleton(Object.values(bones));
+function weightedMesh(geometry,boneA,boneB=null,material=skinMat,weightFn=null){
+ const p=geometry.attributes.position,indices=[],weights=[];
+ for(let i=0;i<p.count;i++){
+  const v=new THREE.Vector3().fromBufferAttribute(p,i);
+  let t=boneB&&weightFn?THREE.MathUtils.clamp(weightFn(v),0,1):0;
+  indices.push(bones[boneA].id,boneB?bones[boneB].id:0,0,0);
+  weights.push(1-t,t,0,0);
+ }
+ geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));
+ geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
+ const mesh=new THREE.SkinnedMesh(geometry,material);rig.add(mesh);mesh.add(skeleton.bones[0]);mesh.bind(skeleton);return mesh;
+}
+function ellipsoid(name,pos,scale,boneA,boneB=null,blend=null){
+ const g=new THREE.SphereGeometry(1,32,24);g.scale(...scale);g.translate(...pos);
+ return weightedMesh(g,boneA,boneB,skinMat,blend);
+}
+function taperedLimb(boneName,length,radiusTop,radiusBottom,boneA,boneB){
+ const g=new THREE.CylinderGeometry(radiusBottom,radiusTop,length,24,16,true);
+ g.translate(0,-length/2,0);
+ // Vertex weights blend along the length so bends deform rather than hinge as separate props.
+ return weightedMesh(g,boneA,boneB,skinMat,v=>THREE.MathUtils.smoothstep(-v.y,.42,.72));
+}
+function jointSphere(pos,scale,boneA,boneB,blend){
+ return ellipsoid('joint',pos,scale,boneA,boneB,blend);
+}
+// Torso and pelvis form a continuous stylised body silhouette.
+ellipsoid('pelvis-volume',[0,1.00,0],[.245,.19,.155],'pelvis','spine',v=>THREE.MathUtils.smoothstep(v.y,1.03,1.16));
+ellipsoid('waist-volume',[0,1.22,0],[.205,.27,.135],'spine','chest',v=>THREE.MathUtils.smoothstep(v.y,1.25,1.43));
+ellipsoid('chest-volume',[0,1.51,0],[.295,.255,.17],'chest','neck',v=>THREE.MathUtils.smoothstep(v.y,1.60,1.72));
+ellipsoid('neck-volume',[0,1.78,0],[.085,.14,.085],'neck','head',v=>THREE.MathUtils.smoothstep(v.y,1.82,1.91));
+ellipsoid('head-volume',[0,2.03,0],[.17,.205,.155],'head');
+ellipsoid('ear-left',[-.165,2.02,0],[.035,.065,.045],'head');
+ellipsoid('ear-right',[.165,2.02,0],[.035,.065,.045],'head');
+// Small inset eyes and nose help the front view read as a character, not a blank capsule.
+ellipsoid('eye-left',[-.055,2.055,.145],[.018,.022,.012],'head',null);
+ellipsoid('eye-right',[.055,2.055,.145],[.018,.022,.012],'head',null);
+ellipsoid('nose',[0,2.005,.158],[.022,.035,.025],'head',null);
+// Rounded shoulder caps flow into tapered upper/lower arms.
+for(const side of [-1,1]){
+ const k=side<0?'l':'r',x=side*.27,L=limbs[k];
+ jointSphere([x,1.63,0],[.115,.12,.12],k+'Shoulder',k+'Elbow',v=>THREE.MathUtils.smoothstep(-v.y,.0,.18));
+ taperedLimb(k+'upper-arm',.32,.105,.078,k+'Shoulder',k+'Elbow');
+ jointSphere([x,1.32,0],[.082,.085,.082],k+'Shoulder',k+'Elbow',v=>THREE.MathUtils.smoothstep(-v.y,.0,.14));
+ taperedLimb(k+'forearm',.29,.078,.055,k+'Elbow',k+'Wrist');
+ jointSphere([x,1.02,0],[.062,.085,.055],k+'Elbow',k+'Wrist',v=>THREE.MathUtils.smoothstep(-v.y,.0,.12));
+ ellipsoid(k+'hand',[x,.94,.012],[.065,.095,.045],k+'Wrist');
+ // Legs have broad upper thighs, tapered calves and integrated feet.
+ jointSphere([side*.135,.91,0],[.13,.16,.125],k+'Hip',k+'Knee',v=>THREE.MathUtils.smoothstep(-v.y,.0,.22));
+ taperedLimb(k+'thigh',.41,.125,.09,k+'Hip',k+'Knee');
+ jointSphere([side*.135,.51,0],[.09,.105,.09],k+'Hip',k+'Knee',v=>THREE.MathUtils.smoothstep(-v.y,.0,.15));
+ taperedLimb(k+'calf',.39,.09,.065,k+'Knee',k+'Ankle');
+ jointSphere([side*.135,.13,.02],[.068,.09,.07],k+'Knee',k+'Ankle',v=>THREE.MathUtils.smoothstep(-v.y,.0,.14));
+ ellipsoid(k+'foot',[side*.135,.075,.09],[.085,.065,.15],k+'Ankle');
+}
+skeleton.pose();
 const controls={};document.querySelectorAll('[data-joint]').forEach(input=>{
  const out=input.parentElement.querySelector('output');controls[input.dataset.joint]=input;
  input.addEventListener('input',()=>{out.value=input.value+'°';applyControls();if(typeof storeActiveFrame==='function'&&!playingFrames)storeActiveFrame()});
