@@ -1,0 +1,58 @@
+{
+  "source": "tools/character-workshop/input/Elf-Body-63.blend",
+  "blender_version": "3.0.1",
+  "objects": [
+    {
+      "name": "Armature",
+      "type": "ARMATURE"
+    },
+    {
+      "name": "Body",
+      "type": "MESH"
+    },
+    {
+      "name": "Camera",
+      "type": "CAMERA"
+    },
+    {
+      "name": "eye.001",
+      "type": "MESH"
+    },
+    {
+      "name": "Lamp",
+      "type": "LIGHT"
+    }
+  ],
+  "mesh_objects": [
+    "Body",
+    "eye.001"
+  ],
+  "vertices": 13027,
+  "edges": 26307,
+  "faces": 13291,
+  "quads": 12651,
+  "triangles": 640,
+  "other_ngons": 0,
+  "materials": [
+    "Hair",
+    "Skin",
+    "eyeball",
+    "eyeball.001",
+    "wet",
+    "wet.001"
+  ],
+  "bounds_world": [
+    [
+      -4.6609344482421875,
+      -0.9966514110565186,
+      0.03002786636352539
+    ],
+    [
+      4.6609344482421875,
+      0.7497540712356567,
+      10.041027069091797
+    ]
+  ],
+  "obj": "dist/Elf-Body-63.obj",
+  "obj_bytes": 2146511
+}
