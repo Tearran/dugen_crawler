@@ -7,46 +7,46 @@
 :root{color-scheme:dark;--bg:#111820;--panel:#1c2833;--line:#354553;--text:#e8edf1;--muted:#aab7c2;--accent:#d6a85b}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
 header{padding:15px 18px;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0 0 3px}header p{margin:0;color:var(--muted)}
-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px;max-width:1500px;margin:auto}
-.viewer{height:min(72vh,760px);min-height:460px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#344452,#151e27 70%);position:relative}canvas{width:100%;height:100%;display:block}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px;overflow:auto;max-height:82vh}
-h2{font-size:14px;color:var(--accent);margin:0 0 9px}.group{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:10px;padding:10px;max-width:1700px;height:100dvh;margin:auto;overflow:hidden}
+section{position:sticky;top:10px;height:calc(100dvh - 20px);min-height:0}
+.viewer{height:100%;min-height:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#344452,#151e27 70%);position:relative}canvas{width:100%;height:100%;display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px;overflow-y:auto;overscroll-behavior:contain;height:calc(100dvh - 20px);min-height:0}
+.group{padding:0;margin:0 0 8px;border:1px solid var(--line);border-radius:7px;overflow:hidden}.group summary{list-style:none;cursor:pointer;padding:10px 12px;color:var(--accent);font-size:14px;font-weight:650;background:#17222c;user-select:none}.group summary::-webkit-details-marker{display:none}.group summary:after{content:"＋";float:right;color:var(--muted)}.group[open] summary:after{content:"−"}.group-body{padding:10px 12px;border-top:1px solid var(--line)}
 .control{display:grid;grid-template-columns:105px 1fr 42px;gap:7px;align-items:center;margin:7px 0}.control label{font-size:12px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--accent)}output{text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
 select,button{background:#111a22;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--accent)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.frame-strip{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:10px 0}.frame-strip button{padding:7px 2px;font-size:12px}.frame-strip button.active{background:#70552f;border-color:var(--accent);color:#fff}.status{font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
 small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;background:#111c;padding:5px 8px;border-radius:5px;color:#cbd5dc;font-size:11px}
-@media(max-width:900px){main{grid-template-columns:1fr}.viewer{height:55vh;min-height:350px}.panel{max-height:none}}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:minmax(220px,42dvh) minmax(0,1fr);gap:8px;padding:8px}section{height:100%;top:0}.viewer{height:100%;min-height:0}.panel{height:100%;padding:8px}.group-body{padding:8px 10px}}
 </style>
 </head>
 <body>
-<header><h1>Character Workshop — Mannequin Rig</h1><p>Procedural untextured 3D mannequin with an articulated joint hierarchy and limb controls.</p></header>
 <main>
 <section>
 <div class="viewer"><canvas id="view"></canvas><div class="hint">Drag to orbit camera · Scroll to zoom</div></div>
 <div class="status" id="info">Neutral pose. Adjust joint controls to move the mannequin.</div>
 </section>
 <aside class="panel">
-<div class="group"><h2>Body proportions</h2><small>First-pass proportions based on the supplied mannequin reference.</small>
+<details class="group" open><summary>Body proportions</summary><div class="group-body"><small>First-pass proportions based on the supplied mannequin reference.</small>
 <div class="control"><label for="head">Head scale</label><input id="head" type="range" min=".9" max="1.2" step=".01" value="1.08"><output>1.08</output></div>
 <div class="control"><label for="torso">Torso length</label><input id="torso" type="range" min=".85" max="1.15" step=".01" value="1"><output>1.00</output></div>
-</div>
-<div class="group"><h2>Arms · degrees</h2>
+</div></details>
+<details class="group" open><summary>Arms · degrees</summary><div class="group-body">
 <div class="control"><label for="lShoulder">Left shoulder</label><input id="lShoulder" data-joint="lShoulder" type="range" min="-110" max="110" value="0"><output>0°</output></div>
 <div class="control"><label for="lElbow">Left elbow</label><input id="lElbow" data-joint="lElbow" type="range" min="-145" max="10" value="0"><output>0°</output></div>
 <div class="control"><label for="rShoulder">Right shoulder</label><input id="rShoulder" data-joint="rShoulder" type="range" min="-110" max="110" value="0"><output>0°</output></div>
 <div class="control"><label for="rElbow">Right elbow</label><input id="rElbow" data-joint="rElbow" type="range" min="-145" max="10" value="0"><output>0°</output></div>
-</div>
-<div class="group"><h2>Legs · degrees</h2>
+</div></details>
+<details class="group" open><summary>Legs · degrees</summary><div class="group-body">
 <div class="control"><label for="lHip">Left hip</label><input id="lHip" data-joint="lHip" type="range" min="-100" max="100" value="0"><output>0°</output></div>
 <div class="control"><label for="lKnee">Left knee</label><input id="lKnee" data-joint="lKnee" type="range" min="-5" max="145" value="0"><output>0°</output></div>
 <div class="control"><label for="rHip">Right hip</label><input id="rHip" data-joint="rHip" type="range" min="-100" max="100" value="0"><output>0°</output></div>
 <div class="control"><label for="rKnee">Right knee</label><input id="rKnee" data-joint="rKnee" type="range" min="-5" max="145" value="0"><output>0°</output></div>
-</div>
-<div class="group"><h2>Pose tools</h2>
+</div></details>
+<details class="group" open><summary>Pose tools</summary><div class="group-body">
 <div class="buttons"><button id="reset">Reset pose</button><button id="walk">Generate walk frames</button><button id="save">Save pose JSON</button><button id="load">Load pose JSON</button></div>
 <input id="poseFile" type="file" accept=".json,application/json" hidden>
 <div class="status" id="status">Rig: pelvis → spine → neck/head; shoulders → elbows; hips → knees → ankles. This is an articulated mannequin prototype, not yet a deforming skinned mesh.</div>
-</div>
-<div class="group"><h2>Animation · 8 frames</h2>
+</div></details>
+<details class="group" open><summary>Animation · 8 frames</summary><div class="group-body">
 <small>The walk cycle and editor use this same set of eight frames. Generate a starting walk, select any frame, adjust the joints, then play the edited cycle.</small>
 <div id="frameStrip" class="frame-strip"></div>
 <div class="control"><label for="frameRate">Playback speed</label><input id="frameRate" type="range" min="1" max="24" step="1" value="8"><output>8 fps</output></div>
@@ -58,7 +58,7 @@ small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;backgroun
 </div>
 <input id="animationFile" type="file" accept=".json,application/json" hidden>
 <div class="status" id="frameStatus">Frame 1 selected. Each frame stores its own joint pose.</div>
-</div>
+</div></details>
 </aside>
 </main>
 <script type="module">
