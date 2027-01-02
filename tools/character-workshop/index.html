@@ -21,7 +21,7 @@ small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;backgroun
 <header><h1>Character Workshop — Mannequin Rig</h1><p>Procedural untextured 3D mannequin with an articulated joint hierarchy and limb controls.</p></header>
 <main>
 <section>
-<div class="viewer"><canvas id="view"></canvas><div class="hint">Drag to rotate · Scroll to zoom</div></div>
+<div class="viewer"><canvas id="view"></canvas><div class="hint">Drag to orbit camera · Scroll to zoom</div></div>
 <div class="status" id="info">Neutral pose. Adjust joint controls to move the mannequin.</div>
 </section>
 <aside class="panel">
@@ -53,7 +53,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 const canvas=document.querySelector('#view');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
-const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(3.1,2.4,5.6);camera.lookAt(0,1.05,0);
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);\nconst orbitTarget=new THREE.Vector3(0,1.05,0);let orbitRadius=6.7,orbitTheta=.51,orbitPhi=1.25;\nfunction updateOrbit(){orbitPhi=THREE.MathUtils.clamp(orbitPhi,.18,Math.PI-.18);camera.position.set(orbitTarget.x+orbitRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),orbitTarget.y+orbitRadius*Math.cos(orbitPhi),orbitTarget.z+orbitRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));camera.lookAt(orbitTarget)}updateOrbit();
 scene.add(new THREE.HemisphereLight(0xe7f1ff,0x665447,2));
 const key=new THREE.DirectionalLight(0xffe4c7,2.2);key.position.set(3,6,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0x9abfff,1.3);rim.position.set(-4,3,-3);scene.add(rim);
@@ -89,7 +89,7 @@ const controls={};document.querySelectorAll('[data-joint]').forEach(input=>{
  const out=input.parentElement.querySelector('output');controls[input.dataset.joint]=input;
  input.addEventListener('input',()=>{out.value=input.value+'°';applyControls()});
 });
-function applyControls(){for(const [k,v] of Object.entries(limbs)){v.shoulder.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Shoulder'].value);v.elbow.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Elbow'].value);v.hip.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Hip'].value);v.knee.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Knee'].value)}}
+function applyControls(){for(const [k,v] of Object.entries(limbs)){v.shoulder.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Shoulder'].value);v.elbow.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Elbow'].value);v.hip.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Hip'].value);v.knee.rotation.x=THREE.MathUtils.degToRad(+controls[k+'Knee'].value)}}
 function reset(){Object.values(controls).forEach(i=>{i.value=0;i.parentElement.querySelector('output').value='0°'});applyControls();$('#status').textContent='Neutral pose restored.'}
 const $=s=>document.querySelector(s);
 $('#reset').onclick=reset;
@@ -100,8 +100,8 @@ function poseData(){return {format:'dugen-character-pose-v1',joints:Object.fromE
 $('#save').onclick=()=>{const blob=new Blob([JSON.stringify(poseData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mannequin-pose.json';a.click();URL.revokeObjectURL(url);$('#status').textContent='Pose saved as JSON.'};
 $('#load').onclick=()=>$('#poseFile').click();
 $('#poseFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='dugen-character-pose-v1')throw Error('Unrecognised pose file');for(const [k,v] of Object.entries(d.joints||{}))if(controls[k])controls[k].value=v;$('#head').value=d.headScale||1.08;$('#torso').value=d.torsoScale||1;$('#head').dispatchEvent(new Event('input'));$('#torso').dispatchEvent(new Event('input'));Object.values(controls).forEach(i=>i.parentElement.querySelector('output').value=i.value+'°');applyControls();$('#status').textContent='Pose loaded.'}catch(err){$('#status').textContent='Could not load pose: '+err.message}};
-let drag=null;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;rig.rotation.y+=(e.clientX-drag.x)*.01;camera.position.y=Math.max(.8,Math.min(4,camera.position.y+(e.clientY-drag.y)*.008));drag={x:e.clientX,y:e.clientY}});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();camera.position.multiplyScalar(e.deltaY>0?1.08:.92)},{passive:false});
+let drag=null;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;orbitTheta-=dx*.008;orbitPhi-=dy*.008;drag={x:e.clientX,y:e.clientY};updateOrbit()});const endDrag=()=>drag=null;canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);canvas.addEventListener('wheel',e=>{e.preventDefault();orbitRadius=THREE.MathUtils.clamp(orbitRadius*(e.deltaY>0?1.1:.9),2.5,16);updateOrbit()},{passive:false});
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
-function frame(t){requestAnimationFrame(frame);if(walking){const s=(t-start)/1000*2*Math.PI;for(const [i,k] of ['l','r'].entries()){const sign=i===0?1:-1;const hip=Math.sin(s)*.48*sign,knee=Math.max(0,Math.sin(s+Math.PI/2*sign))*.65;limbs[k].hip.rotation.z=hip;limbs[k].knee.rotation.z=knee;limbs[k].shoulder.rotation.z=-hip*.55;limbs[k].elbow.rotation.z=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
+function frame(t){requestAnimationFrame(frame);if(walking){const s=(t-start)/1000*2*Math.PI;for(const [i,k] of ['l','r'].entries()){const sign=i===0?1:-1;const hip=Math.sin(s)*.48*sign,knee=Math.max(0,Math.sin(s+Math.PI/2*sign))*.65;limbs[k].hip.rotation.x=hip;limbs[k].knee.rotation.x=knee;limbs[k].shoulder.rotation.x=-hip*.55;limbs[k].elbow.rotation.x=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
 </script>
 </body></html>
