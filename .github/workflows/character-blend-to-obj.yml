@@ -33,10 +33,22 @@ jobs:
           mkdir -p dist
           blender --background --python tools/character-workshop/conversion/export_obj.py 2>&1 | tee dist/conversion.log
 
+      - name: Create conservative cleaned copy
+        env:
+          BLEND_SOURCE: tools/character-workshop/input/Elf-Body-63.blend
+          CLEAN_EXPORT_DIR: dist/clean
+        run: |
+          set -o pipefail
+          mkdir -p dist/clean
+          blender --background --python tools/character-workshop/conversion/clean_obj_copy.py 2>&1 | tee dist/clean/cleanup.log
+
       - name: Commit converted model into repository
         run: |
           mkdir -p tools/character-workshop/models/Elf-Body-63
           cp dist/Elf-Body-63.obj dist/Elf-Body-63.mtl dist/Elf-Body-63_report.json tools/character-workshop/models/Elf-Body-63/
+          mkdir -p tools/character-workshop/models/Elf-Body-63-clean
+          cp dist/clean/Elf-Body-63-clean.obj dist/clean/Elf-Body-63-clean_report.json tools/character-workshop/models/Elf-Body-63-clean/
+          cp dist/Elf-Body-63.mtl tools/character-workshop/models/Elf-Body-63-clean/Elf-Body-63-clean.mtl
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tools/character-workshop/models/Elf-Body-63/
@@ -54,6 +66,7 @@ jobs:
           path: |
             dist/*.obj
             dist/*.mtl
+            dist/clean/*
             dist/*_report.json
             dist/conversion.log
           if-no-files-found: error
