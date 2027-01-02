@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dugen Crawler — 3D Mannequin Rig</title>
+<style>
+:root{color-scheme:dark;--bg:#111820;--panel:#1c2833;--line:#354553;--text:#e8edf1;--muted:#aab7c2;--accent:#d6a85b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+header{padding:15px 18px;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0 0 3px}header p{margin:0;color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;padding:14px;max-width:1500px;margin:auto}
+.viewer{height:min(72vh,760px);min-height:460px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#344452,#151e27 70%);position:relative}canvas{width:100%;height:100%;display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px;overflow:auto;max-height:82vh}
+h2{font-size:14px;color:var(--accent);margin:0 0 9px}.group{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.control{display:grid;grid-template-columns:105px 1fr 42px;gap:7px;align-items:center;margin:7px 0}.control label{font-size:12px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--accent)}output{text-align:right;font-variant-numeric:tabular-nums;font-size:11px}
+select,button{background:#111a22;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--accent)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.status{font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap}
+small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;background:#111c;padding:5px 8px;border-radius:5px;color:#cbd5dc;font-size:11px}
+@media(max-width:900px){main{grid-template-columns:1fr}.viewer{height:55vh;min-height:350px}.panel{max-height:none}}
+</style>
+</head>
+<body>
+<header><h1>Character Workshop — Mannequin Rig</h1><p>Procedural untextured 3D mannequin with an articulated joint hierarchy and limb controls.</p></header>
+<main>
+<section>
+<div class="viewer"><canvas id="view"></canvas><div class="hint">Drag to rotate · Scroll to zoom</div></div>
+<div class="status" id="info">Neutral pose. Adjust joint controls to move the mannequin.</div>
+</section>
+<aside class="panel">
+<div class="group"><h2>Body proportions</h2><small>First-pass proportions based on the supplied mannequin reference.</small>
+<div class="control"><label for="head">Head scale</label><input id="head" type="range" min=".9" max="1.2" step=".01" value="1.08"><output>1.08</output></div>
+<div class="control"><label for="torso">Torso length</label><input id="torso" type="range" min=".85" max="1.15" step=".01" value="1"><output>1.00</output></div>
+</div>
+<div class="group"><h2>Arms · degrees</h2>
+<div class="control"><label for="lShoulder">Left shoulder</label><input id="lShoulder" data-joint="lShoulder" type="range" min="-110" max="110" value="0"><output>0°</output></div>
+<div class="control"><label for="lElbow">Left elbow</label><input id="lElbow" data-joint="lElbow" type="range" min="-145" max="10" value="0"><output>0°</output></div>
+<div class="control"><label for="rShoulder">Right shoulder</label><input id="rShoulder" data-joint="rShoulder" type="range" min="-110" max="110" value="0"><output>0°</output></div>
+<div class="control"><label for="rElbow">Right elbow</label><input id="rElbow" data-joint="rElbow" type="range" min="-145" max="10" value="0"><output>0°</output></div>
+</div>
+<div class="group"><h2>Legs · degrees</h2>
+<div class="control"><label for="lHip">Left hip</label><input id="lHip" data-joint="lHip" type="range" min="-100" max="100" value="0"><output>0°</output></div>
+<div class="control"><label for="lKnee">Left knee</label><input id="lKnee" data-joint="lKnee" type="range" min="-5" max="145" value="0"><output>0°</output></div>
+<div class="control"><label for="rHip">Right hip</label><input id="rHip" data-joint="rHip" type="range" min="-100" max="100" value="0"><output>0°</output></div>
+<div class="control"><label for="rKnee">Right knee</label><input id="rKnee" data-joint="rKnee" type="range" min="-5" max="145" value="0"><output>0°</output></div>
+</div>
+<div class="group"><h2>Pose tools</h2>
+<div class="buttons"><button id="reset">Reset pose</button><button id="walk">Preview walk</button><button id="save">Save pose JSON</button><button id="load">Load pose JSON</button></div>
+<input id="poseFile" type="file" accept=".json,application/json" hidden>
+<div class="status" id="status">Rig: pelvis → spine → neck/head; shoulders → elbows; hips → knees → ankles. This is an articulated mannequin prototype, not yet a deforming skinned mesh.</div>
+</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const canvas=document.querySelector('#view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(3.1,2.4,5.6);camera.lookAt(0,1.05,0);
+scene.add(new THREE.HemisphereLight(0xe7f1ff,0x665447,2));
+const key=new THREE.DirectionalLight(0xffe4c7,2.2);key.position.set(3,6,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9abfff,1.3);rim.position.set(-4,3,-3);scene.add(rim);
+const floor=new THREE.GridHelper(5,20,0x566575,0x344451);floor.position.y=0;scene.add(floor);
+const mat=new THREE.MeshStandardMaterial({color:0xb9c0c5,roughness:.82,metalness:.02});
+const jointMat=new THREE.MeshStandardMaterial({color:0x87939c,roughness:.75});
+const rig=new THREE.Group();scene.add(rig);
+function ball(parent,r,pos,material=jointMat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);m.position.set(...pos);parent.add(m);return m}
+function link(parent,a,b,r1,r2=r1,material=mat){
+ const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),dir=vb.clone().sub(va),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),14),material);
+ mesh.position.copy(va.add(vb).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());parent.add(mesh);return mesh;
+}
+function segment(parent,length,radius){const pivot=new THREE.Group();parent.add(pivot);link(pivot,[0,0,0],[0,-length,0],radius*.92,radius,mat);ball(pivot,radius*.94,[0,-length,0]);return {pivot,length}}
+const pelvis=new THREE.Group();rig.add(pelvis);pelvis.position.y=1.02;
+const hipBar=link(pelvis,[-.19,0,0],[.19,0,0],.105,.105);
+const abdomen=link(pelvis,[0,.02,0],[0,.29,0],.14,.17);
+const chest=link(pelvis,[0,.29,0],[0,.64,0],.205,.17);
+ball(pelvis,.105,[0,.69,0]);
+const neck=new THREE.Group();neck.position.set(0,.68,0);pelvis.add(neck);link(neck,[0,0,0],[0,.11,0],.055,.055);
+const head=ball(neck,.145,[0,.29,0],mat);head.scale.set(.86,1.08,.9);
+const limbs={};
+for(const side of [-1,1]){
+ const key=side===-1?'l':'r',x=side*.235;
+ const shoulder=new THREE.Group();shoulder.position.set(x,.59,0);pelvis.add(shoulder);ball(shoulder,.085,[0,0,0]);
+ const upperArm=segment(shoulder,.29,.064);const elbow=new THREE.Group();elbow.position.y=-.29;shoulder.add(elbow);ball(elbow,.061,[0,0,0]);
+ const forearm=segment(elbow,.27,.052);const hand=ball(forearm.pivot,.052,[0,-.285,0],mat);hand.scale.set(.8,1.25,.65);
+ const hip=new THREE.Group();hip.position.set(side*.115,-.04,0);pelvis.add(hip);ball(hip,.09,[0,0,0]);
+ const thigh=segment(hip,.39,.092);const knee=new THREE.Group();knee.position.y=-.39;hip.add(knee);ball(knee,.073,[0,0,0]);
+ const shin=segment(knee,.37,.061);const foot=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.12,4,8),mat);foot.rotation.x=Math.PI/2;foot.position.set(0,-.375,.055);shin.pivot.add(foot);
+ limbs[key]={shoulder,elbow,hip,knee};
+}
+const controls={};document.querySelectorAll('[data-joint]').forEach(input=>{
+ const out=input.parentElement.querySelector('output');controls[input.dataset.joint]=input;
+ input.addEventListener('input',()=>{out.value=input.value+'°';applyControls()});
+});
+function applyControls(){for(const [k,v] of Object.entries(limbs)){v.shoulder.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Shoulder'].value);v.elbow.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Elbow'].value);v.hip.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Hip'].value);v.knee.rotation.z=THREE.MathUtils.degToRad(+controls[k+'Knee'].value)}}
+function reset(){Object.values(controls).forEach(i=>{i.value=0;i.parentElement.querySelector('output').value='0°'});applyControls();$('#status').textContent='Neutral pose restored.'}
+const $=s=>document.querySelector(s);
+$('#reset').onclick=reset;
+$('#head').oninput=e=>{const n=+e.target.value;head.scale.set(.86*n,1.08*n,.9*n);e.target.nextElementSibling.value=n.toFixed(2)};
+$('#torso').oninput=e=>{const n=+e.target.value;pelvis.scale.y=n;e.target.nextElementSibling.value=n.toFixed(2)};
+let walking=false,start=0;$('#walk').onclick=()=>{walking=!walking;start=performance.now();$('#walk').textContent=walking?'Stop walk':'Preview walk';$('#status').textContent=walking?'Previewing a simple alternating gait.':'Walk preview stopped.'};
+function poseData(){return {format:'dugen-character-pose-v1',joints:Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,+v.value])),headScale:+$('#head').value,torsoScale:+$('#torso').value}}
+$('#save').onclick=()=>{const blob=new Blob([JSON.stringify(poseData(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='mannequin-pose.json';a.click();URL.revokeObjectURL(url);$('#status').textContent='Pose saved as JSON.'};
+$('#load').onclick=()=>$('#poseFile').click();
+$('#poseFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='dugen-character-pose-v1')throw Error('Unrecognised pose file');for(const [k,v] of Object.entries(d.joints||{}))if(controls[k])controls[k].value=v;$('#head').value=d.headScale||1.08;$('#torso').value=d.torsoScale||1;$('#head').dispatchEvent(new Event('input'));$('#torso').dispatchEvent(new Event('input'));Object.values(controls).forEach(i=>i.parentElement.querySelector('output').value=i.value+'°');applyControls();$('#status').textContent='Pose loaded.'}catch(err){$('#status').textContent='Could not load pose: '+err.message}};
+let drag=null;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;rig.rotation.y+=(e.clientX-drag.x)*.01;camera.position.y=Math.max(.8,Math.min(4,camera.position.y+(e.clientY-drag.y)*.008));drag={x:e.clientX,y:e.clientY}});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();camera.position.multiplyScalar(e.deltaY>0?1.08:.92)},{passive:false});
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
+function frame(t){requestAnimationFrame(frame);if(walking){const s=(t-start)/1000*2*Math.PI;for(const [i,k] of ['l','r'].entries()){const sign=i===0?1:-1;const hip=Math.sin(s)*.48*sign,knee=Math.max(0,Math.sin(s+Math.PI/2*sign))*.65;limbs[k].hip.rotation.z=hip;limbs[k].knee.rotation.z=knee;limbs[k].shoulder.rotation.z=-hip*.55;limbs[k].elbow.rotation.z=-.22}}renderer.render(scene,camera)}requestAnimationFrame(frame);
+</script>
+</body></html>
