@@ -40,7 +40,7 @@ button{cursor:pointer;background:#293a48}button:hover{border-color:var(--accent)
 </section>
 <aside class="panel">
 <h2>1 · Character model</h2>
-<div><label for="model">Load rigged GLB / GLTF</label><input id="model" type="file" accept=".glb,.gltf"></div>
+<div><label for="model">Load rigged GLB</label><input id="model" type="file" accept=".glb"></div>
 <div class="status" id="modelStatus">No model loaded. Choose a rigged GLB containing animation clips.</div>
 <h2>2 · Animation preview</h2>
 <div><label for="clip">Animation clip</label><select id="clip" disabled><option>Load a model first</option></select></div>
@@ -118,10 +118,10 @@ $('#render').addEventListener('click',async()=>{
  const clip=clips[+$('#clip').value],n=+$ ('#frames').value,cell=+$ ('#cell').value,fps=+$ ('#fps').value;
  const out=$('#sheet');out.width=cell*8;out.height=cell*n;
  const ctx=out.getContext('2d');ctx.clearRect(0,0,out.width,out.height);
- const oldPlaying=playing,oldTime=action.time,oldScale=model.scale.clone(),oldRotation=model.rotation.clone();
+ const oldPlaying=playing,oldTime=action.time,oldScale=model.scale.clone(),oldRotation=model.rotation.clone(),oldWidth=renderer.domElement.width,oldHeight=renderer.domElement.height,oldAspect=camera.aspect;
  playing=false;$('#play').textContent='Play';action.paused=false;action.enabled=true;model.scale.setScalar(+$ ('#scale').value);
  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
- const target=new THREE.Vector3(0,size.y*.48,0),distance=max*3.2;
+ const target=new THREE.Vector3(0,size.y*.48,0),distance=max*3.2;\n  renderer.setSize(cell,cell,false);camera.aspect=1;
  camera.position.set(0,size.y*.55,distance);camera.lookAt(target);camera.fov=28;camera.updateProjectionMatrix();
  const directions=Array.from({length:8},(_,i)=>i*Math.PI/4);
  exportStatus('Rendering '+(8*n)+' frames…');
@@ -139,7 +139,7 @@ $('#render').addEventListener('click',async()=>{
   }
   $('#save').disabled=false;exportStatus('Complete: '+(8*n)+' frames, '+out.width+' × '+out.height+' PNG.');
  }catch(err){console.error(err);exportStatus('Export failed: '+err.message)}
- model.scale.copy(oldScale);model.rotation.copy(oldRotation);action.reset();action.time=oldTime;action.paused=!oldPlaying;playing=oldPlaying;$('#play').textContent=playing?'Pause':'Play';
+ renderer.setSize(oldWidth,oldHeight,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();model.scale.copy(oldScale);model.rotation.copy(oldRotation);action.reset();action.time=oldTime;action.paused=!oldPlaying;playing=oldPlaying;$('#play').textContent=playing?'Pause':'Play';
 });
 $('#save').addEventListener('click',()=>{const a=document.createElement('a');a.download='character-sprite-sheet.png';a.href=$('#sheet').toDataURL('image/png');a.click()});
 $('#clear').addEventListener('click',()=>{const c=$('#sheet').getContext('2d');c.clearRect(0,0,$('#sheet').width,$('#sheet').height);$('#save').disabled=true;exportStatus('Preview cleared.')});
