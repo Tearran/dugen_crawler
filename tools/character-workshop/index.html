@@ -27,7 +27,7 @@ small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;backgroun
 <aside class="panel">
 <details class="group" open><summary>GLB model viewer</summary><div class="group-body">
 <small>Load a model already stored in this repository, or choose a local GLB/OBJ file. The saved Elf-Body-63 OBJ is loaded directly from GitHub; no phone download is needed.</small>
-<div class="buttons" style="margin:9px 0"><button id="loadRepoObj">Load saved Elf-Body-63 OBJ</button><button id="resetCamera">Reset camera</button><button id="chooseGlb">Choose GLB file</button><button id="chooseObj">Choose OBJ file</button></div>
+<div class="buttons" style="margin:9px 0"><button id="loadRepoObj">Load original OBJ</button><button id="loadCleanObj">Load cleaned copy</button><button id="resetCamera">Reset camera</button><button id="chooseGlb">Choose GLB file</button><button id="chooseObj">Choose OBJ file</button></div>
 <input id="glbFile" type="file" accept=".glb,model/gltf-binary" hidden>
 <input id="objFile" type="file" accept=".obj" hidden>
 <div class="status" id="glbStatus">Saved repository model is available. Tap Load saved Elf-Body-63 OBJ to inspect it.</div>
@@ -100,13 +100,22 @@ function showLoadedObject(object,label){
  glbStatus.textContent='Loaded: '+label+'\\nDrag to rotate · pinch/scroll to zoom. The procedural mannequin is hidden while the imported model is displayed.';
 }
 const repoModelBase='./models/Elf-Body-63/';
+const cleanModelBase='./models/Elf-Body-63-clean/';
 function loadRepositoryObj(){
  glbStatus.textContent='Loading saved Elf-Body-63 OBJ and materials from the repository…';
  mtlLoader.setPath(repoModelBase).load('Elf-Body-63.mtl',materials=>{
   materials.preload();objLoader.setMaterials(materials).setPath(repoModelBase).load('Elf-Body-63.obj',object=>showLoadedObject(object,'Elf-Body-63.obj (repository)'),undefined,error=>{glbStatus.textContent='OBJ load failed: '+(error?.message||'unknown error')});
  },undefined,error=>{glbStatus.textContent='Material file load failed: '+(error?.message||'unknown error')});
 }
+function loadCleanRepositoryObj(){
+ glbStatus.textContent='Loading cleaned mannequin copy and materials from the repository…';
+ new MTLLoader().setPath(cleanModelBase).load('Elf-Body-63-clean.mtl',materials=>{
+  materials.preload();
+  new OBJLoader().setMaterials(materials).setPath(cleanModelBase).load('Elf-Body-63-clean.obj',object=>showLoadedObject(object,'Elf-Body-63-clean.obj (cleaned copy)'),undefined,error=>{glbStatus.textContent='Cleaned OBJ load failed: '+(error?.message||'unknown error')});
+ },undefined,error=>{glbStatus.textContent='Cleaned material file load failed: '+(error?.message||'unknown error')});
+}
 document.querySelector('#loadRepoObj').onclick=loadRepositoryObj;
+document.querySelector('#loadCleanObj').onclick=loadCleanRepositoryObj;
 const objInput=document.querySelector('#objFile');
 document.querySelector('#chooseObj').onclick=()=>objInput.click();
 objInput.onchange=async e=>{
