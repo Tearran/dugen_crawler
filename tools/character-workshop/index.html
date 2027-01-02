@@ -114,6 +114,7 @@ function ellipsoid(name,pos,scale,boneA,boneB=null,blend=null){
 function taperedLimb(boneName,length,radiusTop,radiusBottom,boneA,boneB){
  const g=new THREE.CylinderGeometry(radiusTop,radiusBottom,length,24,16,true);
  g.translate(0,-length/2,0);
+ const origin=bones[boneA].getWorldPosition(new THREE.Vector3());g.translate(origin.x,origin.y,origin.z);
  // Blend each vertex from the upper bone into the lower bone along the limb.
  const topY=bones[boneA].getWorldPosition(new THREE.Vector3()).y;
  const lowY=bones[boneB].getWorldPosition(new THREE.Vector3()).y;
