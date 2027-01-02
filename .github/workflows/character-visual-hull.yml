@@ -4,8 +4,6 @@ on:
   push:
     paths:
       - "tools/character-workshop/input/*.svg"
-      - "tools/character-workshop/reconstruction/**"
-      - ".github/workflows/character-visual-hull.yml"
   workflow_dispatch:
     inputs:
       svg_file:
