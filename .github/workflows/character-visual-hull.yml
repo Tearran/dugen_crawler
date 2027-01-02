@@ -3,7 +3,7 @@ name: Build character visual hull
 on:
   push:
     paths:
-      - "tools/character-workshop/input/*.svg"
+      - "tools/character-workshop/input/*.svg"\n      - ".github/workflows/character-visual-hull.yml"
   workflow_dispatch:
     inputs:
       svg_file:
@@ -22,7 +22,7 @@ on:
           - "224"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -74,3 +74,12 @@ jobs:
             dist/*.json
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GLB for the standalone viewer
+        run: |
+          mkdir -p tools/character-workshop/viewer/models
+          cp "dist/${{ steps.input.outputs.name }}_visual_hull.glb" tools/character-workshop/viewer/models/female_mannequin_visual_hull.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/character-workshop/viewer/models/female_mannequin_visual_hull.glb
+          git diff --cached --quiet || (git commit -m "Publish reconstructed mannequin GLB" && git push)
