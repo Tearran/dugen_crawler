@@ -94,18 +94,18 @@ for(const side of [-1,1]){
  const ankle=bone(k+'Ankle',knee,[0,-.38,.02]);
  limbs[k]={shoulder,elbow,hip,knee,wrist,ankle};
 }
-const skeleton=new THREE.Skeleton(Object.values(bones));
+const boneList=Object.values(bones);const boneIndex=new Map(boneList.map((b,i)=>[b.name,i]));const skeleton=new THREE.Skeleton(boneList);
 function weightedMesh(geometry,boneA,boneB=null,material=skinMat,weightFn=null){
  const p=geometry.attributes.position,indices=[],weights=[];
  for(let i=0;i<p.count;i++){
   const v=new THREE.Vector3().fromBufferAttribute(p,i);
   let t=boneB&&weightFn?THREE.MathUtils.clamp(weightFn(v),0,1):0;
-  indices.push(bones[boneA].id,boneB?bones[boneB].id:0,0,0);
+  indices.push(boneIndex.get(boneA),boneB?boneIndex.get(boneB):0,0,0);
   weights.push(1-t,t,0,0);
  }
  geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(indices,4));
  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
- const mesh=new THREE.SkinnedMesh(geometry,material);rig.add(mesh);mesh.add(skeleton.bones[0]);mesh.bind(skeleton);return mesh;
+ const mesh=new THREE.SkinnedMesh(geometry,material);rig.add(mesh);mesh.bind(skeleton);return mesh;
 }
 function ellipsoid(name,pos,scale,boneA,boneB=null,blend=null){
  const g=new THREE.SphereGeometry(1,32,24);g.scale(...scale);g.translate(...pos);
@@ -125,7 +125,7 @@ ellipsoid('pelvis-volume',[0,1.00,0],[.245,.19,.155],'pelvis','spine',v=>THREE.M
 ellipsoid('waist-volume',[0,1.22,0],[.205,.27,.135],'spine','chest',v=>THREE.MathUtils.smoothstep(v.y,1.25,1.43));
 ellipsoid('chest-volume',[0,1.51,0],[.295,.255,.17],'chest','neck',v=>THREE.MathUtils.smoothstep(v.y,1.60,1.72));
 ellipsoid('neck-volume',[0,1.78,0],[.085,.14,.085],'neck','head',v=>THREE.MathUtils.smoothstep(v.y,1.82,1.91));
-ellipsoid('head-volume',[0,2.03,0],[.17,.205,.155],'head');
+const head=ellipsoid('head-volume',[0,2.03,0],[.17,.205,.155],'head');
 ellipsoid('ear-left',[-.165,2.02,0],[.035,.065,.045],'head');
 ellipsoid('ear-right',[.165,2.02,0],[.035,.065,.045],'head');
 // Small inset eyes and nose help the front view read as a character, not a blank capsule.
