@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mannequin GLB Viewer</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151d26;color:#edf2f6;font:14px system-ui,sans-serif}
+#view{display:block;width:100%;height:100%;touch-action:none}
+#title{position:fixed;top:12px;left:14px;padding:8px 11px;border-radius:7px;background:#101820d9}
+#status{position:fixed;bottom:12px;left:14px;right:14px;text-align:center;color:#c6d0d9;text-shadow:0 1px 3px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="title">Female mannequin · GLB</div>
+<div id="status">Loading model from repository…</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+const canvas=document.querySelector('#view'),status=document.querySelector('#status');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x151d26);
+const camera=new THREE.PerspectiveCamera(38,1,.01,100);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,.85,0);
+scene.add(new THREE.HemisphereLight(0xe8f2ff,0x66594b,2));
+const key=new THREE.DirectionalLight(0xffe8ce,2.4);key.position.set(3,5,4);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9bbcff,1.4);rim.position.set(-4,3,-3);scene.add(rim);
+const grid=new THREE.GridHelper(4,20,0x586879,0x34414e);scene.add(grid);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+new GLTFLoader().load('./models/female_mannequin_visual_hull.glb',gltf=>{
+ const model=gltf.scene;scene.add(model);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;model.position.z-=center.z;model.position.y-=bounds.min.y;
+ controls.target.set(0,size.y*.5,0);
+ const span=Math.max(size.x,size.y,size.z);camera.position.set(span*1.8,size.y*.85,span*2.5);
+ controls.update();status.textContent='Drag to rotate · pinch to zoom · two-finger drag to pan';
+},undefined,error=>{status.textContent='Model load failed: '+error.message});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
