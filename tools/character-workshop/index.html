@@ -87,7 +87,9 @@ const floor=new THREE.GridHelper(5,20,0x566575,0x344451);floor.position.y=0;scen
 // The mesh is built from softly overlapping organic volumes, not visible primitive joints.
 const skinMat=new THREE.MeshStandardMaterial({color:0xd4c8b8,roughness:.82,metalness:0});
 const detailMat=new THREE.MeshStandardMaterial({color:0x655d58,roughness:.75});
-const rig=new THREE.Group();scene.add(rig);\nlet loadedGlb=null;\nconst gltfLoader=new GLTFLoader();
+const rig=new THREE.Group();scene.add(rig);
+let loadedGlb=null;
+const gltfLoader=new GLTFLoader();
 const objLoader=new OBJLoader();
 const mtlLoader=new MTLLoader();
 function showLoadedObject(object,label){
@@ -112,7 +114,8 @@ objInput.onchange=async e=>{
  try{const object=objLoader.parse(await file.text());showLoadedObject(object,file.name)}
  catch(error){glbStatus.textContent='Could not read OBJ: '+(error?.message||'unknown error')}
  e.target.value='';
-};\nconst glbInput=document.querySelector('#glbFile');\nconst glbStatus=document.querySelector('#glbStatus');\nfunction setRigVisible(visible){rig.visible=visible}\nfunction fitLoadedModel(object){const box=new THREE.Box3().setFromObject(object);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());object.position.x-=center.x;object.position.z-=center.z;object.position.y-=box.min.y;orbitTarget.set(0,Math.max(.1,size.y*.52),0);orbitRadius=Math.max(2.8,Math.max(size.x,size.y,size.z)*2.8);orbitTheta=.55;orbitPhi=1.22;updateOrbit()}\nfunction loadGlbFile(file){if(!file)return;glbStatus.textContent='Loading '+file.name+'…';const url=URL.createObjectURL(file);gltfLoader.load(url,gltf=>{showLoadedObject(gltf.scene,file.name);URL.revokeObjectURL(url)},undefined,error=>{glbStatus.textContent='Could not load GLB: '+(error?.message||'unknown error');URL.revokeObjectURL(url)})}\ndocument.querySelector('#chooseGlb').onclick=()=>glbInput.click();glbInput.onchange=e=>loadGlbFile(e.target.files?.[0]);document.querySelector('#resetCamera').onclick=()=>{if(loadedGlb)fitLoadedModel(loadedGlb);else{orbitTarget.set(0,1.05,0);orbitRadius=6.7;orbitTheta=.51;orbitPhi=1.25;updateOrbit()}};
+};
+const glbInput=document.querySelector('#glbFile');\nconst glbStatus=document.querySelector('#glbStatus');\nfunction setRigVisible(visible){rig.visible=visible}\nfunction fitLoadedModel(object){const box=new THREE.Box3().setFromObject(object);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());object.position.x-=center.x;object.position.z-=center.z;object.position.y-=box.min.y;orbitTarget.set(0,Math.max(.1,size.y*.52),0);orbitRadius=Math.max(2.8,Math.max(size.x,size.y,size.z)*2.8);orbitTheta=.55;orbitPhi=1.22;updateOrbit()}\nfunction loadGlbFile(file){if(!file)return;glbStatus.textContent='Loading '+file.name+'…';const url=URL.createObjectURL(file);gltfLoader.load(url,gltf=>{showLoadedObject(gltf.scene,file.name);URL.revokeObjectURL(url)},undefined,error=>{glbStatus.textContent='Could not load GLB: '+(error?.message||'unknown error');URL.revokeObjectURL(url)})}\ndocument.querySelector('#chooseGlb').onclick=()=>glbInput.click();glbInput.onchange=e=>loadGlbFile(e.target.files?.[0]);document.querySelector('#resetCamera').onclick=()=>{if(loadedGlb)fitLoadedModel(loadedGlb);else{orbitTarget.set(0,1.05,0);orbitRadius=6.7;orbitTheta=.51;orbitPhi=1.25;updateOrbit()}};
 const bones={};
 function bone(name,parent,pos){const b=new THREE.Bone();b.name=name;b.position.set(...pos);if(parent)parent.add(b);else rig.add(b);bones[name]=b;return b}
 const root=bone('root',null,[0,0,0]);
