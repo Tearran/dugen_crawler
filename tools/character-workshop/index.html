@@ -25,7 +25,7 @@ small{color:var(--muted)}.hint{position:absolute;bottom:10px;left:12px;backgroun
 <div class="status" id="info">Adjust the mannequin to create sprite frames. The viewer stays fixed while the controls scroll.</div>
 </section>
 <aside class="panel">
-<details class="group" open><summary>Body proportions</summary><div class="group-body"><small>First-pass proportions based on the supplied mannequin reference.</small>
+<details class="group" open><summary>Body proportions</summary><div class="group-body"><small>Stylised character proportions. Adjust the head and torso to taste.</small>
 <div class="control"><label for="head">Head scale</label><input id="head" type="range" min=".9" max="1.2" step=".01" value="1.08"><output>1.08</output></div>
 <div class="control"><label for="torso">Torso length</label><input id="torso" type="range" min=".85" max="1.15" step=".01" value="1"><output>1.00</output></div>
 </div></details>
@@ -69,31 +69,54 @@ scene.add(new THREE.HemisphereLight(0xe7f1ff,0x665447,2));
 const key=new THREE.DirectionalLight(0xffe4c7,2.2);key.position.set(3,6,4);scene.add(key);
 const rim=new THREE.DirectionalLight(0x9abfff,1.3);rim.position.set(-4,3,-3);scene.add(rim);
 const floor=new THREE.GridHelper(5,20,0x566575,0x344451);floor.position.y=0;scene.add(floor);
-const mat=new THREE.MeshStandardMaterial({color:0xb9c0c5,roughness:.82,metalness:.02});
-const jointMat=new THREE.MeshStandardMaterial({color:0x87939c,roughness:.75});
+const mat=new THREE.MeshStandardMaterial({color:0xd4c8b8,roughness:.78,metalness:0});
+const jointMat=new THREE.MeshStandardMaterial({color:0xb5a895,roughness:.8});
+const detailMat=new THREE.MeshStandardMaterial({color:0x665d58,roughness:.7});
 const rig=new THREE.Group();scene.add(rig);
-function ball(parent,r,pos,material=jointMat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material);m.position.set(...pos);parent.add(m);return m}
-function link(parent,a,b,r1,r2=r1,material=mat){
- const va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b),dir=vb.clone().sub(va),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,dir.length(),14),material);
- mesh.position.copy(va.add(vb).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());parent.add(mesh);return mesh;
+function ball(parent,r,pos,material=mat,scale=[1,1,1]){
+ const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;
 }
-function segment(parent,length,radius){const pivot=new THREE.Group();parent.add(pivot);link(pivot,[0,0,0],[0,-length,0],radius*.92,radius,mat);ball(pivot,radius*.94,[0,-length,0]);return {pivot,length}}
+function capsule(parent,length,radius,material=mat){
+ const h=Math.max(.01,length-2*radius);
+ const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(radius,h,6,16),material);
+ mesh.position.y=-length/2;parent.add(mesh);return mesh;
+}
+function segment(parent,length,radius){const pivot=new THREE.Group();parent.add(pivot);capsule(pivot,length,radius);return {pivot,length};}
 const pelvis=new THREE.Group();rig.add(pelvis);pelvis.position.y=1.02;
-const hipBar=link(pelvis,[-.19,0,0],[.19,0,0],.105,.105);
-const abdomen=link(pelvis,[0,.02,0],[0,.29,0],.14,.17);
-const chest=link(pelvis,[0,.29,0],[0,.64,0],.205,.17);
-ball(pelvis,.105,[0,.69,0]);
-const neck=new THREE.Group();neck.position.set(0,.68,0);pelvis.add(neck);link(neck,[0,0,0],[0,.11,0],.055,.055);
-const head=ball(neck,.145,[0,.29,0],mat);head.scale.set(.86,1.08,.9);
+// Soft, connected body volumes create a stylised character silhouette.
+ball(pelvis,.22,[0,-.005,0],mat,[1.12,.72,.78]);
+ball(pelvis,.205,[0,.22,0],mat,[.91,1.12,.72]);
+ball(pelvis,.245,[0,.49,0],mat,[1.28,1.02,.78]);
+ball(pelvis,.105,[0,.68,0],mat,[1.05,.9,.9]);
+const neck=new THREE.Group();neck.position.set(0,.68,0);pelvis.add(neck);
+capsule(neck,.16,.075);
+const headGroup=new THREE.Group();headGroup.position.set(0,.29,0);neck.add(headGroup);
+const head=ball(headGroup,.18,[0,0,0],mat,[.88,1.08,.88]);
+// Simple readable face details on the mannequin's forward (+Z) side.
+ball(headGroup,.025,[-.055,.018,.151],detailMat,[.72,1,.45]);
+ball(headGroup,.025,[.055,.018,.151],detailMat,[.72,1,.45]);
+ball(headGroup,.018,[0,-.045,.158],jointMat,[.7,.65,.5]);
+ball(headGroup,.13,[-.157,-.005,0],mat,[.22,.72,.58]);
+ball(headGroup,.13,[.157,-.005,0],mat,[.22,.72,.58]);
 const limbs={};
 for(const side of [-1,1]){
- const key=side===-1?'l':'r',x=side*.235;
- const shoulder=new THREE.Group();shoulder.position.set(x,.59,0);pelvis.add(shoulder);ball(shoulder,.085,[0,0,0]);
- const upperArm=segment(shoulder,.29,.064);const elbow=new THREE.Group();elbow.position.y=-.29;shoulder.add(elbow);ball(elbow,.061,[0,0,0]);
- const forearm=segment(elbow,.27,.052);const hand=ball(forearm.pivot,.052,[0,-.285,0],mat);hand.scale.set(.8,1.25,.65);
- const hip=new THREE.Group();hip.position.set(side*.115,-.04,0);pelvis.add(hip);ball(hip,.09,[0,0,0]);
- const thigh=segment(hip,.39,.092);const knee=new THREE.Group();knee.position.y=-.39;hip.add(knee);ball(knee,.073,[0,0,0]);
- const shin=segment(knee,.37,.061);const foot=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.12,4,8),mat);foot.rotation.x=Math.PI/2;foot.position.set(0,-.375,.055);shin.pivot.add(foot);
+ const key=side===-1?'l':'r',x=side*.285;
+ const shoulder=new THREE.Group();shoulder.position.set(x,.56,0);pelvis.add(shoulder);
+ ball(shoulder,.105,[0,0,0],mat,[.95,1,.95]);
+ segment(shoulder,.31,.085);
+ const elbow=new THREE.Group();elbow.position.y=-.31;shoulder.add(elbow);
+ ball(elbow,.073,[0,0,0],jointMat);
+ segment(elbow,.285,.069);
+ const handGroup=new THREE.Group();handGroup.position.y=-.285;elbow.add(handGroup);
+ ball(handGroup,.078,[0,-.025,.012],mat,[.78,1.12,.58]);
+ const hip=new THREE.Group();hip.position.set(side*.135,-.105,0);pelvis.add(hip);
+ ball(hip,.12,[0,0,0],mat,[.92,1,.88]);
+ segment(hip,.405,.112);
+ const knee=new THREE.Group();knee.position.y=-.405;hip.add(knee);
+ ball(knee,.078,[0,0,0],jointMat);
+ segment(knee,.385,.078);
+ const footGroup=new THREE.Group();footGroup.position.set(0,-.38,.045);knee.add(footGroup);
+ ball(footGroup,.105,[0,-.015,.055],mat,[.78,.62,1.55]);
  limbs[key]={shoulder,elbow,hip,knee};
 }
 const controls={};document.querySelectorAll('[data-joint]').forEach(input=>{
