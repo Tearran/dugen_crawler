@@ -101,18 +101,38 @@ function showLoadedObject(object,label){
 }
 const repoModelBase='./models/Elf-Body-63/';
 const cleanModelBase='./models/Elf-Body-63-clean/';
+function loadObjWithoutMaterials(base,file,label){
+ glbStatus.textContent='Loading '+label+' without the material file…';
+ const loader=new OBJLoader();
+ loader.setPath(base).load(file,object=>{
+  let meshes=0;
+  object.traverse(node=>{if(node.isMesh)meshes++});
+  if(!meshes){glbStatus.textContent='OBJ opened, but it contains no renderable mesh.';return}
+  showLoadedObject(object,label+' (default material)');
+  glbStatus.textContent+=' Materials were skipped; geometry loaded successfully.';
+ },xhr=>{
+  if(xhr.total)glbStatus.textContent='Downloading '+label+': '+Math.round(xhr.loaded/xhr.total*100)+'%';
+ },error=>{
+  glbStatus.textContent='OBJ load failed: '+(error?.message||String(error)||'unknown error')+'. Check that the model file is reachable.';
+ });
+}
 function loadRepositoryObj(){
- glbStatus.textContent='Loading saved Elf-Body-63 OBJ and materials from the repository…';
- mtlLoader.setPath(repoModelBase).load('Elf-Body-63.mtl',materials=>{
-  materials.preload();objLoader.setMaterials(materials).setPath(repoModelBase).load('Elf-Body-63.obj',object=>showLoadedObject(object,'Elf-Body-63.obj (repository)'),undefined,error=>{glbStatus.textContent='OBJ load failed: '+(error?.message||'unknown error')});
- },undefined,error=>{glbStatus.textContent='Material file load failed: '+(error?.message||'unknown error')});
+ glbStatus.textContent='Loading original mannequin materials…';
+ new MTLLoader().setPath(repoModelBase).load('Elf-Body-63.mtl',materials=>{
+  materials.preload();
+  new OBJLoader().setMaterials(materials).setPath(repoModelBase).load('Elf-Body-63.obj',object=>showLoadedObject(object,'Elf-Body-63.obj (repository)'),xhr=>{
+   if(xhr.total)glbStatus.textContent='Downloading original OBJ: '+Math.round(xhr.loaded/xhr.total*100)+'%';
+  },error=>{glbStatus.textContent='Original OBJ failed with materials: '+(error?.message||String(error)||'unknown error')+'. Retrying without materials…';loadObjWithoutMaterials(repoModelBase,'Elf-Body-63.obj','Original mannequin')});
+ },undefined,error=>{glbStatus.textContent='Original material file failed: '+(error?.message||String(error)||'unknown error')+'. Retrying OBJ without materials…';loadObjWithoutMaterials(repoModelBase,'Elf-Body-63.obj','Original mannequin')});
 }
 function loadCleanRepositoryObj(){
- glbStatus.textContent='Loading cleaned mannequin copy and materials from the repository…';
+ glbStatus.textContent='Loading cleaned mannequin materials…';
  new MTLLoader().setPath(cleanModelBase).load('Elf-Body-63-clean.mtl',materials=>{
   materials.preload();
-  new OBJLoader().setMaterials(materials).setPath(cleanModelBase).load('Elf-Body-63-clean.obj',object=>showLoadedObject(object,'Elf-Body-63-clean.obj (cleaned copy)'),undefined,error=>{glbStatus.textContent='Cleaned OBJ load failed: '+(error?.message||'unknown error')});
- },undefined,error=>{glbStatus.textContent='Cleaned material file load failed: '+(error?.message||'unknown error')});
+  new OBJLoader().setMaterials(materials).setPath(cleanModelBase).load('Elf-Body-63-clean.obj',object=>showLoadedObject(object,'Elf-Body-63-clean.obj (cleaned copy)'),xhr=>{
+   if(xhr.total)glbStatus.textContent='Downloading cleaned OBJ: '+Math.round(xhr.loaded/xhr.total*100)+'%';
+  },error=>{glbStatus.textContent='Cleaned OBJ failed with materials: '+(error?.message||String(error)||'unknown error')+'. Retrying without materials…';loadObjWithoutMaterials(cleanModelBase,'Elf-Body-63-clean.obj','Cleaned mannequin')});
+ },undefined,error=>{glbStatus.textContent='Cleaned material file failed: '+(error?.message||String(error)||'unknown error')+'. Retrying OBJ without materials…';loadObjWithoutMaterials(cleanModelBase,'Elf-Body-63-clean.obj','Cleaned mannequin')});
 }
 document.querySelector('#loadRepoObj').onclick=loadRepositoryObj;
 document.querySelector('#loadCleanObj').onclick=loadCleanRepositoryObj;
