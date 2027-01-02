@@ -95,9 +95,9 @@ const mtlLoader=new MTLLoader();
 function showLoadedObject(object,label){
  if(loadedGlb)scene.remove(loadedGlb);
  loadedGlb=object;
- loadedGlb.traverse(node=>{if(node.isMesh){node.castShadow=true;node.frustumCulled=false;node.material?.side&&(node.material.side=THREE.DoubleSide);}});
+ loadedGlb.traverse(node=>{if(node.isMesh){node.castShadow=true;node.frustumCulled=false;if(node.material)node.material.side=THREE.DoubleSide;}});
  scene.add(loadedGlb);setRigVisible(false);fitLoadedModel(loadedGlb);
- glbStatus.textContent='Loaded: '+label+'\\nDrag to rotate · pinch/scroll to zoom. The procedural mannequin is hidden while the imported model is displayed.';
+ glbStatus.textContent='Loaded: '+label+'\nDrag to rotate · pinch/scroll to zoom. The procedural mannequin is hidden while the imported model is displayed.';
 }
 const repoModelBase='./models/Elf-Body-63/';
 const cleanModelBase='./models/Elf-Body-63-clean/';
