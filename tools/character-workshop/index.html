@@ -94,7 +94,7 @@ for(const side of [-1,1]){
  const ankle=bone(k+'Ankle',knee,[0,-.38,.02]);
  limbs[k]={shoulder,elbow,hip,knee,wrist,ankle};
 }
-const boneList=Object.values(bones);const boneIndex=new Map(boneList.map((b,i)=>[b.name,i]));const skeleton=new THREE.Skeleton(boneList);
+rig.updateMatrixWorld(true);const boneList=Object.values(bones);const boneIndex=new Map(boneList.map((b,i)=>[b.name,i]));const skeleton=new THREE.Skeleton(boneList);
 function weightedMesh(geometry,boneA,boneB=null,material=skinMat,weightFn=null){
  const p=geometry.attributes.position,indices=[],weights=[];
  for(let i=0;i<p.count;i++){
@@ -112,13 +112,17 @@ function ellipsoid(name,pos,scale,boneA,boneB=null,blend=null){
  return weightedMesh(g,boneA,boneB,skinMat,blend);
 }
 function taperedLimb(boneName,length,radiusTop,radiusBottom,boneA,boneB){
- const g=new THREE.CylinderGeometry(radiusBottom,radiusTop,length,24,16,true);
+ const g=new THREE.CylinderGeometry(radiusTop,radiusBottom,length,24,16,true);
  g.translate(0,-length/2,0);
- // Vertex weights blend along the length so bends deform rather than hinge as separate props.
- return weightedMesh(g,boneA,boneB,skinMat,v=>THREE.MathUtils.smoothstep(-v.y,.42,.72));
+ // Blend each vertex from the upper bone into the lower bone along the limb.
+ const topY=bones[boneA].getWorldPosition(new THREE.Vector3()).y;
+ const lowY=bones[boneB].getWorldPosition(new THREE.Vector3()).y;
+ return weightedMesh(g,boneA,boneB,skinMat,v=>1-THREE.MathUtils.smoothstep(v.y,Math.min(topY,lowY),Math.max(topY,lowY)));
 }
 function jointSphere(pos,scale,boneA,boneB,blend){
- return ellipsoid('joint',pos,scale,boneA,boneB,blend);
+ const ya=bones[boneA].getWorldPosition(new THREE.Vector3()).y;
+ const yb=bones[boneB].getWorldPosition(new THREE.Vector3()).y;
+ return ellipsoid('joint',pos,scale,boneA,boneB,v=>1-THREE.MathUtils.smoothstep(v.y,Math.min(ya,yb),Math.max(ya,yb)));
 }
 // Torso and pelvis form a continuous stylised body silhouette.
 ellipsoid('pelvis-volume',[0,1.00,0],[.245,.19,.155],'pelvis','spine',v=>THREE.MathUtils.smoothstep(v.y,1.03,1.16));
