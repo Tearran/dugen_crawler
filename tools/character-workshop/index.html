@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dugen Crawler — Character Workshop</title>
+<style>
+:root{color-scheme:dark;--bg:#111820;--panel:#1c2833;--line:#354553;--text:#e8edf1;--muted:#aab7c2;--accent:#d6a85b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+header{padding:16px 20px;border-bottom:1px solid var(--line);background:#17212b}
+h1{font-size:20px;margin:0 0 4px}header p{margin:0;color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding:14px;max-width:1500px;margin:auto}
+.viewport{min-height:460px;background:radial-gradient(ellipse at 50% 65%,#344451,#17212b 65%);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+#view{width:100%;height:100%;min-height:460px;display:block}
+.hint{position:absolute;left:12px;bottom:10px;color:#c5d0d8;font-size:12px;background:#111820bb;padding:5px 8px;border-radius:5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:15px;margin:0;color:var(--accent)}label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+input,select,button{font:inherit;color:var(--text);background:#111a22;border:1px solid var(--line);border-radius:6px;padding:9px;width:100%}
+button{cursor:pointer;background:#293a48}button:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.status{font-size:12px;color:var(--muted);min-height:34px;white-space:pre-wrap}
+#sheet{width:100%;height:auto;background:repeating-conic-gradient(#263541 0% 25%,#1d2a35 0% 50%) 50%/20px 20px;border:1px solid var(--line);image-rendering:pixelated}
+.note{font-size:12px;color:var(--muted)}
+@media(max-width:850px){main{grid-template-columns:1fr}.viewport,#view{min-height:380px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header><h1>Character Workshop</h1><p>Load a rigged 3D character, inspect its animation, then render directional sprite frames.</p></header>
+<main>
+<section>
+<div class="viewport"><canvas id="view"></canvas><div class="hint">Drag to orbit · Scroll to zoom</div></div>
+<div class="panel" style="margin-top:12px">
+<h2>Sprite sheet preview</h2>
+<canvas id="sheet" width="1024" height="1024"></canvas>
+<div class="row"><button id="save" disabled>Save PNG sheet</button><button id="clear">Clear preview</button></div>
+<div class="note">Export layout: directions across columns, animation frames down rows. Transparent background.</div>
+</div>
+</section>
+<aside class="panel">
+<h2>1 · Character model</h2>
+<div><label for="model">Load rigged GLB / GLTF</label><input id="model" type="file" accept=".glb,.gltf"></div>
+<div class="status" id="modelStatus">No model loaded. Choose a rigged GLB containing animation clips.</div>
+<h2>2 · Animation preview</h2>
+<div><label for="clip">Animation clip</label><select id="clip" disabled><option>Load a model first</option></select></div>
+<div class="row"><button id="play" disabled>Play</button><button id="reset" disabled>Restart</button></div>
+<div><label for="speed">Playback speed: <span id="speedValue">1.0×</span></label><input id="speed" type="range" min=".25" max="2" step=".05" value="1"></div>
+<div><label for="fps">Export sampling rate</label><select id="fps"><option value="8">8 frames / second</option><option value="10">10 frames / second</option><option value="12" selected>12 frames / second</option><option value="15">15 frames / second</option><option value="20">20 frames / second</option><option value="24">24 frames / second</option></select></div>
+<h2>3 · Sprite export</h2>
+<div><label for="frames">Frames per direction</label><select id="frames"><option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option><option>16</option></select></div>
+<div><label for="cell">Cell size</label><select id="cell"><option value="128" selected>128 × 128</option><option value="160">160 × 160</option><option value="192">192 × 192</option><option value="256">256 × 256</option></select></div>
+<div><label for="scale">Character scale</label><input id="scale" type="range" min=".5" max="2" step=".05" value="1"></div>
+<button id="render" disabled>Render 8-direction sheet</button>
+<div class="status" id="exportStatus">Waiting for a model with at least one animation clip.</div>
+<p class="note">This prototype previews and exports existing rigged animations. It does not yet build a skeleton or edit bone poses. Model files are processed locally in your browser.</p>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas=document.querySelector('#view');
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000,0);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(32,canvas.clientWidth/canvas.clientHeight,.1,100);
+camera.position.set(3,2.3,4);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x554638,2));
+const key=new THREE.DirectionalLight(0xffe2bd,2.4);key.position.set(3,6,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9bbcff,1.1);fill.position.set(-4,3,-3);scene.add(fill);
+const ground=new THREE.GridHelper(8,16,0x536574,0x34434f);ground.position.y=0;scene.add(ground);
+let model=null,mixer=null,clips=[],action=null,playing=false,last=0,orbit={x:0,y:0};
+const clock=new THREE.Clock();
+const $=s=>document.querySelector(s);
+const status=t=>$('#modelStatus').textContent=t;
+const exportStatus=t=>$('#exportStatus').textContent=t;
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(canvas);
+function frameModel(root){
+ const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ root.position.x-=center.x;root.position.z-=center.z;root.position.y-=box.min.y;
+ const max=Math.max(size.x,size.y,size.z)||1;camera.position.set(max*2.4,max*1.5,max*3);camera.lookAt(0,max*.48,0);camera.near=max/100;camera.far=max*30;camera.updateProjectionMatrix();
+}
+function chooseClip(i){if(!mixer||!clips[i])return;if(action)action.stop();action=mixer.clipAction(clips[i]);action.reset().play();action.paused=!playing;$('#reset').disabled=false}
+$('#model').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ status('Loading model…');exportStatus('Loading model…');
+ try{
+  const url=URL.createObjectURL(file),gltf=await new GLTFLoader().loadAsync(url);URL.revokeObjectURL(url);
+  if(model)scene.remove(model);
+  model=gltf.scene;scene.add(model);frameModel(model);clips=gltf.animations||[];mixer=new THREE.AnimationMixer(model);
+  $('#clip').innerHTML='';
+  clips.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.name||'Animation '+(i+1);$('#clip').append(o)});
+  const ready=clips.length>0;$('#clip').disabled=!ready;$('#play').disabled=!ready;$('#reset').disabled=!ready;$('#render').disabled=!ready;
+  if(ready)chooseClip(0);
+  status(file.name+' loaded. '+clips.length+' animation clip(s) found.'+(ready?'':' No animation clips were embedded.'));
+  exportStatus(ready?'Choose a clip and render a test sheet.':'This model has no embedded animation clips.');
+ }catch(err){console.error(err);status('Could not load model: '+err.message);exportStatus('Check that this is a valid GLB/GLTF file.')}
+});
+$('#clip').addEventListener('change',e=>chooseClip(+e.target.value));
+$('#play').addEventListener('click',()=>{playing=!playing;$('#play').textContent=playing?'Pause':'Play';if(action)action.paused=!playing});
+$('#reset').addEventListener('click',()=>{if(action){action.reset();action.play();action.paused=!playing}});
+$('#speed').addEventListener('input',e=>{$('#speedValue').textContent=(+e.target.value).toFixed(2)+'×';if(mixer)mixer.timeScale=+e.target.value});
+function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);if(mixer&&playing)mixer.update(dt);renderer.render(scene,camera)}
+loop();
+// Simple pointer orbit controls for the preview.
+let drag=null;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!drag||!model)return;orbit.y+=(e.clientX-drag.x)*.01;orbit.x+=(e.clientY-drag.y)*.01;drag={x:e.clientX,y:e.clientY};model.rotation.y=orbit.y;model.rotation.x=Math.max(-.25,Math.min(.25,orbit.x))});
+canvas.addEventListener('pointerup',()=>drag=null);
+canvas.addEventListener('wheel',e=>{e.preventDefault();camera.position.multiplyScalar(e.deltaY>0?1.08:.92)},{passive:false});
+
+$('#render').addEventListener('click',async()=>{
+ if(!model||!mixer||!clips.length)return;
+ const clip=clips[+$('#clip').value],n=+$ ('#frames').value,cell=+$ ('#cell').value,fps=+$ ('#fps').value;
+ const out=$('#sheet');out.width=cell*8;out.height=cell*n;
+ const ctx=out.getContext('2d');ctx.clearRect(0,0,out.width,out.height);
+ const oldPlaying=playing,oldTime=action.time,oldScale=model.scale.clone(),oldRotation=model.rotation.clone();
+ playing=false;$('#play').textContent='Play';action.paused=false;action.enabled=true;model.scale.setScalar(+$ ('#scale').value);
+ const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+ const target=new THREE.Vector3(0,size.y*.48,0),distance=max*3.2;
+ camera.position.set(0,size.y*.55,distance);camera.lookAt(target);camera.fov=28;camera.updateProjectionMatrix();
+ const directions=Array.from({length:8},(_,i)=>i*Math.PI/4);
+ exportStatus('Rendering '+(8*n)+' frames…');
+ try{
+  for(let d=0;d<8;d++){
+   model.rotation.set(0,directions[d],0);
+   for(let f=0;f<n;f++){
+    action.reset();action.play();action.paused=false;action.time=clip.duration*(f/n);mixer.update(0);
+    renderer.render(scene,camera);
+    const x=d*cell,y=f*cell;
+    ctx.drawImage(renderer.domElement,0,0,renderer.domElement.width,renderer.domElement.height,x,y,cell,cell);
+   }
+   exportStatus('Rendered direction '+(d+1)+' of 8…');
+   await new Promise(r=>setTimeout(r,0));
+  }
+  $('#save').disabled=false;exportStatus('Complete: '+(8*n)+' frames, '+out.width+' × '+out.height+' PNG.');
+ }catch(err){console.error(err);exportStatus('Export failed: '+err.message)}
+ model.scale.copy(oldScale);model.rotation.copy(oldRotation);action.reset();action.time=oldTime;action.paused=!oldPlaying;playing=oldPlaying;$('#play').textContent=playing?'Pause':'Play';
+});
+$('#save').addEventListener('click',()=>{const a=document.createElement('a');a.download='character-sprite-sheet.png';a.href=$('#sheet').toDataURL('image/png');a.click()});
+$('#clear').addEventListener('click',()=>{const c=$('#sheet').getContext('2d');c.clearRect(0,0,$('#sheet').width,$('#sheet').height);$('#save').disabled=true;exportStatus('Preview cleared.')});
+</script>
+</body>
+</html>
