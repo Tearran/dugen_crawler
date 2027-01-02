@@ -29,6 +29,7 @@ jobs:
           BLEND_SOURCE: tools/character-workshop/input/Elf-Body-63.blend
           EXPORT_DIR: dist
         run: |
+          set -o pipefail
           mkdir -p dist
           blender --background --python tools/character-workshop/conversion/export_obj.py 2>&1 | tee dist/conversion.log
 
