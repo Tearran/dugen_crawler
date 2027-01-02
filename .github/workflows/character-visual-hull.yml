@@ -1,0 +1,78 @@
+name: Build character visual hull
+
+on:
+  push:
+    paths:
+      - "tools/character-workshop/input/*.svg"
+      - "tools/character-workshop/reconstruction/**"
+      - ".github/workflows/character-visual-hull.yml"
+  workflow_dispatch:
+    inputs:
+      svg_file:
+        description: "SVG path in the repository (inside tools/character-workshop/input/)"
+        required: false
+        default: "tools/character-workshop/input/female_mannequin_silhouettes_8x8.svg"
+      resolution:
+        description: "Voxel grid resolution (higher is slower and more detailed)"
+        required: true
+        default: "160"
+        type: choice
+        options:
+          - "128"
+          - "160"
+          - "192"
+          - "224"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: "tools/character-workshop/reconstruction/requirements.txt"
+
+      - name: Install reconstruction dependencies
+        run: python -m pip install -r tools/character-workshop/reconstruction/requirements.txt
+
+      - name: Select input SVG
+        id: input
+        shell: bash
+        run: |
+          SVG_FILE="${{ github.event.inputs.svg_file || 'tools/character-workshop/input/female_mannequin_silhouettes_8x8.svg' }}"
+          if [[ ! "$SVG_FILE" =~ ^tools/character-workshop/input/[A-Za-z0-9._-]+\.svg$ ]]; then
+            echo "Invalid SVG path: $SVG_FILE"
+            exit 1
+          fi
+          if [[ ! -f "$SVG_FILE" ]]; then
+            echo "SVG not found: $SVG_FILE"
+            echo "Upload your SVG into tools/character-workshop/input/ first."
+            exit 1
+          fi
+          echo "path=$SVG_FILE" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$SVG_FILE" .svg)" >> "$GITHUB_OUTPUT"
+
+      - name: Reconstruct 3D visual hull
+        run: |
+          python tools/character-workshop/reconstruction/build_visual_hull.py \
+            "${{ steps.input.outputs.path }}" \
+            --output "dist/${{ steps.input.outputs.name }}_visual_hull.glb" \
+            --resolution "${{ github.event.inputs.resolution || '160' }}"
+
+      - name: Upload GLB and build report
+        uses: actions/upload-artifact@v4
+        with:
+          name: character-visual-hull-${{ steps.input.outputs.name }}
+          path: |
+            dist/*.glb
+            dist/*.json
+          if-no-files-found: error
+          retention-days: 30
