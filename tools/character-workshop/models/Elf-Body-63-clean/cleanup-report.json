@@ -1,0 +1,18 @@
+{
+  "source": "Elf-Body-63.obj (preserved original)",
+  "cleaned_copy": "Elf-Body-63-clean.obj",
+  "operations": [
+    "Removed 14 unreferenced vertices",
+    "Merged 1 pair of vertices with matching coordinates to 6 decimal places",
+    "Preserved all 13,291 faces, including 12,651 quads and 640 triangles",
+    "Preserved material assignments, UV coordinates, and supplied normals"
+  ],
+  "original_vertices": 13027,
+  "cleaned_vertices": 13012,
+  "merged_duplicate_vertices": 1,
+  "removed_unreferenced_vertices": 14,
+  "faces_preserved": 13291,
+  "quad_faces": 12651,
+  "triangle_faces": 640,
+  "warning": "This is conservative mesh cleanup, not a full retopology or rig repair. Open boundaries and the original mesh layout remain."
+}
