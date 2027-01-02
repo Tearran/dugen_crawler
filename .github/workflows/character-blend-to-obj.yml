@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   convert:
@@ -32,6 +32,20 @@ jobs:
           set -o pipefail
           mkdir -p dist
           blender --background --python tools/character-workshop/conversion/export_obj.py 2>&1 | tee dist/conversion.log
+
+      - name: Commit converted model into repository
+        run: |
+          mkdir -p tools/character-workshop/models/Elf-Body-63
+          cp dist/Elf-Body-63.obj dist/Elf-Body-63.mtl dist/Elf-Body-63_report.json tools/character-workshop/models/Elf-Body-63/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/character-workshop/models/Elf-Body-63/
+          if git diff --cached --quiet; then
+            echo "No model changes to commit."
+          else
+            git commit -m "Add converted Elf-Body-63 OBJ model"
+            git push
+          fi
 
       - name: Upload OBJ, materials and inspection report
         uses: actions/upload-artifact@v4
