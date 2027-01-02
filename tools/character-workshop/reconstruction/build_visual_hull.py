@@ -21,7 +21,7 @@ DIRECTIONS = {"S": 0.0, "SW": 45.0, "W": 90.0, "NW": 135.0,
               "N": 180.0, "NE": 225.0, "E": 270.0, "SE": 315.0}
 
 
-def load_idle_masks(svg_path: Path, cell_size: int = 128):
+def load_idle_masks(svg_path: Path, raster_scale: int = 4):
     """Rasterize the original SVG (including curves) and extract row-0 masks."""
     root = ET.parse(svg_path).getroot()
     ns = {"svg": "http://www.w3.org/2000/svg"}
@@ -43,14 +43,20 @@ def load_idle_masks(svg_path: Path, cell_size: int = 128):
     if set(cols) != set(DIRECTIONS):
         raise ValueError(f"Expected all eight idle directions; found {sorted(cols)}")
 
-    png = cairosvg.svg2png(url=str(svg_path), output_width=1024, output_height=1024)
+    # Rasterize the vector source at 4x its authored 1024px sheet size.
+    raster_size = 1024 * raster_scale
+    png = cairosvg.svg2png(url=str(svg_path), output_width=raster_size, output_height=raster_size)
     rgba = np.asarray(Image.open(BytesIO(png)).convert("RGBA"))
-    if rgba.shape[0] < cell_size or rgba.shape[1] < 8 * cell_size:
+    if rgba.shape[0] < raster_size or rgba.shape[1] < raster_size:
         raise ValueError(f"Unexpected raster dimensions: {rgba.shape}")
+    cell_height = rgba.shape[0] // 8
+    cell_width = rgba.shape[1] // 8
+    if cell_width != cell_height:
+        raise ValueError(f"Expected square sprite cells, got {cell_width}x{cell_height}")
 
     masks = {}
     for direction, col in cols.items():
-        cell = rgba[0:cell_size, col * cell_size:(col + 1) * cell_size]
+        cell = rgba[0:cell_height, col * cell_width:(col + 1) * cell_width]
         # The source uses black filled paths on transparency. Alpha handles both
         # transparent and white backgrounds; luminance avoids treating white as ink.
         luminance = cell[:, :, :3].mean(axis=2)
@@ -61,24 +67,29 @@ def load_idle_masks(svg_path: Path, cell_size: int = 128):
     return masks
 
 
-def build_visual_hull(masks, resolution=160, tolerance=0):
-    """Intersect the eight orthographic silhouette extrusions in a voxel grid."""
+def build_visual_hull(masks, resolution=256, tolerance=0):
+    """Intersect eight orthographic silhouettes without allocating full 3D coordinate grids."""
     coords = np.linspace(-1.0, 1.0, resolution, dtype=np.float32)
-    X, Y, Z = np.meshgrid(coords, coords, coords, indexing="ij")
-    v_idx = np.clip(np.rint((1.0 - Y) * 63.5).astype(np.int32), 0, 127)
+    mask_height, mask_width = next(iter(masks.values())).shape
+    y_idx = np.clip(np.rint((1.0 - coords) * (mask_height - 1) / 2.0).astype(np.int32),
+                    0, mask_height - 1)
+    z_grid = np.broadcast_to(coords[None, :], (resolution, resolution))
 
+    # Build one X slice at a time to keep peak memory practical at 256^3.
     votes = np.zeros((resolution, resolution, resolution), dtype=np.uint8)
-    for direction, mask in masks.items():
-        theta = math.radians(DIRECTIONS[direction])
-        projected = X * math.cos(theta) + Z * math.sin(theta)
-        u_idx = np.clip(np.rint((projected + 1.0) * 63.5).astype(np.int32), 0, 127)
-        votes += mask[v_idx, u_idx]
+    for ix, x in enumerate(coords):
+        for direction, mask in masks.items():
+            theta = math.radians(DIRECTIONS[direction])
+            projected = x * math.cos(theta) + z_grid * math.sin(theta)
+            u_idx = np.clip(np.rint((projected + 1.0) * (mask_width - 1) / 2.0).astype(np.int32),
+                            0, mask_width - 1)
+            votes[ix] += mask[y_idx[:, None], u_idx]
 
     # Exact visual hull is the intersection (8/8). A tolerance of one view can
     # be enabled later if rasterization noise proves to be a problem.
     required = len(masks) - int(tolerance)
     volume = (votes >= required).astype(np.float32)
-    volume = gaussian_filter(volume, sigma=0.8)
+    volume = gaussian_filter(volume, sigma=0.65)
     if float(volume.max()) < 0.1:
         raise ValueError("Visual hull is empty; check direction angles and SVG alignment.")
     return volume
@@ -110,13 +121,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("svg", type=Path, help="8x8 character silhouette SVG")
     parser.add_argument("--output", type=Path, default=Path("female_mannequin_visual_hull.glb"))
-    parser.add_argument("--resolution", type=int, default=160)
+    parser.add_argument("--resolution", type=int, default=256)
     parser.add_argument("--height", type=float, default=1.70)
     parser.add_argument("--tolerance", type=int, choices=(0, 1), default=0,
                         help="Allow one of eight views to disagree (default: exact intersection).")
     args = parser.parse_args()
 
-    masks = load_idle_masks(args.svg)
+    masks = load_idle_masks(args.svg, raster_scale=4)
     volume = build_visual_hull(masks, args.resolution, args.tolerance)
     mesh = export_glb(volume, args.output, args.height)
     report = {
